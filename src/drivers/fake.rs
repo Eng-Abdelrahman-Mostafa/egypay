@@ -114,6 +114,12 @@ impl FakeGateway {
         self.checkout(config, request).await
     }
 
+    /// Record a refund as if the provider made it without egypay hearing back (a timed-out call,
+    /// the provider's dashboard): inquiries report it from now on.
+    pub fn record_refund(&self, reference: &str, amount: Money) {
+        self.state().refunds.push((reference.to_owned(), amount));
+    }
+
     /// The checkout requests received.
     #[must_use]
     pub fn checkouts(&self) -> Vec<CheckoutRequest> {

@@ -271,7 +271,15 @@ async fn process_inner(payments: &Payments, receipt: &WebhookReceipt) -> Result<
             .apply(payment.id, Update::from_webhook(&event))
             .await?
     } else {
-        // The signature proves who sent it, not what happened: ask the provider.
+        // The signature proves who sent it, not what happened: ask the provider, with the ids
+        // the (verified) callback carries.
+        let payment = payments
+            .remember_ids(
+                &payment,
+                event.provider_reference.as_deref(),
+                event.transaction_id.as_deref(),
+            )
+            .await?;
         payments.sync_payment(&payment).await?
     };
     if applied.mismatch {

@@ -1,5 +1,7 @@
 //! The webhook, return and status routes end to end, through HTTP, and the commands.
 
+// The test application runs on SQLite in memory (`tests/common`).
+#![cfg(feature = "sqlite")]
 // Amounts are written as pounds_piasters (`150_25` is 150.25 EGP).
 #![allow(clippy::inconsistent_digit_grouping)]
 

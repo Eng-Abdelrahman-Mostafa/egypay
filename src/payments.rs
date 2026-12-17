@@ -472,6 +472,37 @@ impl Payments {
         Ok(self.sync_payment(&payment).await?.payment)
     }
 
+    /// Store the provider ids a verified webhook carries when the payment has none yet (some
+    /// providers' inquiries need the id only the callback reveals), and return the payment.
+    pub(crate) async fn remember_ids(
+        &self,
+        payment: &PaymentTransaction,
+        provider_reference: Option<&str>,
+        transaction_id: Option<&str>,
+    ) -> Result<PaymentTransaction> {
+        let mut values = Values::new();
+        let mut touched = false;
+        if payment.provider_reference.is_none()
+            && let Some(reference) = provider_reference.filter(|r| !r.is_empty())
+        {
+            values = values.set("provider_reference", reference.to_owned());
+            touched = true;
+        }
+        if payment.transaction_id.is_none()
+            && let Some(id) = transaction_id.filter(|t| !t.is_empty())
+        {
+            values = values.set("transaction_id", id.to_owned());
+            touched = true;
+        }
+        if !touched {
+            return Ok(payment.clone());
+        }
+        store::update(payment.id, values).await?;
+        store::find_id(payment.id)
+            .await?
+            .ok_or_else(|| Error::NotFound(format!("payment #{}", payment.id)))
+    }
+
     pub(crate) async fn sync_payment(&self, payment: &PaymentTransaction) -> Result<Applied> {
         let driver = self.driver(&payment.provider).await?;
         let inquiry = driver.inquire(&payment.payment_ref()).await?;
@@ -589,8 +620,8 @@ impl Payments {
             }
             Err(error) => {
                 // A timeout or an unreadable answer may hide a refund the provider made: the
-                // reservation stays pending until `complete_refund` (or an inquiry) settles it,
-                // so a retry can't refund twice. A clear refusal releases it.
+                // reservation stays pending until `complete_refund` settles it, so a retry can't
+                // refund twice. A clear refusal releases it.
                 let status = if error.is_ambiguous() {
                     "pending"
                 } else {
@@ -665,8 +696,21 @@ impl Payments {
                 OperationStatus::Succeeded => {
                     store::update_refund(stored.id, values.set("status", "succeeded".to_owned()))
                         .await?;
-                    let refunded =
-                        (current.refunded.minor + stored.amount_minor).min(current.amount.minor);
+                    // The refunded total is the larger of what the provider last reported
+                    // (which may already include this refund, or refunds made elsewhere) and
+                    // the refunds egypay recorded as succeeded; never their sum, so a refund an
+                    // inquiry already counted isn't counted twice.
+                    let recorded: i64 = store::refunds(current.id)
+                        .await?
+                        .iter()
+                        .filter(|refund| refund.status == "succeeded")
+                        .map(|refund| refund.amount_minor)
+                        .sum();
+                    let refunded = current
+                        .refunded
+                        .minor
+                        .max(recorded)
+                        .min(current.amount.minor);
                     let next = refund_status(refunded, current.amount.minor);
                     let mut update = Values::new()
                         .set("refunded_minor", refunded)

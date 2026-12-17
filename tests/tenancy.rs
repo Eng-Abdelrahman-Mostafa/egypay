@@ -3,7 +3,7 @@
 
 // Amounts are written as pounds_piasters (`150_25` is 150.25 EGP).
 #![allow(clippy::inconsistent_digit_grouping)]
-#![cfg(feature = "tenancy")]
+#![cfg(all(feature = "tenancy", feature = "sqlite"))]
 
 mod common;
 

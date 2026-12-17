@@ -1,5 +1,7 @@
 //! Stored payments: checkout idempotency, settlement, refunds, voids, captures, cancellations.
 
+// The test application runs on SQLite in memory (`tests/common`).
+#![cfg(feature = "sqlite")]
 // Amounts are written as pounds_piasters (`150_25` is 150.25 EGP).
 #![allow(clippy::inconsistent_digit_grouping)]
 
@@ -472,6 +474,41 @@ async fn an_ambiguous_refund_failure_keeps_the_reservation() {
             payments.find_or_fail(&reference).await.unwrap().status,
             PaymentStatus::Refunded
         );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_refund_an_inquiry_already_counted_is_not_counted_twice() {
+    let app = common::app();
+    app.scope(async || {
+        let fake = common::fake().await;
+        let payments = Payments::current().await.unwrap();
+        let reference = paid(&payments, &fake, 100_00).await;
+        fake.fail_next(Error::Http {
+            driver: "fake".into(),
+            message: "timed out".into(),
+            timeout: true,
+        });
+        let _ = payments
+            .refund(
+                &reference,
+                RefundRequest::new(Money::egp(30_00)).refund_reference("r-late"),
+            )
+            .await;
+        // The provider did refund; an inquiry reports the total first.
+        fake.record_refund(&reference, Money::egp(30_00));
+        let synced = payments.sync(&reference).await.unwrap();
+        assert_eq!(synced.status, PaymentStatus::PartiallyRefunded);
+        assert_eq!(synced.refunded, Money::egp(30_00));
+
+        payments
+            .complete_refund("r-late", egypay::OperationStatus::Succeeded, None)
+            .await
+            .unwrap();
+        let payment = payments.find_or_fail(&reference).await.unwrap();
+        assert_eq!(payment.refunded, Money::egp(30_00));
+        assert_eq!(payment.status, PaymentStatus::PartiallyRefunded);
     })
     .await;
 }

@@ -2,6 +2,9 @@
 //! cancel through the HTTP fake (stray requests fail), and webhooks signed the way each provider
 //! signs them.
 
+// The test application runs on SQLite in memory (`tests/common`).
+#![cfg(feature = "sqlite")]
+
 use egypay::drivers::{
     fawaterak::Fawaterak, fawry::Fawry, geidea::Geidea, kashier::Kashier, opay::OPay,
     paymob::Paymob, paymob::PaymobLegacy, paysky::PaySky, paytabs::PayTabs,
