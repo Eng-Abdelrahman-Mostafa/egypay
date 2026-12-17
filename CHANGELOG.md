@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-17
+
+### Changed
+
+- README: cover image, a Support section with one-time and monthly sponsorship links, and a
+  "Supported gateways" section with the logo of every gateway and payment method, each linking to
+  the company's website; a trademark note at the end. Documentation only; no code changes.
+
 ## [0.1.0] - 2026-12-17
 
 ### Added
