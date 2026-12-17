@@ -11,7 +11,7 @@
 //! | `EGYPAY_<DRIVER>_<KEY>` | a credential or option the driver declares (see `egypay:drivers`) | — |
 //! | `EGYPAY_PREFIX` | URL prefix of the webhook/return/status routes | `egypay` |
 //! | `EGYPAY_ROUTES` | register the routes from the service provider | `true` |
-//! | `EGYPAY_STATUS_ROUTE` | expose `GET /{prefix}/transactions/{reference}` for polling | `false` |
+//! | `EGYPAY_STATUS_ROUTE` | expose `GET /{prefix}/transactions/{reference}/{tenant?}` for polling | `false` |
 //! | `EGYPAY_WEBHOOK_QUEUE` | process webhooks in a queued job | `false` |
 //! | `EGYPAY_WEBHOOK_QUEUE_NAME` | the queue | `default` |
 //! | `EGYPAY_WEBHOOK_TOLERANCE` | max age in seconds of a signed callback timestamp, `0` = off | `0` |

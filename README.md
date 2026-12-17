@@ -154,11 +154,11 @@ serde, and every raw payload is redacted before it is stored or logged.
 
 | Driver | Keys (secrets in bold) | Operations | Webhook proof |
 | --- | --- | --- | --- |
-| `paymob` | **secret_key**, **hmac_secret**, public_key, integration_ids | checkout (Intention, unified checkout), inquire, refund, void, capture | HMAC-SHA512 over the transaction fields, located by the signed order id |
-| `paymob_legacy` | **api_key**, **hmac_secret**, integration_ids, iframe_id | checkout (Accept auth → order → payment key → iframe), inquire, refund, void, capture | same |
+| `paymob` | **secret_key**, **hmac_secret**, public_key, integration_ids | checkout (Intention, unified checkout), inquire, refund, void | HMAC-SHA512 over the transaction fields, located by the signed order id |
+| `paymob_legacy` | **api_key**, **hmac_secret**, integration_ids, iframe_id | checkout (Accept auth → order → payment key → iframe), inquire, refund, void | same |
 | `fawry` | **secure_key**, merchant_code | charge (reference code, card, wallet), status v2, refund, cancel unpaid | SHA-256 `messageSignature` over reference, amounts and status |
-| `kashier` | **secret_key**, **api_key**, merchant_id | payment sessions, inquire, refund | HMAC-SHA256 over the sorted `signatureKeys`, which must include order, amount, currency and status |
-| `geidea` | **api_password**, public_key | session + HPP, inquire, refund, void, capture, cancel | HMAC-SHA256 signature; settled by inquiry |
+| `kashier` | **secret_key**, **api_key**, merchant_id | payment sessions, inquire, refund, void | HMAC-SHA256 over the sorted `signatureKeys`, which must include order, amount, currency and status |
+| `geidea` | **api_password**, public_key | session + HPP, inquire, refund, void, cancel | HMAC-SHA256 signature; settled by inquiry |
 | `paysky` | **secret_key** (hex), merchant_id, terminal_id | lightbox (SecureHash), inquire | signed notification; settled by inquiry |
 | `opay` | **secret_key**, public_key, merchant_id | cashier create, status, refund | HMAC-SHA3-512 over the callback fields |
 | `fawaterak` | **api_key** | `invoiceInitPay` (redirect, Fawry / Meeza / Aman / Masary codes), inquire | HMAC-SHA256 hash key; settled by inquiry |
@@ -278,7 +278,7 @@ let refund = payments
     .await?;
 
 payments.void(&reference).await?;            // authorised or same-day paid → voided
-payments.capture(&reference, None).await?;   // authorised → paid (None = the full amount)
+payments.capture(&reference, None).await?;   // authorised → paid (PayTabs; None = the full amount)
 payments.cancel(&reference).await?;          // pending → cancelled (expires Fawry codes)
 ```
 

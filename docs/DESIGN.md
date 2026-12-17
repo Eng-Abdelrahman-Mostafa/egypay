@@ -61,8 +61,9 @@
 | R33 | `Payments::refund` reserves the amount under the row lock (pending refunds count), calls the driver, then `finish_refund`; ambiguous failures (`Error::is_ambiguous`) stay pending until `complete_refund`. |
 | R34 | `Payments::reconcile` + `egypay:reconcile`: least recently checked first (`store::stale_open` orders by `updated_at`, each check touches it), up to `reconcile_max_age_days`. |
 | R35 | `GET /{prefix}/transactions/{reference}/{tenant?}` behind `EGYPAY_STATUS_ROUTE=true`; references `pay_` + 24 random base32 chars. |
-| R36 | `fees::{FeeRule, FeeSchedule, Settlement}`. |
+| R36 | `fees::{FeeRule, FeeSchedule, FeeBreakdown, FeeTotals}`. |
 | R37 | `money` feature: `TryFrom` both ways in `money.rs` (`interop`), checking minor units. |
+| R38 | `tenancy` feature: `tenancy::TenantCredentials` (no central fallback unless opted in), `tenant_key` on every row via `credentials::current_scope`, `scope::in_tenant` for routes, jobs and commands, `--tenant`/`--all-tenants` on the commands. |
 | R39 | `commands.rs`. |
 | R40 | `testing.rs` (`fake_provider`, `signed_webhook`, `fixture`, `test_config`) + `fixtures/<provider>/*.json` (derived from the providers' documentation), `drivers::fake::FakeGateway`. |
 | R42 | `http::Client` wrapper: timeouts, retry only for `inquire`, typed provider errors, redacted messages. |
@@ -89,7 +90,8 @@ back to `pending`, `requires_action`, `authorized`, `failed`, `expired` or `canc
 4. Timestamp tolerance (when signed) → `StaleCallback`.
 5. Insert receipt `(provider, tenant_key, event_key)`; a duplicate returns the driver's ack without processing.
 6. Process now, or dispatch `ProcessWebhook` (queue on). Processing = find transaction `(tenant, provider, reference)`
-   → if the signature doesn't cover the outcome, `inquire` → `apply_update` (amount/currency check, transition under lock,
+   → if the signature doesn't cover the outcome (or it is a refund/void event), store the callback's signed ids and
+   `inquire` → `apply_locked` (amount/currency check, transition under lock,
    history row, events after commit) → receipt `processed`. Errors → receipt `failed` with the error, retried by the job
    or `egypay:webhooks:retry`.
 7. Respond with `driver.webhook_ack()`.
