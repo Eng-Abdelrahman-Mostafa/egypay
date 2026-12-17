@@ -1,6 +1,11 @@
 //! Testing utilities: signed webhooks for every driver, recorded provider responses replayed
 //! through the framework's HTTP fake, and the [`FakeGateway`](crate::drivers::fake::FakeGateway).
 //!
+//! The fixtures in `fixtures/` are built from each provider's published API documentation and
+//! samples, not recorded from live traffic: they pin the shapes the drivers parse. Fixtures with
+//! no URL pattern (webhook bodies, PayTabs' follow-up answer, which shares the hosted-page URL)
+//! are read with [`fixture`] and answered by hand.
+//!
 //! ```no_run
 //! # async fn test() -> egypay::Result<()> {
 //! use egypay::testing;
@@ -28,7 +33,8 @@ use crate::signature::{
 
 macro_rules! fixtures {
     ($($path:literal => $pattern:literal),* $(,)?) => {
-        /// Every recorded response: (fixture path, URL pattern it answers in [`fake_provider`]).
+        /// Every fixture: (path, URL pattern it answers in [`fake_provider`], body). More specific
+        /// patterns come first: the first matching pattern answers.
         pub const FIXTURES: &[(&str, &str, &str)] = &[
             $(($path, $pattern, include_str!(concat!("../fixtures/", $path)))),*
         ];
@@ -39,30 +45,40 @@ fixtures! {
     "paymob/auth_tokens.json" => "*/api/auth/tokens",
     "paymob/intention.json" => "*/v1/intention/",
     "paymob/transaction_inquiry.json" => "*/api/ecommerce/orders/transaction_inquiry",
+    "paymob/orders.json" => "*/api/ecommerce/orders",
+    "paymob/payment_keys.json" => "*/api/acceptance/payment_keys",
+    "paymob/pay.json" => "*/api/acceptance/payments/pay",
     "paymob/refund.json" => "*/api/acceptance/void_refund/refund",
     "paymob/void.json" => "*/api/acceptance/void_refund/void",
     "paymob/webhook_paid.json" => "",
     "fawry/charge.json" => "*/ECommerceWeb/Fawry/payments/charge",
     "fawry/status.json" => "*/ECommerceWeb/Fawry/payments/status/v2*",
     "fawry/refund.json" => "*/ECommerceWeb/Fawry/payments/refund",
+    "fawry/cancel.json" => "*/ECommerceWeb/api/orders/cancel-unpaid-order",
+    "fawry/init.json" => "*/fawrypay-api/api/payments/init",
     "fawry/webhook_paid.json" => "",
-    "kashier/session.json" => "*/v3/payment/sessions",
     "kashier/session_payment.json" => "*/v3/payment/sessions/*/payment",
+    "kashier/session.json" => "*/v3/payment/sessions",
     "kashier/refund.json" => "*/v3/orders/*",
     "kashier/webhook_paid.json" => "",
     "geidea/session.json" => "*/payment-intent/api/v2/direct/session",
     "geidea/order.json" => "*/pgw/api/v1/direct/order/*",
+    "geidea/refund.json" => "*/pgw/api/v2/direct/refund",
+    "geidea/void.json" => "*/pgw/api/v3/direct/void",
+    "geidea/cancel.json" => "*/pgw/api/v1/direct/cancel",
     "geidea/webhook_paid.json" => "",
     "paysky/filter_transactions.json" => "*/FilterTransactions*",
     "paysky/webhook_paid.json" => "",
     "opay/create.json" => "*/api/v1/international/cashier/create",
     "opay/status.json" => "*/api/v1/international/cashier/status",
+    "opay/refund.json" => "*/api/v1/international/payment/refund/create",
     "opay/webhook_paid.json" => "",
     "fawaterak/invoice_init_pay.json" => "*/api/v2/invoiceInitPay",
     "fawaterak/invoice_data.json" => "*/api/v2/getInvoiceData/*",
     "fawaterak/webhook_paid.json" => "",
     "paytabs/request.json" => "*/payment/request",
     "paytabs/query.json" => "*/payment/query",
+    "paytabs/follow_up.json" => "",
     "paytabs/webhook_paid.json" => "",
 }
 
@@ -78,14 +94,20 @@ pub fn fixture(path: &str) -> Option<Value> {
 /// Answer the provider's API with its recorded fixtures through `laravel::http::client::fake()`.
 /// Keep the returned handle alive for the test (dropping it removes the fake); use it to assert
 /// what was sent. Requests that match no fixture fail (stray requests are prevented).
+/// `paymob_legacy` answers from the `paymob` fixtures.
 ///
 /// # Panics
 ///
 /// Outside an application scope, as `laravel::http::client::fake` does.
-#[must_use]
 pub fn fake_provider(provider: &str) -> laravel::http::client::HttpFake {
     let mut fake = laravel::http::client::fake().prevent_stray_requests();
-    let prefix = format!("{provider}/");
+    // The legacy Paymob API shares the host, the token and the inquiry with the Intention API.
+    let folder = if provider == "paymob_legacy" {
+        "paymob"
+    } else {
+        provider
+    };
+    let prefix = format!("{folder}/");
     for (path, pattern, body) in FIXTURES {
         if pattern.is_empty() || !path.starts_with(&prefix) {
             continue;

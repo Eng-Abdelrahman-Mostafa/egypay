@@ -1,0 +1,18 @@
+{
+  "code": "00000",
+  "message": "SUCCESSFUL",
+  "data": {
+    "reference": "refund_fixture",
+    "orderNo": "211004140885529999",
+    "originalReference": "pay_fixture",
+    "orderStatus": "SUCCESS",
+    "amount": {
+      "total": 10000,
+      "currency": "EGP"
+    },
+    "refundAmount": {
+      "total": 2500,
+      "currency": "EGP"
+    }
+  }
+}

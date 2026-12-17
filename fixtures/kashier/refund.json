@@ -1,1 +1,16 @@
-{}
+{
+  "status": "SUCCESS",
+  "response": {
+    "status": "SUCCESS",
+    "transactionId": "TX-249894000",
+    "orderId": "9ad06b17-755b-4e21-9774-aff3e2726ac9",
+    "merchantOrderId": "pay_fixture",
+    "amount": 25.0,
+    "currency": "EGP",
+    "operation": "refund"
+  },
+  "messages": {
+    "en": "Operation completed successfully",
+    "ar": "تمت العملية بنجاح"
+  }
+}
