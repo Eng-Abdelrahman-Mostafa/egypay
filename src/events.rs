@@ -85,8 +85,8 @@ pub struct PaymentStatusChanged {
     pub source: Source,
 }
 
-/// A provider reported a different amount or currency than the stored payment. Nothing was
-/// settled; the mismatch is in the payment's history.
+/// A provider reported a payment with a different amount or currency than the stored one, or
+/// without an amount. Nothing was settled; the report is in the payment's history.
 #[derive(Debug, Clone)]
 #[non_exhaustive]
 pub struct AmountMismatch {
@@ -94,8 +94,8 @@ pub struct AmountMismatch {
     pub payment: PaymentTransaction,
     /// What was stored.
     pub expected: Money,
-    /// What the provider reported.
-    pub received: Money,
+    /// What the provider reported (`None`: it reported a payment without an amount).
+    pub received: Option<Money>,
     /// The status the provider reported.
     pub reported_status: PaymentStatus,
     /// Where the report came from.
@@ -135,6 +135,8 @@ pub struct WebhookRejected {
 pub(crate) struct Pending(Vec<Queued>);
 
 #[derive(Debug)]
+// Short-lived (collected during a transaction, dispatched after it): boxing buys nothing.
+#[allow(clippy::large_enum_variant)]
 pub(crate) enum Queued {
     Succeeded(PaymentSucceeded),
     Authorized(PaymentAuthorized),

@@ -31,7 +31,6 @@ fn connection() -> Option<String> {
 }
 
 /// A query on one of the payment tables, on the configured connection.
-#[must_use]
 pub fn table(name: &str) -> Builder {
     let builder = db::table(name);
     match connection() {
@@ -603,9 +602,11 @@ pub(crate) async fn events(id: i64) -> Result<Vec<TransactionEvent>> {
         .await?)
 }
 
-/// Open transactions created before `before`, oldest first.
+/// Open transactions last touched before `before` and created after `not_before`, least
+/// recently checked first (each check touches `updated_at`, so the batch rotates).
 pub(crate) async fn stale_open(
     before: Timestamp,
+    not_before: Timestamp,
     limit: u64,
     tenant_key: Option<&str>,
 ) -> Result<Vec<PaymentTransaction>> {
@@ -614,15 +615,25 @@ pub(crate) async fn stale_open(
         .map(|status| status.as_str().to_owned())
         .collect();
     let rows = table(TRANSACTIONS)
-        .filter(col("status").is_in(open) & col("created_at").lt(before))
+        .filter(
+            col("status").is_in(open)
+                & col("updated_at").lt(before)
+                & col("created_at").gt(not_before),
+        )
         .when_some(tenant_key.map(str::to_owned), |query, key| {
             query.filter(col("tenant_key").eq(key))
         })
+        .order_by(col("updated_at").asc())
         .order_by(col("id").asc())
         .limit(limit)
         .get::<TransactionRow>()
         .await?;
     rows.into_iter().map(PaymentTransaction::from_row).collect()
+}
+
+/// Mark a transaction as checked now.
+pub(crate) async fn touch(id: i64) -> Result<()> {
+    update(id, Values::new()).await
 }
 
 /// Insert a refund row; `None` when the reference or idempotency key is taken.

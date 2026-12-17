@@ -1,5 +1,8 @@
 //! Stored payments: checkout idempotency, settlement, refunds, voids, captures, cancellations.
 
+// Amounts are written as pounds_piasters (`150_25` is 150.25 EGP).
+#![allow(clippy::inconsistent_digit_grouping)]
+
 mod common;
 
 use egypay::events::{AmountMismatch, PaymentRefunded, PaymentStatusChanged, PaymentSucceeded};
@@ -186,7 +189,7 @@ async fn a_different_amount_is_recorded_and_never_settled() {
         assert_eq!(payment.status, PaymentStatus::Pending);
         assert!(payment.last_error.unwrap().contains("amount mismatch"));
         events.assert_dispatched_where::<AmountMismatch>(|event| {
-            event.expected == Money::egp(500_00) && event.received == Money::egp(1_00)
+            event.expected == Money::egp(500_00) && event.received == Some(Money::egp(1_00))
         });
         events.assert_not_dispatched::<PaymentSucceeded>();
         let history = payments.history(&reference).await.unwrap();
@@ -424,6 +427,50 @@ async fn reconcile_inquires_stale_open_payments() {
                 .unwrap()
                 .status,
             PaymentStatus::Expired
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn an_ambiguous_refund_failure_keeps_the_reservation() {
+    let app = common::app();
+    app.scope(async || {
+        let fake = common::fake().await;
+        let payments = Payments::current().await.unwrap();
+        let reference = paid(&payments, &fake, 100_00).await;
+        fake.fail_next(Error::Http {
+            driver: "fake".into(),
+            message: "timed out".into(),
+            timeout: true,
+        });
+        let timed_out = payments
+            .refund(
+                &reference,
+                RefundRequest::new(Money::egp(100_00)).refund_reference("r-timeout"),
+            )
+            .await;
+        assert!(matches!(timed_out, Err(Error::Http { .. })));
+        assert_eq!(
+            payments.refunds(&reference).await.unwrap()[0].status,
+            "pending"
+        );
+
+        // The pending reservation still counts: nothing more can be refunded.
+        let second = payments
+            .refund(&reference, RefundRequest::new(Money::egp(1_00)))
+            .await;
+        assert!(matches!(second, Err(Error::RefundExceedsPaid { .. })));
+
+        // The provider confirms it later.
+        let done = payments
+            .complete_refund("r-timeout", egypay::OperationStatus::Succeeded, None)
+            .await
+            .unwrap();
+        assert_eq!(done.status, "succeeded");
+        assert_eq!(
+            payments.find_or_fail(&reference).await.unwrap().status,
+            PaymentStatus::Refunded
         );
     })
     .await;

@@ -173,6 +173,18 @@ pub enum Error {
 }
 
 impl Error {
+    /// Whether the provider may have carried out the request despite the error: a transport
+    /// failure, an unreadable answer, or a server error. Money-moving calls that fail this way
+    /// stay pending instead of being released.
+    #[must_use]
+    pub fn is_ambiguous(&self) -> bool {
+        match self {
+            Self::Http { .. } | Self::Decode { .. } => true,
+            Self::Provider { status, .. } => status.is_some_and(|status| status >= 500),
+            _ => false,
+        }
+    }
+
     /// The HTTP status a webhook endpoint answers with for this error.
     #[must_use]
     pub fn webhook_status(&self) -> u16 {

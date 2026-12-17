@@ -203,7 +203,8 @@ impl Gateway for Geidea {
                 Operation::Return,
             ],
             methods: vec!["card", "meeza", "bnpl", "bank_installments", "apple_pay"],
-            signature_covers_outcome: true,
+            // `detailedStatus`, which tells paid from authorised or refunded, is not signed.
+            signature_covers_outcome: false,
             signed_timestamp: false,
             partial_refunds: true,
         }

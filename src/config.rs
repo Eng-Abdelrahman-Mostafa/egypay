@@ -18,6 +18,7 @@
 //! | `EGYPAY_RETURN_SUCCESS_URL`, `_FAILURE_URL`, `_PENDING_URL` | where the return route sends the browser | `/` |
 //! | `EGYPAY_HTTP_TIMEOUT` | seconds per provider call | `30` |
 //! | `EGYPAY_RECONCILE_AFTER` | minutes before `egypay:reconcile` inquires a pending payment | `15` |
+//! | `EGYPAY_RECONCILE_MAX_AGE_DAYS` | days after which `egypay:reconcile` stops inquiring an open payment | `14` |
 //! | `EGYPAY_DB_CONNECTION` | database connection of the payment tables | the default connection |
 //! | `APP_URL` | base of the webhook URLs sent to providers | `http://localhost` |
 
@@ -321,6 +322,9 @@ pub struct EgypayConfig {
     pub http_timeout_seconds: u64,
     /// Minutes before `egypay:reconcile` inquires a pending payment.
     pub reconcile_after_minutes: u64,
+    /// Days after which `egypay:reconcile` stops inquiring a payment that is still open (an
+    /// abandoned checkout). It stays as it is; a late webhook still settles it.
+    pub reconcile_max_age_days: u64,
     /// The database connection of the payment tables (`None`: the default connection, which a
     /// tenancy bootstrapper may switch to the tenant's database).
     pub connection: Option<String>,
@@ -340,6 +344,7 @@ impl Default for EgypayConfig {
             returns: ReturnConfig::default(),
             http_timeout_seconds: 30,
             reconcile_after_minutes: 15,
+            reconcile_max_age_days: 14,
             connection: None,
         }
     }
@@ -401,6 +406,9 @@ impl EgypayConfig {
         }
         if let Some(minutes) = env.get::<u64>("EGYPAY_RECONCILE_AFTER") {
             config.reconcile_after_minutes = minutes;
+        }
+        if let Some(days) = env.get::<u64>("EGYPAY_RECONCILE_MAX_AGE_DAYS") {
+            config.reconcile_max_age_days = days;
         }
 
         let mut names: Vec<String> = crate::drivers::BUILT_IN

@@ -14,7 +14,9 @@ use crate::manager::Egypay;
 ///
 /// ```no_run
 /// # fn configure(app: laravel::foundation::ApplicationBuilder) -> laravel::foundation::ApplicationBuilder {
-/// app.with_providers(|providers| providers.add(egypay::EgypayServiceProvider::new()))
+/// app.with_providers(|providers| {
+///     providers.add(egypay::EgypayServiceProvider::new());
+/// })
 /// # }
 /// ```
 #[derive(Debug, Clone)]

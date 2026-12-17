@@ -33,7 +33,7 @@ use crate::config::DriverConfig;
 use crate::error::{Error, Operation, Result};
 use crate::gateway::{
     Capabilities, ConfigKeys, Gateway, IncomingRequest, Inquiry, OperationResult, OperationStatus,
-    PaymentRef, RefundRequest, ReturnOutcome, WebhookEvent,
+    PaymentRef, RefundRequest, ReturnOutcome, WebhookEvent, WebhookKind,
 };
 use crate::method::PaymentMethod;
 use crate::money::{Currency, Money};
@@ -280,8 +280,27 @@ impl Gateway for FakeGateway {
             .get(&payment.reference)
             .cloned()
             .unwrap_or_else(|| payment.amount.clone());
+        // Refunds the fake made show in its answers, as a provider's would.
+        let refunded: i64 = state
+            .refunds
+            .iter()
+            .filter(|(reference, _)| *reference == payment.reference)
+            .map(|(_, money)| money.minor)
+            .sum();
         drop(state);
+        let status = if refunded > 0 && status.is_paid() {
+            if refunded >= amount.minor {
+                PaymentStatus::Refunded
+            } else {
+                PaymentStatus::PartiallyRefunded
+            }
+        } else {
+            status
+        };
         let mut inquiry = Inquiry::new(status, status.as_str());
+        if refunded > 0 {
+            inquiry.refunded = Some(Money::new(refunded, amount.currency.clone()));
+        }
         inquiry.reference = Some(payment.reference.clone());
         inquiry.provider_reference = Some(format!("fake_{}", payment.reference));
         inquiry.transaction_id = Some(format!("txn_{}", payment.reference));
@@ -377,6 +396,11 @@ impl Gateway for FakeGateway {
             status.as_str(),
             field("event_id").unwrap_or_else(|| crate::signature::sha256_hex(&request.body)),
         );
+        event.kind = match field("kind").as_deref() {
+            Some("refund") => WebhookKind::Refund,
+            Some("void") => WebhookKind::Void,
+            _ => WebhookKind::Payment,
+        };
         event.reference = field("reference");
         event.transaction_id = field("transaction_id");
         event.provider_reference = event.reference.as_ref().map(|r| format!("fake_{r}"));

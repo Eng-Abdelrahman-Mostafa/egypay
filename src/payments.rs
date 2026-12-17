@@ -588,10 +588,18 @@ impl Payments {
                 .await
             }
             Err(error) => {
+                // A timeout or an unreadable answer may hide a refund the provider made: the
+                // reservation stays pending until `complete_refund` (or an inquiry) settles it,
+                // so a retry can't refund twice. A clear refusal releases it.
+                let status = if error.is_ambiguous() {
+                    "pending"
+                } else {
+                    "failed"
+                };
                 store::update_refund(
                     reserved.id,
                     Values::new()
-                        .set("status", "failed".to_owned())
+                        .set("status", status.to_owned())
                         .set("last_error", error.to_string()),
                 )
                 .await?;
@@ -849,8 +857,9 @@ impl Payments {
         Ok(self.apply(payment.id, update).await?.payment)
     }
 
-    /// Inquire every open payment of the current scope created more than `older_than` ago (at
-    /// most `limit`), applying the results.
+    /// Inquire open payments of the current scope not checked for `older_than` (at most
+    /// `limit`, least recently checked first), applying the results. Payments older than
+    /// `reconcile_max_age_days` are left alone.
     ///
     /// # Errors
     ///
@@ -860,9 +869,15 @@ impl Payments {
         older_than: SignedDuration,
         limit: u64,
     ) -> Result<ReconcileReport> {
-        let before: Timestamp = store::now() - older_than;
+        let now = store::now();
+        let before: Timestamp = now - older_than;
+        // Capped at 100 years so the subtraction stays in range.
+        let max_age = i64::try_from(self.egypay().config().reconcile_max_age_days.min(36_500))
+            .unwrap_or(36_500)
+            * 86_400;
+        let not_before: Timestamp = now - SignedDuration::from_secs(max_age);
         let tenant = tenant_key();
-        let open = store::stale_open(before, limit, Some(&tenant)).await?;
+        let open = store::stale_open(before, not_before, limit, Some(&tenant)).await?;
         let mut report = ReconcileReport::default();
         for payment in open {
             report.checked += 1;
@@ -870,11 +885,16 @@ impl Payments {
                 Ok(applied) => {
                     if applied.changed {
                         report.changed += 1;
+                    } else {
+                        store::touch(payment.id).await?;
                     }
                 }
-                Err(error) => report
-                    .failed
-                    .push((payment.reference.clone(), error.to_string())),
+                Err(error) => {
+                    store::touch(payment.id).await?;
+                    report
+                        .failed
+                        .push((payment.reference.clone(), error.to_string()));
+                }
             }
         }
         Ok(report)
@@ -885,21 +905,35 @@ async fn apply_locked(id: i64, update: Update) -> Result<(Applied, Pending)> {
     let mut pending = Pending::default();
     let current = store::lock(id).await?;
 
-    if let Some(amount) = &update.amount
-        && matches!(
-            update.status,
-            PaymentStatus::Paid | PaymentStatus::Authorized
-        )
-        && (amount.currency != current.amount.currency || amount.minor != current.amount.minor)
-    {
-        let note = format!(
-            "amount mismatch: expected {} {}, provider reported {} {} as {}",
-            current.amount.to_decimal_string(),
-            current.amount.currency.code(),
-            amount.to_decimal_string(),
-            amount.currency.code(),
+    // Settling needs the provider's amount and currency to match the stored ones. A webhook or
+    // inquiry that reports a payment without an amount settles nothing either.
+    let settles = matches!(
+        update.status,
+        PaymentStatus::Paid | PaymentStatus::Authorized
+    ) && current.status.can_transition_to(update.status);
+    let checked = matches!(update.source, Source::Webhook | Source::Inquiry);
+    let problem = match &update.amount {
+        Some(amount)
+            if settles
+                && (amount.currency != current.amount.currency
+                    || amount.minor != current.amount.minor) =>
+        {
+            Some(format!(
+                "amount mismatch: expected {} {}, provider reported {} {} as {}",
+                current.amount.to_decimal_string(),
+                current.amount.currency.code(),
+                amount.to_decimal_string(),
+                amount.currency.code(),
+                update.status
+            ))
+        }
+        None if settles && checked => Some(format!(
+            "amount missing: the provider reported {} without an amount",
             update.status
-        );
+        )),
+        _ => None,
+    };
+    if let Some(note) = problem {
         tracing::warn!(reference = %current.reference, provider = %current.provider, "{note}");
         store::update(id, Values::new().set("last_error", note.clone())).await?;
         store::record_event(
@@ -918,7 +952,7 @@ async fn apply_locked(id: i64, update: Update) -> Result<(Applied, Pending)> {
         pending.push(Queued::Mismatch(AmountMismatch {
             payment: payment.clone(),
             expected: current.amount.clone(),
-            received: amount.clone(),
+            received: update.amount.clone(),
             reported_status: update.status,
             source: update.source,
         }));
@@ -961,7 +995,14 @@ async fn apply_locked(id: i64, update: Update) -> Result<(Applied, Pending)> {
     {
         refunded = reported.minor.min(current.amount.minor);
     } else if update.status == PaymentStatus::Refunded {
-        refunded = current.amount.minor;
+        if current.refunded.minor == 0 {
+            // Refunded outside egypay with no total reported: the provider says all of it.
+            refunded = current.amount.minor;
+        } else {
+            // Some providers flag any refund as "refunded". With refunds egypay already
+            // recorded and no total reported, the stored total stands.
+            target = refund_status(current.refunded.minor, current.amount.minor);
+        }
     }
     let refund_delta = refunded - current.refunded.minor;
     if refund_delta > 0 && (current.status.is_paid() || update.status.is_paid()) {

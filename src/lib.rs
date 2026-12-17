@@ -1,6 +1,8 @@
 //! Egyptian payment gateways behind one interface, for [Laravel Rust](https://github.com/laravel/rust-framework).
 
 #![forbid(unsafe_code)]
+// Amounts in tests are written as pounds_piasters (`150_25` is 150.25 EGP).
+#![cfg_attr(test, allow(clippy::inconsistent_digit_grouping))]
 #![warn(missing_docs)]
 
 pub mod checkout;

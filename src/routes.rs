@@ -14,7 +14,7 @@
 //! | --- | --- |
 //! | `ANY /{prefix}/webhooks/{driver}/{tenant?}` | provider webhooks (signature verified over the raw body) |
 //! | `GET\|POST /{prefix}/return/{driver}/{tenant?}` | browser return: verify, inquire, redirect |
-//! | `GET /{prefix}/transactions/{reference}` | polling status (404 unless `EGYPAY_STATUS_ROUTE=true`) |
+//! | `GET /{prefix}/transactions/{reference}/{tenant?}` | polling status (404 unless `EGYPAY_STATUS_ROUTE=true`) |
 
 use laravel::axum::body::{Body, Bytes};
 use laravel::axum::http::{HeaderMap, Method, StatusCode, Uri, header};
@@ -47,7 +47,7 @@ pub fn routes_with_prefix(router: &mut Router, prefix: &str) {
             "/return/{driver}/{tenant?}",
             return_page,
         );
-        route.get("/transactions/{reference}", status);
+        route.get("/transactions/{reference}/{tenant?}", status);
     });
 }
 
@@ -112,7 +112,18 @@ async fn webhook(
     match handled {
         Ok(Ok(response)) => respond(response.status, response.content_type, response.body),
         Ok(Err(error)) => json_error(error.webhook_status(), "webhook could not be handled"),
-        Err(_) => json_error(404, "unknown tenant"),
+        Err(error) => tenant_error(&error),
+    }
+}
+
+/// An unknown tenant is 404; a tenancy or database failure is 500 so the provider retries.
+fn tenant_error(error: &crate::Error) -> Response {
+    match error {
+        crate::Error::NotFound(_) => json_error(404, "unknown tenant"),
+        error => {
+            tracing::error!(error = %error, "egypay could not enter the tenant");
+            json_error(500, "tenant could not be entered")
+        }
     }
 }
 
@@ -141,7 +152,7 @@ async fn return_page(
     match target {
         Ok(Ok(url)) => redirect(&url),
         Ok(Err(error)) => json_error(error.webhook_status(), "return could not be handled"),
-        Err(_) => json_error(404, "unknown tenant"),
+        Err(error) => tenant_error(&error),
     }
 }
 
@@ -186,20 +197,26 @@ async fn resolve_return(provider: &str, request: &IncomingRequest) -> crate::Res
     Ok(page_url(page, Some(&payment.reference), status.as_str()))
 }
 
-async fn status(Params(reference): Params<String>) -> Response {
-    let Ok(payments) = Payments::current().await else {
-        return json_error(500, "egypay is not registered");
-    };
-    if !payments.egypay().config().status_route {
-        return json_error(404, "not found");
-    }
-    match payments.find(&reference).await {
-        Ok(Some(payment)) => respond(200, "application/json", payment.to_frontend().to_string()),
-        Ok(None) => json_error(404, "not found"),
-        Err(error) => {
+async fn status(Params((reference, tenant)): Params<(String, Option<String>)>) -> Response {
+    let tenant = tenant.unwrap_or_default();
+    let looked_up = crate::scope::in_tenant(&tenant, async {
+        let payments = Payments::current().await?;
+        if !payments.egypay().config().status_route {
+            return Ok(None);
+        }
+        payments.find(&reference).await
+    })
+    .await;
+    match looked_up {
+        Ok(Ok(Some(payment))) => {
+            respond(200, "application/json", payment.to_frontend().to_string())
+        }
+        Ok(Ok(None)) => json_error(404, "not found"),
+        Ok(Err(error)) => {
             tracing::error!(error = %error, "egypay status lookup failed");
             json_error(500, "status lookup failed")
         }
+        Err(error) => tenant_error(&error),
     }
 }
 

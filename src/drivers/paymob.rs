@@ -429,7 +429,9 @@ fn parse_transaction_callback(
         PaymentStatus::Voided => WebhookKind::Void,
         _ => WebhookKind::Payment,
     };
-    event.reference = first_text(obj, &["/order/merchant_order_id", "/merchant_order_id"]);
+    // `merchant_order_id` is not in the signed string: only the signed `order.id` locates the
+    // payment, so a valid signature can't be pointed at another payment.
+    event.reference = None;
     event.provider_reference = text(obj, "/order/id");
     event.transaction_id = Some(id);
     event.amount = if event.kind == WebhookKind::Refund {
@@ -992,7 +994,9 @@ mod tests {
             IncomingRequest::post(body.clone().into_bytes()).query_param("hmac", hmac.clone());
         let event = Paymob.parse_webhook(&config, &request).unwrap();
         assert_eq!(event.status, PaymentStatus::Paid);
-        assert_eq!(event.reference.as_deref(), Some("pay_doc"));
+        // The unsigned merchant reference never locates the payment; the signed order id does.
+        assert_eq!(event.reference, None);
+        assert!(event.provider_reference.is_some());
         assert_eq!(event.amount, Some(Money::egp(100_000)));
         assert_eq!(event.transaction_id.as_deref(), Some("192036465"));
         assert_eq!(event.method, Some(PaymentMethod::Card));

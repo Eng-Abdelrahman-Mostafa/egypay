@@ -16,9 +16,10 @@
 //! A processing failure answers 500 so the provider retries, and leaves the receipt `failed` for
 //! `egypay:webhooks:retry`.
 
+use crate::error::Operation;
 use crate::error::{Error, Result};
 use crate::events::{self, WebhookReceived, WebhookRejected};
-use crate::gateway::{IncomingRequest, WebhookEvent};
+use crate::gateway::{IncomingRequest, WebhookEvent, WebhookKind};
 use crate::payments::{Payments, Update, tenant_key};
 use crate::store::{self, WebhookReceipt};
 
@@ -260,7 +261,12 @@ async fn process_inner(payments: &Payments, receipt: &WebhookReceipt) -> Result<
         ));
     };
     let driver = payments.egypay().driver(&receipt.provider).await?;
-    let applied = if driver.capabilities().signature_covers_outcome {
+    let capabilities = driver.capabilities();
+    // A refund or void event carries the refund's amount, not the payment's totals: when the
+    // provider can be asked, its inquiry settles the totals instead.
+    let trust_payload = capabilities.signature_covers_outcome
+        && (event.kind == WebhookKind::Payment || !capabilities.supports(Operation::Inquire));
+    let applied = if trust_payload {
         payments
             .apply(payment.id, Update::from_webhook(&event))
             .await?

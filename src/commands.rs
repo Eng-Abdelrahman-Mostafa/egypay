@@ -136,11 +136,16 @@ impl ListDrivers {
     }
 }
 
+/// Minutes as a duration count, capped at 100 years so time arithmetic stays in range.
+fn clamp_minutes(minutes: u64) -> i64 {
+    i64::try_from(minutes.min(52_560_000)).unwrap_or(52_560_000)
+}
+
 /// Inquire open payments older than a threshold and apply the results.
 #[derive(Debug, clap::Parser)]
 #[command(name = "egypay:reconcile")]
 pub struct Reconcile {
-    /// Minutes since creation (default: `EGYPAY_RECONCILE_AFTER`).
+    /// Minutes since the payment was last checked (default: `EGYPAY_RECONCILE_AFTER`).
     #[arg(long = "older-than", value_name = "MINUTES")]
     older_than: Option<u64>,
     /// At most this many payments per scope.
@@ -161,7 +166,7 @@ impl Reconcile {
                 let payments = Payments::current().await?;
                 let minutes =
                     older_than.unwrap_or(payments.egypay().config().reconcile_after_minutes);
-                let minutes = i64::try_from(minutes).unwrap_or(i64::MAX / 60);
+                let minutes = clamp_minutes(minutes);
                 payments
                     .reconcile(SignedDuration::from_mins(minutes), limit)
                     .await
@@ -170,7 +175,7 @@ impl Reconcile {
             .and_then(|report| report);
             match report {
                 Ok(report) => {
-                    console.info(format!(
+                    console.line(format!(
                         "{}: {} checked, {} changed, {} failed",
                         scope_label(&key),
                         report.checked,
@@ -214,7 +219,7 @@ impl RetryWebhooks {
     async fn handle(self, console: &mut Console) -> laravel::Result<u8> {
         let mut failures = 0;
         for key in self.scope.keys().await? {
-            let older_than = i64::try_from(self.older_than).unwrap_or(i64::MAX / 60);
+            let older_than = clamp_minutes(self.older_than);
             let (limit, max_attempts) = (self.limit, self.max_attempts);
             let result = crate::scope::in_tenant(&key, async move {
                 let payments = Payments::current().await?;
@@ -230,7 +235,7 @@ impl RetryWebhooks {
             .and_then(|result| result);
             match result {
                 Ok((retried, succeeded)) => {
-                    console.info(format!(
+                    console.line(format!(
                         "{}: {retried} retried, {succeeded} processed",
                         scope_label(&key)
                     ));

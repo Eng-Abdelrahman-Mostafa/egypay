@@ -82,6 +82,16 @@ pub fn order_hash(
     hmac_sha256_hex(api_key.as_bytes(), path.as_bytes())
 }
 
+/// The webhook fields that must be in `signatureKeys`: everything the pipeline uses to locate and
+/// settle the payment. A webhook that doesn't sign them is rejected.
+pub const SIGNED_WEBHOOK_KEYS: [&str; 5] = [
+    "amount",
+    "currency",
+    "kashierOrderId",
+    "merchantOrderId",
+    "status",
+];
+
 /// The string a webhook is signed over: `data.signatureKeys` sorted, `key=rfc3986(value)` joined
 /// with `&`.
 #[must_use]
@@ -404,6 +414,15 @@ impl Gateway for Kashier {
         if !hex_eq(&expected, &received) {
             return Err(Error::invalid_signature(&config.name));
         }
+        // Everything used to locate or settle the payment must be signed.
+        let signed: Vec<&str> = data
+            .get("signatureKeys")
+            .and_then(Value::as_array)
+            .map(|keys| keys.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default();
+        if !SIGNED_WEBHOOK_KEYS.iter().all(|key| signed.contains(key)) {
+            return Err(Error::missing_signature(&config.name));
+        }
         let event_name = text(&payload, "/event")
             .unwrap_or_else(|| "pay".into())
             .to_ascii_lowercase();
@@ -613,6 +632,23 @@ mod tests {
                 .into_bytes(),
         )
         .header(SIGNATURE_HEADER, hmac_sha256_hex(b"11111", b""));
+        assert!(matches!(
+            Kashier.parse_webhook(&config, &request),
+            Err(Error::MissingSignature { .. })
+        ));
+
+        // A valid signature that leaves the order reference unsigned is not enough.
+        let mut partial = documented_data();
+        partial["signatureKeys"] = json!(["amount", "currency", "kashierOrderId", "status"]);
+        let request = IncomingRequest::post(
+            json!({"event": "pay", "data": partial})
+                .to_string()
+                .into_bytes(),
+        )
+        .header(
+            SIGNATURE_HEADER,
+            hmac_sha256_hex(b"11111", webhook_signature_string(&partial).as_bytes()),
+        );
         assert!(matches!(
             Kashier.parse_webhook(&config, &request),
             Err(Error::MissingSignature { .. })
