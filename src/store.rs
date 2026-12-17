@@ -379,6 +379,20 @@ impl PaymentTransaction {
             .provider_reference
             .clone_from(&self.provider_reference);
         payment.transaction_id.clone_from(&self.transaction_id);
+        let asked = self
+            .metadata
+            .get("egypay_save_card")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        if asked {
+            payment.save_card_for = self
+                .customer
+                .as_ref()
+                .and_then(|customer| customer.get("id"))
+                .and_then(Value::as_str)
+                .filter(|id| !id.is_empty())
+                .map(str::to_owned);
+        }
         payment
     }
 

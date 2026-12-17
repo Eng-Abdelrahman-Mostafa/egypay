@@ -1,0 +1,35 @@
+{
+  "body": [
+    {
+      "_id": "507f1f77bcf86cd799439013",
+      "merchantId": "MID-XXXXX-XXX",
+      "orderReference": "TEST-ORD-XXXXXXXXX",
+      "merchantOrderId": "0000000000",
+      "totalAuthorizedAmount": "105",
+      "method": "card",
+      "sourceOfFunds": {
+        "cardInfo": {
+          "maskedCard": "512345******2346",
+          "cardBrand": "Mastercard",
+          "cardHolderName": "John Doe",
+          "cardDataToken": "00000000-0000-4000-8000-000000000001",
+          "agreement": null
+        }
+      },
+      "paymentAgreement": "regular",
+      "status": "Approved",
+      "transactionId": "TX-XXXXXXXXXX",
+      "id": "00000000-0000-4000-8000-000000000002",
+      "channel": "online | e-commerce",
+      "type": "PAYMENT",
+      "currency": "EGP",
+      "lastStatus": "CAPTURED",
+      "isVoided": false,
+      "isCancelled": false,
+      "transactionResponseCode": "00",
+      "transactionResponseMessage": {"en": "Approved", "ar": "تمت الموافقة"}
+    }
+  ],
+  "pagination": {"total": 1, "page": 1, "limit": 50, "pages": 1},
+  "message": "The payment transactions has been retreived successfully"
+}

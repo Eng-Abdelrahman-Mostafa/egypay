@@ -1527,8 +1527,10 @@ async fn apply_locked(id: i64, update: Update) -> Result<(Applied, Outbox)> {
     let payment = store::find_id(id)
         .await?
         .ok_or_else(|| Error::NotFound(format!("payment #{id}")))?;
-    if transition
-        && target == PaymentStatus::Paid
+    // A card reported for a paid payment (on the transition, or by a later inquiry that looked
+    // it up): kept once per token.
+    if target == PaymentStatus::Paid
+        && payment.status == PaymentStatus::Paid
         && let Some(card) = &update.card
     {
         crate::cards::remember(&payment, card).await?;

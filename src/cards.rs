@@ -115,6 +115,18 @@ pub(crate) async fn remember(payment: &PaymentTransaction, card: &CardToken) -> 
     Ok(())
 }
 
+/// Whether `payment` already saved a card.
+pub(crate) async fn saved_by(payment: &PaymentTransaction) -> Result<bool> {
+    Ok(store::table(CARDS)
+        .filter(
+            col("tenant_id").eq(payment.tenant_id.clone())
+                & col("provider").eq(payment.provider.clone())
+                & col("reference").eq(payment.reference.clone()),
+        )
+        .exists()
+        .await?)
+}
+
 impl Payments {
     /// The active cards saved for `customer` in this scope, newest first.
     ///

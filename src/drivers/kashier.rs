@@ -9,6 +9,17 @@
 //! transaction id this driver reports is `"{kashierOrderId}:{transactionId}"`, or just the order id
 //! when Kashier gives no transaction id (an inquiry); without one Kashier refunds the order's pay
 //! transaction.
+//!
+//! Saved cards: a checkout with `save_card` asks the payment session to save the card
+//! (`saveCard`, option `save_card_mode`: `forced` by default, or `optional`) under the customer's
+//! id as Kashier's customer reference. Kashier sends the token on the webhook outside the signed
+//! keys, so this driver never takes it from there: once an inquiry finds the payment paid, it
+//! reads the card from Kashier's transaction record (secret key) and keeps it only if the
+//! customer's saved-card list (`Kashier-Hash`) holds it. A saved card is charged with the
+//! pay-with-token API (`interactionSource` option `token_interaction_source`, `MOTO` by default);
+//! the charge settles on creation, or asks for 3-D Secure. A charge has no session: its
+//! provider reference is Kashier's order id, and its inquiry reads the transaction record by
+//! your reference.
 
 use async_trait::async_trait;
 use serde_json::{Value, json};
@@ -17,8 +28,9 @@ use crate::checkout::{Checkout, CheckoutAction, CheckoutRequest};
 use crate::config::DriverConfig;
 use crate::error::{Error, Operation, Result};
 use crate::gateway::{
-    Capabilities, ConfigKeys, Gateway, IncomingRequest, Inquiry, OperationResult, OperationStatus,
-    PaymentRef, RefundRequest, ReturnOutcome, WebhookEvent, WebhookKind, value_text,
+    Capabilities, CardToken, ConfigKeys, Gateway, IncomingRequest, Inquiry, OperationResult,
+    OperationStatus, PaymentRef, RefundRequest, ReturnOutcome, WebhookEvent, WebhookKind,
+    value_text,
 };
 use crate::http::{Http, first_text, text};
 use crate::method::{BnplProvider, PaymentMethod, WalletProvider};
@@ -82,6 +94,28 @@ pub fn order_hash(
         path.push_str(reference);
     }
     hmac_sha256_hex(api_key.as_bytes(), path.as_bytes())
+}
+
+/// The `Kashier-Hash` of the saved-card (tokenization) API:
+/// `hex(HMAC_SHA256(api_key, "/?tokenization={mid}.{customer_reference}"))`.
+#[must_use]
+pub fn tokenization_hash(api_key: &str, merchant_id: &str, customer_reference: &str) -> String {
+    hmac_sha256_hex(
+        api_key.as_bytes(),
+        format!("/?tokenization={merchant_id}.{customer_reference}").as_bytes(),
+    )
+}
+
+/// Whether `value` is a Kashier order id (a UUID) rather than a payment session id (a 24-digit
+/// hex id): a saved-card charge has no session, and its provider reference is the order id.
+#[must_use]
+pub fn is_order_id(value: &str) -> bool {
+    let parts: Vec<&str> = value.split('-').collect();
+    parts.len() == 5
+        && parts
+            .iter()
+            .zip([8, 4, 4, 4, 12])
+            .all(|(part, len)| part.len() == len && part.chars().all(|c| c.is_ascii_hexdigit()))
 }
 
 /// The webhook fields that must be in `signatureKeys`: everything the pipeline uses to locate and
@@ -248,6 +282,173 @@ pub fn operation_status(body: &Value) -> OperationStatus {
         .unwrap_or(OperationStatus::Failed)
 }
 
+fn wants_saved_card(request: &CheckoutRequest) -> bool {
+    request.options.get("save_card").and_then(Value::as_bool) == Some(true)
+}
+
+/// The customer reference a saved card lives under: the customer's own id.
+fn customer_reference(request: &CheckoutRequest) -> Result<String> {
+    request
+        .customer
+        .id
+        .clone()
+        .filter(|id| !id.is_empty())
+        .ok_or_else(|| Error::InvalidRequest("a Kashier saved card needs the customer's id".into()))
+}
+
+/// A Kashier order status (the reconciliation vocabulary) as a payment status.
+fn order_status_of(raw: &str) -> PaymentStatus {
+    match raw.to_ascii_uppercase().as_str() {
+        "CAPTURED" => PaymentStatus::Paid,
+        "INITIATED" | "PENDING" | "AUTHENTICATION_INITIATED" => PaymentStatus::Pending,
+        other => status_of(other),
+    }
+}
+
+/// The inquiry a transaction record (the transactions API) answers.
+fn transaction_inquiry(record: &Value, payment: &PaymentRef) -> Inquiry {
+    let raw_status =
+        first_text(record, &["/lastStatus", "/status"]).unwrap_or_else(|| "UNKNOWN".into());
+    let status = if raw_status.eq_ignore_ascii_case("Approved") {
+        PaymentStatus::Paid
+    } else if raw_status.eq_ignore_ascii_case("Rejected") {
+        PaymentStatus::Failed
+    } else {
+        order_status_of(&raw_status)
+    };
+    let mut inquiry = Inquiry::new(status, raw_status);
+    inquiry.reference = Some(payment.reference.clone());
+    let order = first_text(record, &["/id", "/order/orderId"]);
+    inquiry.provider_reference = order.clone();
+    inquiry.transaction_id = match (order, text(record, "/transactionId")) {
+        (Some(order), Some(transaction)) => Some(format!("{order}:{transaction}")),
+        (Some(order), None) => Some(order),
+        _ => None,
+    };
+    let currency = text(record, "/currency");
+    inquiry.amount = ["/totalCapturedAmount", "/totalAuthorizedAmount", "/amount"]
+        .iter()
+        .find_map(|pointer| amount_of(record, pointer, currency.clone()).filter(|m| m.minor > 0));
+    inquiry.refunded =
+        amount_of(record, "/totalRefundedAmount", currency).filter(|money| money.minor > 0);
+    inquiry.method = method_of(record);
+    inquiry.raw = crate::secret::redacted(record, &[]);
+    inquiry
+}
+
+/// The saved card `token` names in a Retrieve-tokens answer for `customer`, with the brand from
+/// the payment's transaction record; `None` when the customer's list doesn't hold it.
+fn saved_card_of(body: &Value, token: &str, customer: &str, record: &Value) -> Option<CardToken> {
+    let methods = body
+        .pointer("/response/paymentMethods")
+        .and_then(Value::as_array)?;
+    let saved = methods.iter().find(|method| {
+        text(method, "/card/cardToken").as_deref() == Some(token)
+            && text(method, "/customer/reference").is_none_or(|owner| owner == customer)
+    })?;
+    let mut card = CardToken::new(token);
+    let number = first_text(saved, &["/card/number"])
+        .or_else(|| text(record, "/sourceOfFunds/cardInfo/maskedCard"))
+        .unwrap_or_default();
+    let digits: String = number.chars().filter(char::is_ascii_digit).collect();
+    if digits.len() >= 4 {
+        card.last_four = Some(digits[digits.len() - 4..].to_owned());
+    }
+    card.brand = text(record, "/sourceOfFunds/cardInfo/cardBrand");
+    card.expiry_month = text(saved, "/card/expiry/month").and_then(|m| m.parse().ok());
+    card.expiry_year = text(saved, "/card/expiry/year")
+        .and_then(|y| y.parse::<u16>().ok())
+        .map(|y| if y < 100 { 2000 + y } else { y });
+    Some(card)
+}
+
+/// The checkout a pay-with-token answer describes: settled on creation (`CAPTURED`), held
+/// (`AUTHORIZED`), waiting for 3-D Secure (`AUTHENTICATION_INITIATED` with a redirect URL), or
+/// declined.
+fn token_charge_checkout(
+    config: &DriverConfig,
+    request: &CheckoutRequest,
+    http: &Http<'_>,
+    sent: &Value,
+    body: &Value,
+) -> Result<Checkout> {
+    let response = body.get("response").cloned().unwrap_or(Value::Null);
+    let raw_status = text(&response, "/status")
+        .or_else(|| text(body, "/status"))
+        .unwrap_or_default()
+        .to_ascii_uppercase();
+    let order = text(&response, "/orderId");
+    let redirect = first_text(
+        &response,
+        &["/authentication/redirectUrl", "/authentication/redirectURL"],
+    );
+    let (status, action) = match raw_status.as_str() {
+        "CAPTURED" | "SUCCESS" => (
+            PaymentStatus::Paid,
+            CheckoutAction::AwaitApproval {
+                channel: "saved_card".into(),
+                qr_code: None,
+            },
+        ),
+        "AUTHORIZED" => (
+            PaymentStatus::Authorized,
+            CheckoutAction::AwaitApproval {
+                channel: "saved_card".into(),
+                qr_code: None,
+            },
+        ),
+        "AUTHENTICATION_INITIATED" | "PENDING" | "INITIATED" => match redirect {
+            Some(url) => (
+                PaymentStatus::RequiresAction,
+                CheckoutAction::Redirect { url },
+            ),
+            None => (
+                PaymentStatus::Pending,
+                CheckoutAction::AwaitApproval {
+                    channel: "saved_card".into(),
+                    qr_code: None,
+                },
+            ),
+        },
+        "FAILURE" | "FAILED" | "DECLINED" | "REJECTED" | "ERROR" => {
+            // Kashier answered and turned the charge down: nothing was taken.
+            return Err(http.provider_error(
+                &crate::http::HttpResponse {
+                    status: 402,
+                    body: body.clone(),
+                    text: body.to_string(),
+                },
+                error_fields,
+            ));
+        }
+        // An answer this driver doesn't know: not settled, not refused; reconciliation asks.
+        _ => (
+            PaymentStatus::Pending,
+            CheckoutAction::AwaitApproval {
+                channel: "saved_card".into(),
+                qr_code: None,
+            },
+        ),
+    };
+    // What settles is what Kashier says it charged, not what was asked.
+    let amount = if matches!(status, PaymentStatus::Paid | PaymentStatus::Authorized) {
+        amount_of(&response, "/amount", text(&response, "/currency"))
+            .ok_or_else(|| Error::decode(&config.name, "the token charge answer has no amount"))?
+    } else {
+        request.amount.clone()
+    };
+    Ok(Checkout {
+        provider: config.name.clone(),
+        reference: request.reference.clone(),
+        provider_reference: order,
+        status,
+        action,
+        amount,
+        raw_request: http.redact(sent),
+        raw_response: http.redact(body),
+    })
+}
+
 /// Kashier.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Kashier;
@@ -261,7 +462,13 @@ impl Gateway for Kashier {
     fn config_keys(&self) -> ConfigKeys {
         ConfigKeys::new(
             &["secret_key", "api_key"],
-            &["merchant_id", "base_url", "fep_url"],
+            &[
+                "merchant_id",
+                "base_url",
+                "fep_url",
+                "save_card_mode",
+                "token_interaction_source",
+            ],
             &["secret_key", "api_key", "merchant_id"],
         )
     }
@@ -275,6 +482,7 @@ impl Gateway for Kashier {
                 Operation::Void,
                 Operation::Webhook,
                 Operation::Return,
+                Operation::ChargeSavedCard,
             ],
             methods: vec![
                 "card",
@@ -331,6 +539,19 @@ impl Gateway for Kashier {
         if let Some(description) = &request.description {
             body["description"] = Value::String(description.chars().take(119).collect());
         }
+        if wants_saved_card(request) {
+            // Kashier saves the card under the customer reference: it must be the customer's
+            // own id, the same one a later charge sends.
+            let customer = customer_reference(request)?;
+            body["customer"]["reference"] = Value::String(customer);
+            let mode = config.get("save_card_mode").unwrap_or("forced");
+            if !matches!(mode, "forced" | "optional") {
+                return Err(Error::Config(format!(
+                    "Kashier option save_card_mode must be `forced` or `optional`, not `{mode}`"
+                )));
+            }
+            body["saveCard"] = Value::String(mode.to_owned());
+        }
         let http = Http::new(config);
         let response = http
             .post_json(
@@ -362,40 +583,102 @@ impl Gateway for Kashier {
     }
 
     async fn inquire(&self, config: &DriverConfig, payment: &PaymentRef) -> Result<Inquiry> {
-        let session = payment.require_provider_reference(&config.name)?;
+        let mut inquiry = match payment
+            .provider_reference
+            .as_deref()
+            .filter(|reference| !is_order_id(reference))
+        {
+            Some(session) => Self::inquire_session(config, payment, session).await?,
+            // A saved-card charge (or a charge whose answer was lost): no session to ask.
+            None => Self::inquire_transaction(config, payment).await?,
+        };
+        if matches!(
+            inquiry.status,
+            PaymentStatus::Paid | PaymentStatus::Authorized
+        ) && let Some(customer) = payment.save_card_for.as_deref()
+        {
+            match Self::saved_card(config, payment, customer).await {
+                Ok(card) => inquiry.card = card,
+                Err(error) => {
+                    tracing::warn!(reference = %payment.reference, error = %error, "egypay kashier saved card lookup failed");
+                }
+            }
+        }
+        Ok(inquiry)
+    }
+
+    async fn charge_saved_card(
+        &self,
+        config: &DriverConfig,
+        request: &CheckoutRequest,
+        token: &str,
+    ) -> Result<Checkout> {
+        let api_key = config.secret("api_key")?;
+        let merchant_id = config.require("merchant_id")?;
+        let customer = customer_reference(request)?;
+        if token.is_empty() {
+            return Err(Error::InvalidRequest("an empty Kashier card token".into()));
+        }
+        let amount = request.amount.to_decimal_string();
+        let currency = request.amount.currency.code();
+        let hash = order_hash(
+            api_key.expose(),
+            merchant_id,
+            &request.reference,
+            &amount,
+            currency,
+            Some(&customer),
+        );
+        let source = config.get("token_interaction_source").unwrap_or("MOTO");
+        let mut reconciliation = json!({});
+        if let Some(url) = &request.webhook_url {
+            reconciliation["webhookUrl"] = Value::String(url.clone());
+        }
+        if let Some(url) = &request.return_url {
+            reconciliation["merchantRedirect"] = Value::String(url.clone());
+            reconciliation["redirect"] = Value::Bool(true);
+        }
+        let mut metadata = request.metadata.clone();
+        metadata.insert("reference".into(), Value::String(request.reference.clone()));
+        let mut order = json!({
+            "reference": request.reference,
+            "amount": amount,
+            "currency": currency,
+        });
+        if let Some(description) = &request.description {
+            order["description"] = Value::String(description.chars().take(119).collect());
+        }
+        let body = json!({
+            "apiOperation": "PAY",
+            "paymentMethod": {
+                "type": "CARD",
+                "card": {
+                    "cardToken": token,
+                    "enable3DS": request
+                        .options
+                        .get("enable_3ds")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false),
+                },
+            },
+            "order": order,
+            "customer": {"reference": customer},
+            "interactionSource": source,
+            "reconciliation": reconciliation,
+            "metaData": metadata,
+            "merchantId": merchant_id,
+            "timestamp": crate::now().timestamp().as_millisecond().to_string(),
+        });
         let http = Http::new(config);
         let response = http
-            .get(
-                &format!("{}/v3/payment/sessions/{session}/payment", api(config)),
-                &headers(config)?,
-                &[],
+            .post_json(
+                &format!("{}/v3/orders", fep(config)),
+                &[("Kashier-Hash", hash)],
+                &body,
             )
             .await?;
         let response = http.ensure(response, error_fields)?;
-        let body = response
-            .body
-            .get("data")
-            .cloned()
-            .unwrap_or(response.body.clone());
-        let raw_status = text(&body, "/status").unwrap_or_else(|| "UNKNOWN".into());
-        let mut inquiry = Inquiry::new(status_of(&raw_status), raw_status);
-        inquiry.reference = first_text(&body, &["/merchantOrderId", "/order"])
-            .or_else(|| Some(payment.reference.clone()));
-        inquiry.provider_reference = Some(session.to_owned());
-        // The documented session payment carries Kashier's `orderId` ("NA" until there is one)
-        // and no transaction id: a refund then targets the order's pay transaction.
-        let order = text(&body, "/kashierOrderId")
-            .or_else(|| text(&body, "/orderId"))
-            .filter(|order| !order.eq_ignore_ascii_case("NA"));
-        inquiry.transaction_id = match (order, text(&body, "/transactionId")) {
-            (Some(order), Some(transaction)) => Some(format!("{order}:{transaction}")),
-            (Some(order), None) => Some(order),
-            _ => None,
-        };
-        inquiry.amount = amount_of(&body, "/amount", text(&body, "/currency"));
-        inquiry.method = method_of(&body);
-        inquiry.raw = http.redact(&response.body);
-        Ok(inquiry)
+        token_charge_checkout(config, request, &http, &body, &response.body)
     }
 
     async fn refund(
@@ -546,6 +829,122 @@ impl Gateway for Kashier {
 }
 
 impl Kashier {
+    async fn inquire_session(
+        config: &DriverConfig,
+        payment: &PaymentRef,
+        session: &str,
+    ) -> Result<Inquiry> {
+        let http = Http::new(config);
+        let response = http
+            .get(
+                &format!("{}/v3/payment/sessions/{session}/payment", api(config)),
+                &headers(config)?,
+                &[],
+            )
+            .await?;
+        let response = http.ensure(response, error_fields)?;
+        let body = response
+            .body
+            .get("data")
+            .cloned()
+            .unwrap_or(response.body.clone());
+        let raw_status = text(&body, "/status").unwrap_or_else(|| "UNKNOWN".into());
+        let mut inquiry = Inquiry::new(status_of(&raw_status), raw_status);
+        inquiry.reference = first_text(&body, &["/merchantOrderId", "/order"])
+            .or_else(|| Some(payment.reference.clone()));
+        inquiry.provider_reference = Some(session.to_owned());
+        // The documented session payment carries Kashier's `orderId` ("NA" until there is one)
+        // and no transaction id: a refund then targets the order's pay transaction.
+        let order = text(&body, "/kashierOrderId")
+            .or_else(|| text(&body, "/orderId"))
+            .filter(|order| !order.eq_ignore_ascii_case("NA"));
+        inquiry.transaction_id = match (order, text(&body, "/transactionId")) {
+            (Some(order), Some(transaction)) => Some(format!("{order}:{transaction}")),
+            (Some(order), None) => Some(order),
+            _ => None,
+        };
+        inquiry.amount = amount_of(&body, "/amount", text(&body, "/currency"));
+        inquiry.method = method_of(&body);
+        inquiry.raw = http.redact(&response.body);
+        Ok(inquiry)
+    }
+
+    /// The newest payment transaction Kashier recorded for `reference` (the transactions API
+    /// matches the merchant order id partially: only an exact match counts).
+    async fn find_transaction(config: &DriverConfig, reference: &str) -> Result<Option<Value>> {
+        let http = Http::new(config);
+        let response = http
+            .get(
+                &format!("{}/v2/aggregator/transactions", api(config)),
+                &[(
+                    "Authorization",
+                    config.secret("secret_key")?.expose().to_owned(),
+                )],
+                &[
+                    ("search", reference.to_owned()),
+                    ("sortType", "-1".to_owned()),
+                    ("limit", "50".to_owned()),
+                ],
+            )
+            .await?;
+        let response = http.ensure(response, error_fields)?;
+        let records = response
+            .body
+            .get("body")
+            .or_else(|| response.body.get("data"))
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        Ok(records.into_iter().find(|record| {
+            text(record, "/merchantOrderId").as_deref() == Some(reference)
+                && text(record, "/type").is_none_or(|kind| kind.eq_ignore_ascii_case("PAYMENT"))
+        }))
+    }
+
+    /// A payment with no session (a saved-card charge), from Kashier's transaction record.
+    async fn inquire_transaction(config: &DriverConfig, payment: &PaymentRef) -> Result<Inquiry> {
+        let Some(record) = Self::find_transaction(config, &payment.reference).await? else {
+            // Nothing recorded (yet): neither paid nor failed.
+            let mut inquiry = Inquiry::new(PaymentStatus::Pending, "NOT_FOUND");
+            inquiry.reference = Some(payment.reference.clone());
+            return Ok(inquiry);
+        };
+        Ok(transaction_inquiry(&record, payment))
+    }
+
+    /// The card a paid payment saved: the token on Kashier's transaction record, kept only if
+    /// the customer's saved-card list holds it (so a one-time token never becomes a saved card).
+    async fn saved_card(
+        config: &DriverConfig,
+        payment: &PaymentRef,
+        customer: &str,
+    ) -> Result<Option<CardToken>> {
+        let Some(record) = Self::find_transaction(config, &payment.reference).await? else {
+            return Ok(None);
+        };
+        let Some(token) = text(&record, "/sourceOfFunds/cardInfo/cardDataToken") else {
+            return Ok(None);
+        };
+        let api_key = config.secret("api_key")?;
+        let merchant_id = config.require("merchant_id")?;
+        let http = Http::new(config);
+        let response = http
+            .get(
+                &format!("{}/v3/cards/customer", fep(config)),
+                &[(
+                    "Kashier-Hash",
+                    tokenization_hash(api_key.expose(), merchant_id, customer),
+                )],
+                &[
+                    ("customerReference", customer.to_owned()),
+                    ("merchantId", merchant_id.to_owned()),
+                ],
+            )
+            .await?;
+        let response = http.ensure(response, error_fields)?;
+        Ok(saved_card_of(&response.body, &token, customer, &record))
+    }
+
     async fn operate(
         &self,
         config: &DriverConfig,
@@ -553,7 +952,12 @@ impl Kashier {
         mut body: Value,
         amount: Money,
     ) -> Result<OperationResult> {
-        let composite = payment.require_transaction_id(&config.name)?;
+        // A saved-card charge settles on creation with only Kashier's order id.
+        let composite = match (&payment.transaction_id, &payment.provider_reference) {
+            (Some(id), _) if !id.is_empty() => id.as_str(),
+            (_, Some(order)) if is_order_id(order) => order.as_str(),
+            _ => payment.require_transaction_id(&config.name)?,
+        };
         let order = match composite.split_once(':') {
             Some((order, transaction)) => {
                 body["transaction"]["targetTransactionId"] = Value::String(transaction.to_owned());
@@ -788,6 +1192,150 @@ mod tests {
             Kashier
                 .verify_return(&config, &IncomingRequest::get(&forged))
                 .is_err()
+        );
+    }
+
+    #[test]
+    fn saved_card_hashes_follow_the_documented_code() {
+        // The values Kashier's documented PHP `generateKashierOrderHash` prints for these inputs
+        // (key `11111`): without a customer reference it is the documented vector.
+        assert_eq!(
+            order_hash("11111", "mid-0-1", "99", "20", "EGP", Some("cust-42")),
+            "9e027fae1ac5d2fa42926b83a75a67151eecd3f88aeafa7d7e3f63f0b4653f05"
+        );
+        assert_eq!(
+            tokenization_hash("11111", "mid-0-1", "cust-42"),
+            "194f87b340d529d905fc450624a8e8e0e6f01e4d3c9ea3abd5bf03aa22c2ee3b"
+        );
+    }
+
+    #[test]
+    fn order_ids_are_told_from_session_ids() {
+        assert!(is_order_id("00000000-0000-4000-8000-000000000008"));
+        assert!(is_order_id("9ad06b17-755b-4e21-9774-aff3e2726ac9"));
+        assert!(!is_order_id("507f1f77bcf86cd799439011"));
+        assert!(!is_order_id("ks_1"));
+        assert!(!is_order_id("9ad06b17-755b-4e21-9774-aff3e2726ac"));
+    }
+
+    fn charge_request() -> CheckoutRequest {
+        CheckoutRequest::new(Money::egp(10_000))
+            .reference("pay_tok")
+            .customer(
+                crate::checkout::Customer::new("Ada", "L", "a@example.com", "01000000000")
+                    .id("cust-42"),
+            )
+    }
+
+    #[test]
+    fn token_charges_settle_from_what_kashier_charged() {
+        let config = DriverConfig::new("kashier")
+            .credential("api_key", "k")
+            .credential("secret_key", "s");
+        let http = Http::new(&config);
+        let request = charge_request();
+        let body = crate::testing::fixture("kashier/pay_with_token.json").unwrap();
+        let checkout = token_charge_checkout(&config, &request, &http, &json!({}), &body).unwrap();
+        assert_eq!(checkout.status, PaymentStatus::Paid);
+        assert_eq!(checkout.amount, Money::egp(10_000));
+        assert_eq!(
+            checkout.provider_reference.as_deref(),
+            Some("00000000-0000-4000-8000-000000000008")
+        );
+
+        let mut less = body.clone();
+        less["response"]["amount"] = json!(50);
+        let checkout = token_charge_checkout(&config, &request, &http, &json!({}), &less).unwrap();
+        assert_eq!(
+            checkout.amount,
+            Money::egp(5_000),
+            "the charged amount, not the asked one"
+        );
+
+        let mut three_ds = body.clone();
+        three_ds["response"]["status"] = json!("AUTHENTICATION_INITIATED");
+        three_ds["response"]["authentication"] =
+            json!({"redirectUrl": "https://checkout.kashier.io/3dsRedirect/x"});
+        let checkout =
+            token_charge_checkout(&config, &request, &http, &json!({}), &three_ds).unwrap();
+        assert_eq!(checkout.status, PaymentStatus::RequiresAction);
+        assert_eq!(
+            checkout.link(),
+            Some("https://checkout.kashier.io/3dsRedirect/x")
+        );
+
+        let mut declined = body.clone();
+        declined["response"]["status"] = json!("FAILURE");
+        let error =
+            token_charge_checkout(&config, &request, &http, &json!({}), &declined).unwrap_err();
+        assert!(!error.is_ambiguous(), "a decline took nothing");
+
+        let mut unknown = body;
+        unknown["response"]["status"] = json!("SOMETHING_NEW");
+        let checkout =
+            token_charge_checkout(&config, &request, &http, &json!({}), &unknown).unwrap();
+        assert_eq!(checkout.status, PaymentStatus::Pending);
+    }
+
+    #[test]
+    fn a_saved_card_must_be_in_the_customers_list() {
+        let list = crate::testing::fixture("kashier/cards_customer.json").unwrap();
+        let record = &crate::testing::fixture("kashier/transactions.json").unwrap()["body"][0];
+        let card = saved_card_of(
+            &list,
+            "00000000-0000-4000-8000-000000000001",
+            "01000000000",
+            record,
+        )
+        .unwrap();
+        assert_eq!(card.last_four.as_deref(), Some("2346"));
+        assert_eq!(card.brand.as_deref(), Some("Mastercard"));
+        assert_eq!((card.expiry_month, card.expiry_year), (Some(6), Some(2025)));
+        // A one-time token (not in the list) and another customer's card are not saved cards.
+        assert!(
+            saved_card_of(
+                &list,
+                "00000000-0000-4000-8000-00000000ffff",
+                "01000000000",
+                record
+            )
+            .is_none()
+        );
+        assert!(
+            saved_card_of(
+                &list,
+                "00000000-0000-4000-8000-000000000001",
+                "someone-else",
+                record
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn transaction_records_answer_inquiries() {
+        let record = &crate::testing::fixture("kashier/transactions.json").unwrap()["body"][0];
+        let inquiry =
+            transaction_inquiry(record, &PaymentRef::new("0000000000", Money::egp(10_500)));
+        assert_eq!(inquiry.status, PaymentStatus::Paid);
+        assert_eq!(inquiry.amount, Some(Money::egp(10_500)));
+        assert_eq!(
+            inquiry.transaction_id.as_deref(),
+            Some("00000000-0000-4000-8000-000000000002:TX-XXXXXXXXXX")
+        );
+        assert!(
+            !inquiry
+                .raw
+                .to_string()
+                .contains("00000000-0000-4000-8000-000000000001"),
+            "the card token is redacted from the stored inquiry"
+        );
+        let mut failed = record.clone();
+        failed["lastStatus"] = json!("FAILED");
+        failed["status"] = json!("Rejected");
+        assert_eq!(
+            transaction_inquiry(&failed, &PaymentRef::new("0000000000", Money::egp(10_500))).status,
+            PaymentStatus::Failed
         );
     }
 }

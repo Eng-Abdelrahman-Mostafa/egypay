@@ -95,6 +95,10 @@ pub struct PaymentRef {
     pub transaction_id: Option<String>,
     /// The original amount.
     pub amount: Money,
+    /// The customer the card should be saved for, when the payment asked to save it (a driver
+    /// that can only learn the saved token by asking the provider reads it from here).
+    #[serde(default)]
+    pub save_card_for: Option<String>,
 }
 
 impl PaymentRef {
@@ -106,7 +110,15 @@ impl PaymentRef {
             provider_reference: None,
             transaction_id: None,
             amount,
+            save_card_for: None,
         }
+    }
+
+    /// Mark the payment as one that asked to save the card for `customer`.
+    #[must_use]
+    pub fn save_card_for(mut self, customer: impl Into<String>) -> Self {
+        self.save_card_for = Some(customer.into());
+        self
     }
 
     /// Set the provider's payment id.
@@ -516,6 +528,47 @@ impl WebhookEvent {
     }
 }
 
+/// A payment method the provider itself lists for an amount (MyFatoorah's `InitiatePayment`),
+/// with the charge the provider adds for the customer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ProviderMethod {
+    /// The method to select it with (as [`Selection::method`](crate::Selection::method)).
+    pub method: PaymentMethod,
+    /// The provider's code for it (`vm`, `ap`, `kn`, …).
+    pub code: String,
+    /// The provider's name for it.
+    pub label: String,
+    /// The provider's service charge for it (the customer pays it only when `total` is more
+    /// than the amount; otherwise the merchant does).
+    pub service_charge: Money,
+    /// What the customer pays through it, as the provider computes it.
+    pub total: Money,
+    /// The provider's logo for it.
+    pub image_url: Option<String>,
+}
+
+impl ProviderMethod {
+    /// A listed method.
+    #[must_use]
+    pub fn new(
+        method: PaymentMethod,
+        code: impl Into<String>,
+        label: impl Into<String>,
+        service_charge: Money,
+        total: Money,
+    ) -> Self {
+        Self {
+            method,
+            code: code.into(),
+            label: label.into(),
+            service_charge,
+            total,
+            image_url: None,
+        }
+    }
+}
+
 /// The browser return (redirect) after a payment, after verification where the provider signs it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -616,6 +669,17 @@ pub trait Gateway: Send + Sync + 'static {
         _token: &str,
     ) -> Result<Checkout> {
         Err(Error::unsupported(self.name(), Operation::ChargeSavedCard))
+    }
+
+    /// The methods the provider itself lists for `amount`, with its own customer charges, for
+    /// the payment picker. Empty (the default) when the provider has no such call: the picker
+    /// then lists [`Capabilities::methods`].
+    async fn provider_methods(
+        &self,
+        _config: &DriverConfig,
+        _amount: &Money,
+    ) -> Result<Vec<ProviderMethod>> {
+        Ok(Vec::new())
     }
 
     /// Verify a webhook's signature over the raw request and normalise it.

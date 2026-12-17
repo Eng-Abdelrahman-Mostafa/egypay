@@ -378,4 +378,49 @@ mod table {
         })
         .await;
     }
+
+    #[tokio::test]
+    async fn myfatoorah_credentials_come_from_the_settings_table() {
+        let app = app();
+        app.scope(async || {
+            const MF: &str = "payment_gateway_myfatoorah";
+            let credentials = SettingsCredentials::new(DatabaseSettings::new()).map(
+                "myfatoorah",
+                CredentialMap::new(MF)
+                    .encrypted("api_key", "token")
+                    .encrypted("webhook_secret", "webhook_secret")
+                    .field("country", "country")
+                    .mode_field("environment")
+                    .enabled_field("is_active"),
+            );
+            common::egypay().await.resolve_credentials_with(credentials);
+            let settings = DatabaseSettings::new();
+            for (name, value) in [
+                ("token", encrypted("mf-token")),
+                ("webhook_secret", encrypted("mf-secret")),
+                ("country", json!("SAU")),
+                ("environment", json!("production")),
+                ("is_active", json!(true)),
+            ] {
+                settings
+                    .put(&Owner::Central, MF, name, &value, false)
+                    .await
+                    .unwrap();
+            }
+            let payments = Payments::current().await.unwrap().scope(Scope::Central);
+            let driver = payments
+                .driver_for(&Owner::Central, "myfatoorah")
+                .await
+                .unwrap();
+            let config = driver.config();
+            assert!(config.mode.is_live());
+            assert_eq!(config.get("country"), Some("SAU"));
+            assert_eq!(config.secret("api_key").unwrap().expose(), "mf-token");
+            assert_eq!(
+                config.secret("webhook_secret").unwrap().expose(),
+                "mf-secret"
+            );
+        })
+        .await;
+    }
 }

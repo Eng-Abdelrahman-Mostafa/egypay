@@ -48,7 +48,7 @@ pub use config::{AmountPolicy, DriverConfig, EgypayConfig, Mode, Storage};
 pub use error::{Error, Operation, Result};
 pub use gateway::{
     Capabilities, Gateway, IncomingRequest, Inquiry, OperationResult, OperationStatus, PaymentRef,
-    RefundRequest, WebhookEvent, WebhookKind,
+    ProviderMethod, RefundRequest, WebhookEvent, WebhookKind,
 };
 pub use manager::{Driver, Egypay, default_driver, driver};
 pub use method::{BnplProvider, KioskNetwork, PaymentMethod, WalletProvider};

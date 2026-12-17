@@ -6,6 +6,41 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-18
+
+A MyFatoorah driver and saved cards on Kashier. No breaking changes; no migrations.
+
+### Added
+
+- **MyFatoorah** (`myfatoorah`): the v3 payment page (`POST /v3/payments`, all methods or card,
+  Apple Pay, Google Pay, KNET), invoice inquiry by invoice id or, when the create answer was lost,
+  by the reference sent as `ExternalIdentifier`, partial refunds (`POST /v3/refunds`, pending until
+  MyFatoorah approves them) and refund totals from `GetRefundStatus`. Version 2 webhooks are
+  verified (`MyFatoorah-Signature`, Base64 HMAC-SHA256 over the event's fields, pinned to MyFatoorah's
+  official PHP library); the amount isn't signed, so a webhook only locates the invoice and the
+  inquiry settles it. Hosts per country (`country`, default `EGY`: `api-eg.myfatoorah.com`; test
+  `apitest.myfatoorah.com`). Credentials `api_key`, `webhook_secret`.
+- **Gateway-listed methods in the picker**: `Gateway::provider_methods` (default: none) and
+  `ProviderMethod`. MyFatoorah lists the methods `InitiatePayment` returns for the amount;
+  `Payments::options` uses them, with the gateway's charge in `GatewayOption::provider_charge` and
+  its label in `provider_label` (`provider_method` names the method).
+- **Kashier saved cards**: a checkout with `save_card()` and a customer id asks the payment session
+  to save the card (`saveCard`, `forced` or `optional` via `save_card_mode`). The token is never
+  taken from Kashier's webhook (it isn't signed there): after the payment is paid, the inquiry reads
+  it from Kashier's transaction record and keeps it only if it is in that customer's saved-card
+  list. `charge_saved_card` uses Kashier's pay-with-token API (`Kashier-Hash` keyed with the Payment
+  API key, `interactionSource` `MOTO` by default via `token_interaction_source`, optional 3-D
+  Secure). A charge settles on creation when Kashier captured it; a lost answer stays pending and
+  is resolved by inquiry through the transactions search, never resent.
+- `PaymentRef::save_card_for`: the customer a payment saves its card for, available to drivers.
+
+### Changed
+
+- A paid payment that asked to save its card, settled by a signed webhook without a card, gets
+  one best-effort inquiry to fetch the card; the settlement itself is unchanged.
+- A card reported by an inquiry for an already paid payment is stored (once per token), not only
+  on the transition to paid.
+
 ## [0.2.0] - 2026-12-17
 
 Routing with safe failover, a payment picker, exactly-once webhooks, scopes (central, tenant, on

@@ -40,6 +40,7 @@ Gateways (each one is a driver):
   </tr>
   <tr>
     <td align="center"><a href="https://xpay.app"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/xpay.png" alt="XPay" height="40"></a><br><sub><a href="https://xpay.app">XPay</a></sub></td>
+    <td align="center"><a href="https://www.myfatoorah.com"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/myfatoorah.png" alt="MyFatoorah" height="40"></a><br><sub><a href="https://www.myfatoorah.com">MyFatoorah</a></sub></td>
   </tr>
 </table>
 
@@ -64,7 +65,8 @@ Orange Cash, e& money and WE Pay; see [Drivers](#drivers) for which gateway offe
 ## Overview
 
 Egyptian online payments for [Laravel Rust](https://crates.io/crates/laravel-rust) behind one
-interface: Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs Egypt and XPay. Checkout,
+interface: Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs Egypt, XPay and
+MyFatoorah. Checkout,
 inquiry, refunds, voids and captures; a primary gateway with safe failover and a payment picker;
 signed webhooks that fail closed and settle exactly once; stored, idempotent transactions; events
 through an outbox; fees and surcharges; central, per-tenant and on-behalf-of payments; merchant
@@ -98,6 +100,12 @@ Upgrading from 0.1? See [the upgrade guide in the changelog](CHANGELOG.md#upgrad
 >   `payment_method` are not documented; settlement only trusts `paid`.
 > - **XPay**: no published signature vector; the scheme (`t=…,v1=…`, HMAC-SHA256 of
 >   `"{t}.{body}"`) is taken from the docs and XPay's own WooCommerce plugin.
+> - **MyFatoorah**: the webhook signature is pinned to MyFatoorah's official PHP library, but
+>   MyFatoorah publishes no vector; the answer of the refund-status call for an invoice with no
+>   refunds is undocumented (treated as no refund); saved cards are not supported by this driver.
+> - **Kashier saved cards**: the token-charge `timestamp` format and the `interactionSource` for
+>   merchant-initiated charges (`MOTO` by default; the recurring guide names `CONTAUTH`) are not
+>   settled by the docs, and `saveCard` defaults to `forced` (configurable).
 
 ## Contents
 
@@ -135,7 +143,7 @@ Upgrading from 0.1? See [the upgrade guide in the changelog](CHANGELOG.md#upgrad
 | | |
 | --- | --- |
 | One interface | `Egypay::driver("paymob")`, `egypay::default_driver()`, `extend` for your own gateways |
-| Providers | Paymob (Intention API and legacy Accept), Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs Egypt, XPay, and a fake |
+| Providers | Paymob (Intention API and legacy Accept), Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs Egypt, XPay, MyFatoorah, and a fake |
 | Methods | cards, mobile wallets, Fawry reference codes, kiosks (Aman, Masary through aggregators), ValU and other BNPL, bank installments, Meeza, Apple Pay, InstaPay |
 | Checkout actions | redirect, iframe, hosted script (lightbox), reference code with expiry, wallet redirect, client secret |
 | Routing | primary + ordered fallbacks, failover only when the provider certainly holds nothing, circuit breaker, availability per method, currency and amount |
@@ -280,13 +288,14 @@ serde, and every raw payload is redacted before it is stored or logged.
 | `paymob` | **secret_key**, **hmac_secret**, public_key, integration_ids | checkout (Intention, unified checkout), inquire, refund, void | HMAC-SHA512 over the transaction fields, located by the signed order id |
 | `paymob_legacy` | **api_key**, **hmac_secret**, integration_ids, iframe_id | checkout (Accept auth → order → payment key → iframe), inquire, refund, void | same |
 | `fawry` | **secure_key**, merchant_code | charge (reference code, card, wallet), status v2, refund, cancel unpaid | SHA-256 `messageSignature` over reference, amounts and status |
-| `kashier` | **secret_key**, **api_key**, merchant_id | payment sessions, inquire, refund, void | HMAC-SHA256 over the sorted `signatureKeys`, which must include order, amount, currency and status |
+| `kashier` | **secret_key**, **api_key**, merchant_id, save_card_mode, token_interaction_source | payment sessions, inquire, refund, void, saved cards (save at checkout, charge the token) | HMAC-SHA256 over the sorted `signatureKeys`, which must include order, amount, currency and status |
 | `geidea` | **api_password**, public_key | session + HPP, inquire, refund, void, cancel | HMAC-SHA256 signature; settled by inquiry |
 | `paysky` | **secret_key** (hex), merchant_id, terminal_id | lightbox (SecureHash), inquire | signed notification; settled by inquiry |
 | `opay` | **secret_key**, public_key, merchant_id | cashier create, status, refund | HMAC-SHA3-512 over the callback fields |
 | `fawaterak` | **api_key** | `invoiceInitPay` (redirect, Fawry / Meeza / Aman / Masary codes), inquire | HMAC-SHA256 hash key; settled by inquiry |
 | `paytabs` | **server_key**, profile_id | hosted payment page, query, refund, void, capture | HMAC-SHA256 `signature` header over the body |
 | `xpay` | **secret_key**, **webhook_secret** | Checkout Sessions (card, Fawry reference, valU, Apple Pay), inquire, refund, void | HMAC-SHA256 `XPay-Signature` over a timestamp and the raw body, 5-minute replay window |
+| `myfatoorah` | **api_key**, **webhook_secret**, country (default `EGY`) | payment page (v3 `payments`), invoice inquiry, refund, methods and service charges from `InitiatePayment` for the picker | Base64 HMAC-SHA256 `MyFatoorah-Signature` (webhook version 2) over the event's fields; settled by inquiry |
 | `fake` | **secret** | everything, scripted | HMAC-SHA256 header |
 
 "Settled by inquiry" means the provider's signature doesn't cover the outcome (status and amount),
@@ -392,7 +401,8 @@ let intent = payments
 for option in payments.options(&intent.reference).await? {
     // option.gateway, option.method, option.label, option.logo (a logo key, e.g. "paymob"),
     // option.total (amount + surcharge), option.surcharge, option.fees, option.min,
-    // option.max, option.available, option.reason
+    // option.max, option.available, option.reason; for gateways that list their methods
+    // (MyFatoorah), option.provider_label and option.provider_charge (what the gateway adds)
 }
 // 2. Run the customer's choice. The same choice again returns the open attempt.
 let started = payments
@@ -408,6 +418,14 @@ let started = payments
 Surcharges and fee estimates come from the manager's `FeeSchedule`
 (`egypay.set_fees(FeeSchedule::new().surcharge(FeeRule::fixed(500).provider("fawry")))`). `execute`
 never fails over: the customer chose that gateway.
+
+A gateway can list its own methods for an amount (`Gateway::provider_methods`). MyFatoorah does,
+from `InitiatePayment`: the picker then offers the methods enabled on the account, with the
+gateway's own service charge in `provider_charge` when the customer pays it. MyFatoorah adds that
+charge on its own page, and its docs don't say whether the paid invoice then reports the amount
+with or without it. If customers pay the charge, set `EGYPAY_MYFATOORAH_AMOUNT_POLICY=at_least`:
+with the default `exact` policy a larger reported amount doesn't settle the payment (it stays
+open and an amount-mismatch event is recorded).
 
 ## Stored payments
 
@@ -527,6 +545,16 @@ let started = payments
 A card is charged on the gateway that saved it, for the customer it belongs to only. Which drivers
 can charge a saved card is listed in [`docs/PROVIDERS.md`](docs/PROVIDERS.md); the others return
 `Error::Unsupported`.
+
+Kashier: the checkout asks the payment session to save the card under the customer's id
+(`saveCard`, `forced` by default; `EGYPAY_KASHIER_SAVE_CARD_MODE=optional` lets the customer
+choose). Kashier's webhook carries the token outside its signature, so egypay never takes it from
+there: once the payment is paid, the inquiry reads the token from Kashier's transaction record and
+keeps it only if it is in that customer's saved-card list (both server-to-server calls). A saved
+card is charged with Kashier's pay-with-token API (`interactionSource` `MOTO` by default,
+`EGYPAY_KASHIER_TOKEN_INTERACTION_SOURCE` to change it; `options["enable_3ds"] = true` asks for
+3-D Secure, which returns a redirect). A charge whose answer is lost stays pending and is resolved
+by the inquiry, never sent twice.
 
 ## Payouts
 
@@ -796,7 +824,7 @@ MIT
 
 ## Trademarks
 
-The logos and names of Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs, XPay, Meeza, valU,
+The logos and names of Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs, XPay, MyFatoorah, Meeza, valU,
 Aman, Masary, InstaPay, Apple Pay, Vodafone Cash and the other services named here are trademarks of
 their respective owners. They are shown only to identify the services egypay works with. egypay is
 not affiliated with, endorsed by or sponsored by any of them.

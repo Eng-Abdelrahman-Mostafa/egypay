@@ -1,0 +1,12 @@
+{
+  "IsSuccess": true,
+  "Message": "",
+  "ValidationErrors": null,
+  "Data": {
+    "InvoiceId": "7323798",
+    "PaymentId": null,
+    "PaymentURL": "https://demo.MyFatoorah.com/EGY/ie/01072732379841-4f6031ae",
+    "PaymentCompleted": false,
+    "TransactionDetails": null
+  }
+}
