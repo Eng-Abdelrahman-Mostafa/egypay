@@ -11,6 +11,7 @@
 //! | `opay` | [`opay::OPay`] |
 //! | `fawaterak` | [`fawaterak::Fawaterak`] |
 //! | `paytabs` | [`paytabs::PayTabs`] |
+//! | `xpay` | [`xpay::XPay`]: Checkout Sessions |
 //! | `fake` | [`fake::FakeGateway`], for tests |
 
 use std::sync::Arc;
@@ -26,6 +27,7 @@ pub mod opay;
 pub mod paymob;
 pub mod paysky;
 pub mod paytabs;
+pub mod xpay;
 
 /// The names of the built-in drivers.
 pub const BUILT_IN: &[&str] = &[
@@ -38,6 +40,7 @@ pub const BUILT_IN: &[&str] = &[
     "opay",
     "fawaterak",
     "paytabs",
+    "xpay",
     "fake",
 ];
 
@@ -54,6 +57,7 @@ pub fn built_in() -> Vec<Arc<dyn Gateway>> {
         Arc::new(opay::OPay),
         Arc::new(fawaterak::Fawaterak),
         Arc::new(paytabs::PayTabs),
+        Arc::new(xpay::XPay),
         Arc::new(fake::FakeGateway::new()),
     ]
 }

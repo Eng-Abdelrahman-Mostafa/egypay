@@ -53,6 +53,8 @@ pub fn status_of(response_status: &str, tran_type: &str) -> PaymentStatus {
         "A" if kind == "refund" => PaymentStatus::Refunded,
         "A" if kind == "void" || kind == "release" => PaymentStatus::Voided,
         "A" if kind == "auth" => PaymentStatus::Authorized,
+        // A `register` only saves the card: PayTabs' SDK says never to treat it as a payment.
+        "A" if kind == "register" => PaymentStatus::Pending,
         "A" => PaymentStatus::Paid,
         "H" | "P" => PaymentStatus::Pending,
         "V" => PaymentStatus::Voided,
@@ -325,6 +327,13 @@ impl Gateway for PayTabs {
             return Err(Error::invalid_signature(&config.name));
         }
         let body = request.json(&config.name)?;
+        // PayTabs' SDK checks that the IPN belongs to the configured profile before trusting it.
+        if let (Some(expected), Some(received)) =
+            (config.get("profile_id"), text(&body, "/profile_id"))
+            && expected.trim() != received.trim()
+        {
+            return Err(Error::invalid_signature(&config.name));
+        }
         let response_status = text(&body, "/payment_result/response_status").unwrap_or_default();
         let tran_type = text(&body, "/tran_type").unwrap_or_else(|| "sale".into());
         let status = status_of(&response_status, &tran_type);
@@ -490,6 +499,77 @@ mod tests {
             PayTabs.parse_webhook(&config, &IncomingRequest::post(body.into_bytes())),
             Err(Error::MissingSignature { .. })
         ));
+    }
+
+    #[test]
+    fn official_return_vector_from_the_support_article() {
+        // "How to verify the response received from PayTabs" (support.paytabs.com).
+        let config = DriverConfig::new("paytabs")
+            .credential("server_key", "SGJNZ96JLG-JDMKHGRWT9-RWRK2KJNRJ");
+        let body = "acquirerMessage=&acquirerRRN=&cartId=cart_11111&customerEmail=email%40domain.com&respCode=G84718&respMessage=Authorised&respStatus=A&signature=7a181a32c768621eb6966107752ee70205a01f1c4403a3d13c0ff604f591f988&token=&tranRef=TST2215201242166";
+        let request = IncomingRequest::post(body.as_bytes().to_vec());
+        assert_eq!(
+            return_string(&request.fields()),
+            "cartId=cart_11111&customerEmail=email%40domain.com&respCode=G84718&respMessage=Authorised&respStatus=A&tranRef=TST2215201242166"
+        );
+        let outcome = PayTabs.verify_return(&config, &request).unwrap();
+        assert!(outcome.verified);
+        assert_eq!(outcome.reference.as_deref(), Some("cart_11111"));
+    }
+
+    /// Vectors produced by PayTabs' official PHP SDK (`paytabscom/php-sdk`: `BrowserAsPost` and
+    /// `Callback::isGenuine`) with the server key below.
+    const SDK_KEY: &str = "SJN9LKZ6ML-J2BTMN6RKB-6NBNKM9Z2G";
+
+    #[test]
+    fn official_sdk_return_vector() {
+        let fields: BTreeMap<String, String> = [
+            ("tranRef", "TST2234500123456"),
+            ("respMessage", "Authorised"),
+            ("respStatus", "A"),
+            ("respCode", "G12345"),
+            ("cartId", "order 42/x"),
+            ("customerEmail", "a.b+c@example.com"),
+            ("acquirerMessage", ""),
+            ("acquirerRRN", ""),
+            ("token", ""),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_owned(), v.to_owned()))
+        .collect();
+        assert_eq!(
+            return_string(&fields),
+            "cartId=order+42%2Fx&customerEmail=a.b%2Bc%40example.com&respCode=G12345&respMessage=Authorised&respStatus=A&tranRef=TST2234500123456"
+        );
+        assert_eq!(
+            hmac_sha256_hex(SDK_KEY.as_bytes(), return_string(&fields).as_bytes()),
+            "4aa25144b5571fbae579ba2cf233033adfa2d5398885c1634a1bd7d1bd8db0cd"
+        );
+    }
+
+    #[test]
+    fn official_sdk_ipn_vector_and_profile_check() {
+        let body = r##"{"tran_ref":"TST2234500123456","cart_id":"order-42","cart_description":"x","cart_currency":"EGP","cart_amount":"120.50","tran_currency":"EGP","tran_total":"120.50","tran_type":"Sale","tran_class":"ECom","payment_result":{"response_status":"A","response_code":"G12345","response_message":"Authorised","transaction_time":"2026-01-01T10:00:00Z"},"payment_info":{"payment_method":"Visa","card_type":"Credit","card_scheme":"Visa","payment_description":"4111 11## #### 1111"},"profile_id":123456,"merchant_id":1}"##;
+        let signature = "e3fb23d73bd1f762088d0a5aaf60e49369990623dcd7207458aa7b22bd5a3f97";
+        assert_eq!(
+            hmac_sha256_hex(SDK_KEY.as_bytes(), body.as_bytes()),
+            signature
+        );
+        let request =
+            IncomingRequest::post(body.as_bytes().to_vec()).header(SIGNATURE_HEADER, signature);
+        let config = DriverConfig::new("paytabs")
+            .credential("server_key", SDK_KEY)
+            .option("profile_id", "123456");
+        let event = PayTabs.parse_webhook(&config, &request).unwrap();
+        assert_eq!(event.status, PaymentStatus::Paid);
+        assert_eq!(event.amount, Some(Money::egp(12_050)));
+        // Signed with the same key, but for another profile: refused.
+        let other = config.option("profile_id", "654321");
+        assert!(matches!(
+            PayTabs.parse_webhook(&other, &request),
+            Err(Error::InvalidSignature { .. })
+        ));
+        assert_eq!(status_of("A", "register"), PaymentStatus::Pending);
     }
 
     #[test]

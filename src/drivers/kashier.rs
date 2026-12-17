@@ -5,8 +5,10 @@
 //! the `api-key` header and the key of every Kashier signature). Options: `merchant_id`,
 //! `base_url` (`https://api.kashier.io`), `fep_url` (`https://fep.kashier.io`).
 //!
-//! Kashier needs two ids for a refund (its order id and the transaction id), so the transaction
-//! id this driver reports is `"{kashierOrderId}:{transactionId}"`.
+//! A refund or void targets Kashier's order id and, optionally, one of its transactions, so the
+//! transaction id this driver reports is `"{kashierOrderId}:{transactionId}"`, or just the order id
+//! when Kashier gives no transaction id (an inquiry); without one Kashier refunds the order's pay
+//! transaction.
 
 use async_trait::async_trait;
 use serde_json::{Value, json};
@@ -110,11 +112,27 @@ pub fn webhook_signature_string(data: &Value) -> String {
         .map(|key| {
             format!(
                 "{key}={}",
-                rfc3986(&data.get(key).map(value_text).unwrap_or_default())
+                rfc3986(&data.get(key).map(signed_text).unwrap_or_default())
             )
         })
         .collect::<Vec<_>>()
         .join("&")
+}
+
+/// A value as Kashier's Node servers write it into the signed string: whole numbers without a
+/// fraction (`100.0` is `100`), everything else as [`value_text`].
+fn signed_text(value: &Value) -> String {
+    if let Value::Number(number) = value
+        && number.as_i64().is_none()
+        && number.as_u64().is_none()
+        && let Some(float) = number.as_f64()
+        && float.fract() == 0.0
+        && float.abs() < 1e15
+    {
+        #[allow(clippy::cast_possible_truncation)]
+        return (float as i64).to_string();
+    }
+    value_text(value)
 }
 
 fn headers(config: &DriverConfig) -> Result<Vec<(&'static str, String)>> {
@@ -205,6 +223,29 @@ fn amount_of(value: &Value, pointer: &str, currency: Option<String>) -> Option<M
         .and_then(|code| Currency::new(&code).ok())
         .unwrap_or(Currency::EGP);
     Money::from_json_major(value.pointer(pointer)?, currency).ok()
+}
+
+/// The outcome of a refund, void or capture answer. Kashier documents two shapes: `response.result`
+/// with the resulting *order* state in `response.status` (`PARTIALLY_REFUNDED`, `CANCELLED`, ...),
+/// or `response.status` holding the transaction's own outcome (`SUCCESS`). The top-level `status`
+/// only says the request was processed, so it decides only when the response says neither.
+#[must_use]
+pub fn operation_status(body: &Value) -> OperationStatus {
+    let of = |value: &str| match value.to_ascii_uppercase().as_str() {
+        "SUCCESS" => Some(OperationStatus::Succeeded),
+        "PENDING" | "REFUND_PENDING" | "INITIATED" => Some(OperationStatus::Pending),
+        "FAILURE" | "FAILED" | "DECLINED" | "ERROR" | "REJECTED" => Some(OperationStatus::Failed),
+        _ => None,
+    };
+    if let Some(result) = text(body, "/response/result") {
+        return of(&result).unwrap_or(OperationStatus::Failed);
+    }
+    if let Some(outcome) = text(body, "/response/status").and_then(|status| of(&status)) {
+        return outcome;
+    }
+    text(body, "/status")
+        .and_then(|status| of(&status))
+        .unwrap_or(OperationStatus::Failed)
 }
 
 /// Kashier.
@@ -341,11 +382,14 @@ impl Gateway for Kashier {
         inquiry.reference = first_text(&body, &["/merchantOrderId", "/order"])
             .or_else(|| Some(payment.reference.clone()));
         inquiry.provider_reference = Some(session.to_owned());
-        inquiry.transaction_id = match (
-            text(&body, "/kashierOrderId").or_else(|| text(&body, "/orderId")),
-            text(&body, "/transactionId"),
-        ) {
+        // The documented session payment carries Kashier's `orderId` ("NA" until there is one)
+        // and no transaction id: a refund then targets the order's pay transaction.
+        let order = text(&body, "/kashierOrderId")
+            .or_else(|| text(&body, "/orderId"))
+            .filter(|order| !order.eq_ignore_ascii_case("NA"));
+        inquiry.transaction_id = match (order, text(&body, "/transactionId")) {
             (Some(order), Some(transaction)) => Some(format!("{order}:{transaction}")),
+            (Some(order), None) => Some(order),
             _ => None,
         };
         inquiry.amount = amount_of(&body, "/amount", text(&body, "/currency"));
@@ -379,7 +423,7 @@ impl Gateway for Kashier {
         self.operate(
             config,
             payment,
-            json!({"apiOperation": "VOID", "reason": "Void", "transaction": {}}),
+            json!({"apiOperation": "VOID", "transaction": {}}),
             payment.amount.clone(),
         )
         .await
@@ -438,6 +482,8 @@ impl Gateway for Kashier {
             // A failed or pending refund/void leaves the payment as it was.
             ("refund" | "partial_refund", _) => (WebhookKind::Refund, PaymentStatus::Paid),
             ("void" | "reversal", _) => (WebhookKind::Void, PaymentStatus::Paid),
+            // A successful `reject` turns the payment down (an instalment or BNPL application).
+            ("reject", "SUCCESS") => (WebhookKind::Payment, PaymentStatus::Failed),
             ("authorize", "SUCCESS") => (WebhookKind::Payment, PaymentStatus::Authorized),
             (_, "SUCCESS") => (WebhookKind::Payment, PaymentStatus::Paid),
             (_, "FAILURE") => (WebhookKind::Payment, PaymentStatus::Failed),
@@ -479,10 +525,8 @@ impl Gateway for Kashier {
             .map(|key| {
                 format!(
                     "{key}={}",
-                    fields
-                        .get(*key)
-                        .filter(|v| !v.is_empty())
-                        .map_or("null", String::as_str)
+                    // Absent is `null`; present but empty stays empty (the docs' sample).
+                    fields.get(*key).map_or("null", String::as_str)
                 )
             })
             .collect::<Vec<_>>()
@@ -510,12 +554,14 @@ impl Kashier {
         amount: Money,
     ) -> Result<OperationResult> {
         let composite = payment.require_transaction_id(&config.name)?;
-        let (order, transaction) = composite.split_once(':').ok_or_else(|| {
-            Error::InvalidRequest(format!(
-                "Kashier transaction ids are `orderId:transactionId`, got `{composite}`"
-            ))
-        })?;
-        body["transaction"]["targetTransactionId"] = Value::String(transaction.to_owned());
+        let order = match composite.split_once(':') {
+            Some((order, transaction)) => {
+                body["transaction"]["targetTransactionId"] = Value::String(transaction.to_owned());
+                order
+            }
+            // No transaction id: Kashier refunds (or voids) the order's pay transaction.
+            None => composite,
+        };
         let http = Http::new(config);
         let response = http
             .put_json(
@@ -528,19 +574,8 @@ impl Kashier {
             )
             .await?;
         let response = http.ensure(response, error_fields)?;
-        let outcome = first_text(
-            &response.body,
-            &["/response/status", "/status", "/data/status"],
-        )
-        .unwrap_or_default()
-        .to_ascii_uppercase();
-        let status = match outcome.as_str() {
-            "SUCCESS" => OperationStatus::Succeeded,
-            "PENDING" | "REFUND_PENDING" => OperationStatus::Pending,
-            _ => OperationStatus::Failed,
-        };
         Ok(OperationResult {
-            status,
+            status: operation_status(&response.body),
             provider_id: first_text(
                 &response.body,
                 &["/response/transactionId", "/transactionId"],
@@ -683,6 +718,47 @@ mod tests {
     }
 
     #[test]
+    fn operation_outcomes_follow_the_result_not_the_order_state() {
+        // The documented void: the order becomes CANCELLED, the operation succeeded.
+        let void = json!({"response": {"apiOperation": "VOID", "status": "CANCELLED", "result": "SUCCESS"}, "status": "SUCCESS"});
+        assert_eq!(operation_status(&void), OperationStatus::Succeeded);
+        let partial = json!({"response": {"status": "PARTIALLY_REFUNDED", "result": "SUCCESS"}, "status": "SUCCESS"});
+        assert_eq!(operation_status(&partial), OperationStatus::Succeeded);
+        let refund = json!({"response": {"status": "SUCCESS"}, "status": "SUCCESS"});
+        assert_eq!(operation_status(&refund), OperationStatus::Succeeded);
+        let failed = json!({"response": {"result": "FAILURE"}, "status": "SUCCESS"});
+        assert_eq!(operation_status(&failed), OperationStatus::Failed);
+        // Processed, but the transaction itself failed.
+        let declined = json!({"response": {"status": "FAILURE"}, "status": "SUCCESS"});
+        assert_eq!(operation_status(&declined), OperationStatus::Failed);
+        assert_eq!(operation_status(&json!({})), OperationStatus::Failed);
+    }
+
+    #[test]
+    fn whole_numbers_sign_like_javascript() {
+        let data =
+            json!({"amount": 100.0, "currency": "EGP", "signatureKeys": ["amount", "currency"]});
+        assert_eq!(webhook_signature_string(&data), "amount=100&currency=EGP");
+        let data = json!({"amount": 1.5, "signatureKeys": ["amount"]});
+        assert_eq!(webhook_signature_string(&data), "amount=1.5");
+    }
+
+    #[test]
+    fn a_successful_reject_is_a_failed_payment() {
+        let config = DriverConfig::new("kashier").credential("api_key", "k");
+        let data = documented_data();
+        let signature = hmac_sha256_hex(b"k", webhook_signature_string(&data).as_bytes());
+        let request = IncomingRequest::post(
+            json!({"event": "reject", "data": data})
+                .to_string()
+                .into_bytes(),
+        )
+        .header(SIGNATURE_HEADER, signature);
+        let event = Kashier.parse_webhook(&config, &request).unwrap();
+        assert_eq!(event.status, PaymentStatus::Failed);
+    }
+
+    #[test]
     fn redirects_verify() {
         let config = DriverConfig::new("kashier").credential("api_key", "k");
         let message = "paymentStatus=SUCCESS&cardDataToken=null&maskedCard=411111******1111&merchantOrderId=pay_1&orderId=o1&cardBrand=Visa&orderReference=TEST-1&transactionId=TX-1&amount=10.00&currency=EGP";
@@ -695,6 +771,18 @@ mod tests {
             .unwrap();
         assert!(outcome.verified);
         assert_eq!(outcome.reference.as_deref(), Some("pay_1"));
+        // An empty parameter is signed empty, an absent one as `null`.
+        let message = message.replace("cardBrand=Visa", "cardBrand=");
+        let signature = hmac_sha256_hex(b"k", message.as_bytes());
+        let empty = format!(
+            "paymentStatus=SUCCESS&maskedCard=411111******1111&merchantOrderId=pay_1&orderId=o1&cardBrand=&orderReference=TEST-1&transactionId=TX-1&amount=10.00&currency=EGP&signature={signature}"
+        );
+        assert!(
+            Kashier
+                .verify_return(&config, &IncomingRequest::get(&empty))
+                .unwrap()
+                .verified
+        );
         let forged = query.replace("SUCCESS", "FAILURE");
         assert!(
             Kashier

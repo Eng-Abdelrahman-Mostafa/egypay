@@ -305,7 +305,22 @@ impl Gateway for Fawaterak {
         request: &IncomingRequest,
     ) -> Result<WebhookEvent> {
         let key = config.secret("api_key")?;
-        let payload = request.json(&config.name)?;
+        // Fawaterak posts JSON only to URLs containing `_json`; otherwise the same fields arrive
+        // as a form.
+        let payload = match request.json(&config.name) {
+            Ok(payload @ Value::Object(_)) => payload,
+            _ => {
+                let form = request.form();
+                if form.is_empty() {
+                    return Err(Error::missing_signature(&config.name));
+                }
+                Value::Object(
+                    form.into_iter()
+                        .map(|(key, value)| (key, Value::String(value)))
+                        .collect(),
+                )
+            }
+        };
         let received =
             text(&payload, "/hashKey").ok_or_else(|| Error::missing_signature(&config.name))?;
         if let Some(invoice) = text(&payload, "/invoice_id") {
@@ -367,7 +382,8 @@ impl Gateway for Fawaterak {
             event.raw = crate::secret::redacted(&payload, &config.secret_values());
             return Ok(event);
         }
-        // Failed and refund notifications carry no documented signature: reject them.
+        // A failed notification with a `hashKey` is verified above like a paid one (the docs give
+        // it the same formula); refund notifications carry no signature at all: reject them.
         Err(Error::missing_signature(&config.name))
     }
 }
@@ -375,6 +391,38 @@ impl Gateway for Fawaterak {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The hash Fawaterak's own WooCommerce plugin (`verify_fawaterak_hash_key`, v4.2.7)
+    /// computes for vendor key `vendor` and these made-up invoice fields.
+    #[test]
+    fn official_plugin_vector() {
+        assert_eq!(
+            hmac_sha256_hex(
+                b"vendor",
+                paid_hash_string("1000460", "eESoaX8Gr2B5xmH", "Card").as_bytes()
+            ),
+            "bb02cb97866dfb34aac57d0ca849afcaaf811652eb4fddc841eedee2129965c3"
+        );
+    }
+
+    #[test]
+    fn form_posted_webhooks_verify_too() {
+        let config = DriverConfig::new("fawaterak").credential("api_key", "vendor");
+        let hash = hmac_sha256_hex(
+            b"vendor",
+            paid_hash_string("1001", "abc", "Card").as_bytes(),
+        );
+        let body = format!(
+            "hashKey={hash}&invoice_id=1001&invoice_key=abc&payment_method=Card&invoice_status=paid"
+        );
+        let request = IncomingRequest::post(body.clone().into_bytes())
+            .header("content-type", "application/x-www-form-urlencoded");
+        let event = Fawaterak.parse_webhook(&config, &request).unwrap();
+        assert_eq!(event.provider_reference.as_deref(), Some("1001"));
+        let forged = IncomingRequest::post(body.replace("1001", "1002").into_bytes())
+            .header("content-type", "application/x-www-form-urlencoded");
+        assert!(Fawaterak.parse_webhook(&config, &forged).is_err());
+    }
 
     #[test]
     fn hash_strings_follow_the_documentation() {

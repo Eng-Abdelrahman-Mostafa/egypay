@@ -56,14 +56,35 @@ fn base(config: &DriverConfig) -> String {
     config.base_url(DEFAULT_BASE, DEFAULT_BASE)
 }
 
-/// The string Paymob signs for a transaction object (the POST callback's `obj`).
+/// The boolean fields of [`HMAC_FIELDS`]. Paymob's official plugins render them as `true` when the
+/// value is JSON `true` and `false` otherwise, so a `null` or missing flag signs as `false`.
+pub const HMAC_BOOLEAN_FIELDS: [&str; 10] = [
+    "error_occured",
+    "has_parent_transaction",
+    "is_3d_secure",
+    "is_auth",
+    "is_capture",
+    "is_refunded",
+    "is_standalone_payment",
+    "is_voided",
+    "pending",
+    "success",
+];
+
+/// The string Paymob signs for a transaction object (the POST callback's `obj`): booleans as
+/// `true`/`false` (a `null` flag as `false`), other `null` or missing values as empty.
 #[must_use]
 pub fn transaction_hmac_string(obj: &Value) -> String {
     HMAC_FIELDS
         .iter()
         .map(|field| {
             let pointer = format!("/{}", field.replace('.', "/"));
-            obj.pointer(&pointer).map(value_text).unwrap_or_default()
+            let value = obj.pointer(&pointer);
+            if HMAC_BOOLEAN_FIELDS.contains(field) {
+                let flag = matches!(value, Some(Value::Bool(true)));
+                return flag.to_string();
+            }
+            value.map(value_text).unwrap_or_default()
         })
         .collect()
 }
@@ -935,6 +956,46 @@ mod tests {
         assert_eq!(
             return_hmac_string(&query),
             transaction_hmac_string(&documented_obj())
+        );
+    }
+
+    /// Known-answer vectors produced by Paymob's official WooCommerce plugin
+    /// (`PaymobAccept/accept-woocommerce`, `helpers/admin-helper.php`: the TRANSACTION
+    /// normalisation in `callback()` and `AdminHelper::hash`) with the secret below.
+    const PLUGIN_SECRET: &[u8] = b"egypay-test-hmac-secret";
+
+    #[test]
+    fn official_plugin_vector_for_the_documented_transaction() {
+        assert_eq!(
+            hmac_sha512_hex(
+                PLUGIN_SECRET,
+                transaction_hmac_string(&documented_obj()).as_bytes()
+            ),
+            "56014a07c6ebce463376311b93ef2d5cfcf0265c357cac3e0055c83e0746a48a27d483e02ae5e64772a9316c994edc5f17d450413e04765da8518ffc8a674480"
+        );
+    }
+
+    #[test]
+    fn official_plugin_vector_for_null_fields() {
+        // A wallet transaction: `is_3d_secure` and `source_data.sub_type` are null. The plugin
+        // signs the null flag as `false` and the null text as empty.
+        let obj = json!({
+            "id": 192_036_466, "pending": false, "amount_cents": 5_000, "success": false,
+            "is_auth": false, "is_capture": false, "is_standalone_payment": true,
+            "is_voided": false, "is_refunded": false, "is_3d_secure": null,
+            "integration_id": 4_097_560, "has_parent_transaction": false,
+            "order": {"id": 217_503_755}, "created_at": "2024-06-13T11:40:00.000000",
+            "currency": "EGP",
+            "source_data": {"pan": "01010101010", "type": "wallet", "sub_type": null},
+            "error_occured": false, "owner": 302_852
+        });
+        assert_eq!(
+            transaction_hmac_string(&obj),
+            "50002024-06-13T11:40:00.000000EGPfalsefalse1920364664097560falsefalsefalsefalsetruefalse217503755302852false01010101010walletfalse"
+        );
+        assert_eq!(
+            hmac_sha512_hex(PLUGIN_SECRET, transaction_hmac_string(&obj).as_bytes()),
+            "791f490ae9099f0aba82d6389265288698c953eeb6b63b7cea519523d190e531be456318e04dce0eff094ed153129dbba7c67841b8117ac841b02524c71a2f74"
         );
     }
 

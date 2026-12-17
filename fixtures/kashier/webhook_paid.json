@@ -1,7 +1,7 @@
 {
   "event": "pay",
   "data": {
-    "amount": 100.0,
+    "amount": 100,
     "channel": "online | e-commerce",
     "currency": "EGP",
     "kashierOrderId": "9ad06b17-755b-4e21-9774-aff3e2726ac9",

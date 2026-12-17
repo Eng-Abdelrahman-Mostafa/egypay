@@ -347,7 +347,8 @@ impl Gateway for Geidea {
 
     async fn void(&self, config: &DriverConfig, payment: &PaymentRef) -> Result<OperationResult> {
         let order_id = payment.require_transaction_id(&config.name)?;
-        let body = json!({"orderId": order_id, "reason": "Void"});
+        // The documented void request has `orderId` (and an optional `callbackUrl`) only.
+        let body = json!({"orderId": order_id});
         self.operate(
             config,
             "/pgw/api/v3/direct/void",
@@ -359,7 +360,8 @@ impl Gateway for Geidea {
 
     async fn cancel(&self, config: &DriverConfig, payment: &PaymentRef) -> Result<OperationResult> {
         let order_id = payment.require_transaction_id(&config.name)?;
-        let body = json!({"orderId": order_id, "reason": "CancelledByMerchant"});
+        // `reason` is one of the documented `CancelledByUser`, `TimedOut`, `TimedOutOn3DS`.
+        let body = json!({"orderId": order_id, "reason": "CancelledByUser"});
         self.operate(
             config,
             "/pgw/api/v1/direct/cancel",
@@ -473,6 +475,33 @@ mod tests {
         );
         let stamp = timestamp();
         assert!(stamp.ends_with("AM") || stamp.ends_with("PM"), "{stamp}");
+    }
+
+    /// Values computed by running Geidea's own plugins: WooCommerce `generateSignature` for the
+    /// session request, Magento `checkSignature` for the callback fixture. Keys are made up.
+    #[test]
+    fn official_plugin_vectors() {
+        let public_key = "a087f4ca-9890-407b-9c2f-7630836cc020";
+        let password = "df0fc687-783b-4058-af63-9e876444b357";
+        assert_eq!(
+            session_signature(
+                password,
+                public_key,
+                "1850.00",
+                "EGP",
+                "pay_1",
+                "2/21/2024 5:16:48 AM"
+            ),
+            "VP51l7jADYhk8JdGZCgwoPIAX2V3soTQfLsNEe3WeZs="
+        );
+        let payload: Value =
+            serde_json::from_str(include_str!("../../fixtures/geidea/webhook_paid.json")).unwrap();
+        let timestamp = text(&payload, "/timeStamp").unwrap();
+        let message = callback_string(public_key, &payload["order"], &timestamp);
+        assert_eq!(
+            hmac_sha256_base64(password.as_bytes(), message.as_bytes()),
+            "Z2/2tPy2ZScRBbQ1Grjtv5EIAuaVvoeM0icGL6jGX6g="
+        );
     }
 
     #[test]

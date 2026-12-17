@@ -6,6 +6,47 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-17
+
+Every driver was re-checked against the providers' official documentation and their own
+plugin, SDK or sample code; values computed by running that code are now pinned in the tests,
+and `docs/PROVIDERS.md` says, per provider, what is confirmed and what is not.
+
+### Added
+
+- XPay driver (`xpay`, xpay.app): hosted Checkout Sessions (cards, Fawry reference,
+  valU, Apple Pay), session inquiry, partial and full refunds, cancelling an uncaptured payment,
+  and `XPay-Signature` webhooks verified over a signed timestamp and the raw body with a
+  configurable replay window (`webhook_tolerance`, default 300 seconds). Fixtures, tests, a
+  signing helper in `testing`, and the logo.
+- Fawry: `checkout_base_url` option for the hosted checkout.
+
+### Fixed
+
+- Paymob: `null` or missing boolean fields in the callback HMAC string are now `false`, as in
+  Paymob's official plugin; such callbacks were refused before.
+- Kashier: refunds and voids read the operation's `result`, not the resulting order state, so a
+  partial refund or a void is no longer reported as failed; the inquiry reports Kashier's order
+  id, and a refund without a transaction id targets the order's pay transaction; a successful
+  `reject` event is a failed payment, not a paid one; whole-number amounts sign as `100`, not
+  `100.0`; an empty redirect parameter is signed empty, not `null`; no undocumented `reason` on
+  voids.
+- Geidea: cancel sends a documented `reason` (`CancelledByUser`); void sends only `orderId`.
+- Fawry: the hosted checkout uses `https://atfawry.com` in live mode, the host Fawry documents
+  for it; the server APIs stay on `https://www.atfawry.com`.
+- OPay: signed request bodies are sent with their JSON keys sorted, as the docs require; a refund
+  sends the refund amount as `amount` (it sent the original amount); `Refunded` given as a string
+  is read.
+- Fawaterak: webhooks posted as a form (Fawaterak's default unless the URL contains `_json`) are
+  accepted; only JSON was parsed before.
+- PayTabs: an IPN for another profile is refused; a card-saving `register` transaction is never
+  read as a payment.
+
+### Changed
+
+- README: the Supported gateways grid links OPay to its Egyptian checkout site
+  (opaycheckout.com); XPay added.
+
 ## [0.1.1] - 2026-12-17
 
 ### Changed
