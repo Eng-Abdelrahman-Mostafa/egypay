@@ -14,8 +14,12 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.text("last_error").nullable();
             table.timestamp("processed_at").nullable();
             table.timestamps();
-            table.unique(["provider", "tenant_key", "event_key"]);
-            table.index(["status", "updated_at"]);
+            table
+                .unique(["provider", "tenant_key", "event_key"])
+                .name("payment_webhooks_provider_tenant_event_unique");
+            table
+                .index(["status", "updated_at"])
+                .name("payment_webhooks_status_updated_index");
         })
         .await
 }

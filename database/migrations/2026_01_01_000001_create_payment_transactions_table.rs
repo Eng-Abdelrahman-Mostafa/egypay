@@ -33,11 +33,23 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.timestamp("expired_at").nullable();
             table.timestamp("cancelled_at").nullable();
             table.timestamps();
-            table.unique(["tenant_key", "reference"]);
-            table.unique(["tenant_key", "idempotency_key"]);
-            table.index(["tenant_key", "provider", "provider_reference"]);
-            table.index(["tenant_key", "provider", "transaction_id"]);
-            table.index(["status", "created_at"]);
+            // Every index is named: the conventional `{table}_{columns}_{kind}` name of the
+            // provider-reference index is 65 characters, over MySQL's 64-character limit.
+            table
+                .unique(["tenant_key", "reference"])
+                .name("payment_tx_tenant_reference_unique");
+            table
+                .unique(["tenant_key", "idempotency_key"])
+                .name("payment_tx_tenant_idempotency_unique");
+            table
+                .index(["tenant_key", "provider", "provider_reference"])
+                .name("payment_tx_tenant_provider_ref_index");
+            table
+                .index(["tenant_key", "provider", "transaction_id"])
+                .name("payment_tx_tenant_provider_txn_index");
+            table
+                .index(["status", "created_at"])
+                .name("payment_tx_status_created_index");
         })
         .await
 }
