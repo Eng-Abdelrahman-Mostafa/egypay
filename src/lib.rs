@@ -29,3 +29,13 @@ pub use method::{BnplProvider, KioskNetwork, PaymentMethod, WalletProvider};
 pub use money::{Currency, Money};
 pub use secret::Secret;
 pub use status::PaymentStatus;
+
+/// The current time: the application's clock (which tests can travel) inside the application,
+/// the system clock outside it.
+pub(crate) fn now() -> laravel::time::ZonedDateTime {
+    if laravel::context::Context::current().is_some() {
+        laravel::now()
+    } else {
+        laravel::time::Timestamp::now().to_zoned_datetime(laravel::time::tz::TimeZone::system())
+    }
+}

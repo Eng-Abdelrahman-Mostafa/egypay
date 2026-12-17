@@ -6,6 +6,11 @@
 //! | `paymob_legacy` | [`paymob::PaymobLegacy`]: iframe, wallet redirect, kiosk code |
 //! | `fawry` | [`fawry::Fawry`] |
 //! | `kashier` | [`kashier::Kashier`] |
+//! | `geidea` | [`geidea::Geidea`] |
+//! | `paysky` | [`paysky::PaySky`] |
+//! | `opay` | [`opay::OPay`] |
+//! | `fawaterak` | [`fawaterak::Fawaterak`] |
+//! | `paytabs` | [`paytabs::PayTabs`] |
 //! | `fake` | [`fake::FakeGateway`], for tests |
 
 use std::sync::Arc;
@@ -13,12 +18,24 @@ use std::sync::Arc;
 use crate::gateway::{ConfigKeys, Gateway};
 
 pub mod fake;
+pub mod fawaterak;
 pub mod fawry;
+pub mod geidea;
 pub mod kashier;
+pub mod opay;
 pub mod paymob;
+pub mod paysky;
+pub mod paytabs;
 
 /// The names of the built-in drivers.
-pub const BUILT_IN: &[&str] = &["paymob", "paymob_legacy", "fawry", "kashier", "fake"];
+pub const BUILT_IN: &[&str] = &["paymob", "paymob_legacy", "fawry", "kashier",
+    "geidea",
+    "paysky",
+    "opay",
+    "fawaterak",
+    "paytabs",
+    "fake",
+];
 
 /// A fresh instance of every built-in driver.
 #[must_use]
@@ -28,6 +45,11 @@ pub fn built_in() -> Vec<Arc<dyn Gateway>> {
         Arc::new(paymob::PaymobLegacy),
         Arc::new(fawry::Fawry),
         Arc::new(kashier::Kashier),
+        Arc::new(geidea::Geidea),
+        Arc::new(paysky::PaySky),
+        Arc::new(opay::OPay),
+        Arc::new(fawaterak::Fawaterak),
+        Arc::new(paytabs::PayTabs),
         Arc::new(fake::FakeGateway::new()),
     ]
 }

@@ -218,7 +218,7 @@ impl Gateway for Kashier {
             .clone()
             .ok_or_else(|| Error::InvalidRequest("Kashier needs a return URL (merchantRedirect)".into()))?;
         let seconds = i64::try_from(request.expires_in.unwrap_or(3_600)).unwrap_or(3_600);
-        let expire_at = laravel::time::Timestamp::now()
+        let expire_at = crate::now().timestamp()
             .checked_add(laravel::time::SignedDuration::from_secs(seconds))
             .map_err(|error| Error::InvalidRequest(error.to_string()))?;
         let mut metadata = request.metadata.clone();

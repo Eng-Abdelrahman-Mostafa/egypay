@@ -167,7 +167,7 @@ impl Gateway for Fawry {
         let items = request.items_or_total();
         let http = Http::new(config);
         let expiry = request.expires_in.map(|seconds| {
-            laravel::time::Timestamp::now().as_millisecond() + i64::try_from(seconds).unwrap_or(0) * 1_000
+            crate::now().timestamp().as_millisecond() + i64::try_from(seconds).unwrap_or(0) * 1_000
         });
 
         let charge_method = match request.primary_method() {
