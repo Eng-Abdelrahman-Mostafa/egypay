@@ -376,7 +376,7 @@ mod tests {
 
 #[cfg(feature = "money")]
 mod interop {
-    //! Conversions to and from `laravel-rust-money` (the `money` feature).
+    //! Conversions to and from `laravel-rust-moneyable` (the `money` feature).
 
     use super::{Currency, Money};
     use crate::error::{Error, Result};
@@ -392,7 +392,7 @@ mod interop {
             let minor_per_major = 10_i64.pow(currency.exponent());
             if converted.minor_per_major() != minor_per_major {
                 return Err(Error::InvalidRequest(format!(
-                    "{} has different minor units in laravel-rust-money",
+                    "{} has different minor units in laravel-rust-moneyable",
                     currency.code()
                 )));
             }
@@ -418,7 +418,7 @@ mod interop {
     impl TryFrom<Money> for laravel_money::Money {
         type Error = Error;
 
-        /// The same minor units in laravel-rust-money's type.
+        /// The same minor units in laravel-rust-moneyable's type.
         fn try_from(money: Money) -> Result<Self> {
             Ok(Self::from_minor(money.minor, money.currency.try_into()?))
         }

@@ -1,10 +1,40 @@
 # egypay
 
+[![crates.io](https://img.shields.io/crates/v/egypay.svg)](https://crates.io/crates/egypay)
+[![docs.rs](https://img.shields.io/docsrs/egypay)](https://docs.rs/egypay)
+[![CI](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/ci.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Egyptian online payments for [Laravel Rust](https://crates.io/crates/laravel-rust) behind one
 interface: Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak and PayTabs Egypt. Checkout,
 inquiry, refunds, voids and captures; signed webhooks that fail closed; stored, idempotent
 transactions; events; fees; per-tenant merchant accounts; and a fake driver with fixtures for
 your tests.
+
+> **Status: 0.1, verify before production.** The drivers and the test fixtures are built from
+> each provider's *published documentation* and official SDK/plugin code, not from recorded
+> traffic with live merchant accounts. The test suite proves the pipeline and the signature
+> strings, but only Kashier and PaySky publish known-answer signature vectors. **Run every
+> provider you use through its sandbox (checkout, webhook, inquiry, refund) before going live.**
+> Points not confirmed by the providers' docs, each configurable (details in
+> [`docs/PROVIDERS.md`](docs/PROVIDERS.md)):
+>
+> - **Paymob**: `null` fields sent as empty strings in the callback HMAC string (undocumented);
+>   the default checkout URL `accept.paymob.com/unifiedcheckout/` comes from the official Postman
+>   collection, while the docs page shows `eg.checkout.paymob.com` (`checkout_url`).
+> - **Fawry**: taken from archived copies of the developer portal (the live portal did not
+>   respond); the response of the server-side hosted-checkout `payments/init` call (a payment id
+>   or a URL) is inferred from Fawry's checkout script; the cancel-unpaid-order signature order
+>   follows the samples where the docs' table disagrees.
+> - **Geidea**: the HPP redirect URL is inferred from an example (`checkout_url`); the refund
+>   path is v2 in the docs and v1 in the official plugin; HMAC-SHA256 + Base64 follows the
+>   samples (the docs say "SHA-256").
+> - **OPay**: the refund path (`/payment/refund/create` vs `/transaction/refund`) and the host
+>   names differ between pages.
+> - **Fawaterak**: the production host `app.fawaterk.com` is not on the docs page; the webhook
+>   hash has no published test vector.
+> - **Fawry, Paymob, Geidea, OPay, Fawaterak, PayTabs** signatures are checked against the
+>   exact strings the docs describe, not against provider-published vectors.
 
 ## Contents
 
@@ -52,7 +82,13 @@ endpoints and signatures, with links to the official documentation).
 ```toml
 [dependencies]
 egypay = { version = "0.1", default-features = false, features = ["postgres"] }
-# or "mysql" / "sqlite"; add "tenancy" for laravel-rust-tenants and "money" for laravel-rust-money
+# or "mysql" / "sqlite"; add "tenancy" for laravel-rust-tenants and "money" for laravel-rust-moneyable
+```
+
+With the `money` feature, depend on laravel-rust-moneyable under its library name:
+
+```toml
+money = { package = "laravel-rust-moneyable", version = "0.1" }
 ```
 
 Register the service provider. It reads the config from the environment, registers the `Egypay`
@@ -356,7 +392,7 @@ without settings for a driver never uses the central account, unless you opt in 
 
 ## The `money` feature
 
-Converts between `egypay::Money` and `laravel-rust-money`'s `Money` (`TryFrom` both ways, checking
+Converts between `egypay::Money` and [`laravel-rust-moneyable`](https://crates.io/crates/laravel-rust-moneyable)'s `Money` (`TryFrom` both ways, checking
 the currency's minor units):
 
 ```rust
@@ -408,7 +444,7 @@ fixtures follow each provider's published documentation.
 | `Http::fake()` with recorded responses | `egypay::testing::fake_provider` |
 | `Payment::fake()` style fakes | `Egypay::fake` / `FakeGateway` |
 | stancl/tenancy per-tenant settings | the `tenancy` feature, `TenantCredentials` |
-| `brick/money` | `egypay::Money`, `money` feature for `laravel-rust-money` |
+| `brick/money` | `egypay::Money`, `money` feature for `laravel-rust-moneyable` |
 
 ## Cargo features
 
@@ -418,7 +454,7 @@ fixtures follow each provider's published documentation.
 | `mysql` | | MySQL |
 | `sqlite` | | SQLite |
 | `tenancy` | | `laravel-rust-tenants` 0.4 integration |
-| `money` | | conversions with `laravel-rust-money` (a path dependency on `../laravel-rust-money` until it is published) |
+| `money` | | conversions with `laravel-rust-moneyable` 0.1 |
 
 ## License
 

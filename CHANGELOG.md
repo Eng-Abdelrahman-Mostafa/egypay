@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.1.0]
+## [0.1.0] - 2026-12-17
 
 ### Added
 
@@ -30,6 +30,6 @@ All notable changes to this project are documented here. The format follows
 - Commands: `egypay:drivers`, `egypay:reconcile`, `egypay:webhooks:retry`.
 - Fee schedules (gateway cost and commission) with per-currency summaries.
 - `tenancy` feature: per-tenant credentials, tenant-scoped transactions and webhook URLs.
-- `money` feature: conversions with `laravel-rust-money`.
+- `money` feature: conversions with `laravel-rust-moneyable`.
 - Testing utilities: provider fixtures replayed through the HTTP fake, signed webhooks for every
   provider, the fake driver.

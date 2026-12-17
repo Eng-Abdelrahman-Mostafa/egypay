@@ -8,9 +8,11 @@ license = "MIT"
 authors = ["Eng-Abdelrahman-Mostafa"]
 readme = "README.md"
 repository = "https://github.com/Eng-Abdelrahman-Mostafa/egypay"
+homepage = "https://github.com/Eng-Abdelrahman-Mostafa/egypay"
+documentation = "https://docs.rs/egypay"
 keywords = ["laravel", "payments", "egypt", "paymob", "fawry"]
 categories = ["web-programming", "finance"]
-include = ["src/**", "database/**", "build.rs", "Cargo.toml", "README.md", "LICENSE", "CHANGELOG.md"]
+include = ["src/**", "database/**", "fixtures/**", "build.rs", "Cargo.toml", "README.md", "LICENSE", "CHANGELOG.md"]
 
 [lib]
 name = "egypay"
@@ -22,14 +24,13 @@ mysql = ["laravel-rust/database-mysql", "laravel-rust-tenants?/mysql"]
 sqlite = ["laravel-rust/database-sqlite", "laravel-rust-tenants?/sqlite"]
 # Per-tenant credentials, tenant ids on transactions and tenant-aware webhook URLs.
 tenancy = ["dep:laravel-rust-tenants"]
-# Conversions to and from laravel-rust-money's `Money` (a local path dependency until that crate
-# is published).
+# Conversions to and from laravel-rust-moneyable's `Money`.
 money = ["dep:laravel-money"]
 
 [dependencies]
 laravel-rust = { version = "=0.3.0", default-features = false }
 laravel-rust-tenants = { version = "0.4", default-features = false, optional = true }
-laravel-money = { package = "laravel-rust-money", path = "../laravel-rust-money", optional = true }
+laravel-money = { package = "laravel-rust-moneyable", version = "0.1", optional = true }
 async-trait = "0.1"
 base64 = "0.22"
 form_urlencoded = "1"

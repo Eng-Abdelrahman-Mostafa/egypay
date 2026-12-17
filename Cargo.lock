@@ -813,7 +813,7 @@ dependencies = [
  "hex",
  "hmac 0.12.1",
  "laravel-rust",
- "laravel-rust-money",
+ "laravel-rust-moneyable",
  "laravel-rust-tenants",
  "rand 0.9.5",
  "serde",
@@ -2113,8 +2113,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "laravel-rust-money"
+name = "laravel-rust-moneyable"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c6ad87a0e2d638fe524b432fa3e7e0269bc82cc268691eb3c1dddbb4fb54e761"
 dependencies = [
  "async-trait",
  "bigdecimal",
