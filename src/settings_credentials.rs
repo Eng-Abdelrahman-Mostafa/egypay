@@ -97,8 +97,8 @@ impl CredentialMap {
         self.push(key, property, Kind::Secret)
     }
 
-    /// Driver secret `key` from property `property`, stored encrypted with `Crypt::encrypt`. A
-    /// value that doesn't decrypt is an error, never used as is.
+    /// Driver secret `key` from property `property`, stored encrypted with `Crypt::encrypt` or
+    /// `Crypt::encryptString`. A value that doesn't decrypt is an error, never used as is.
     #[must_use]
     pub fn encrypted(self, key: &str, property: &str) -> Self {
         self.push(key, property, Kind::Encrypted)
@@ -256,12 +256,16 @@ impl SettingsCredentials {
             Some(crypt) => crypt.clone(),
             None => LaravelCrypt::from_app()?,
         };
-        let value = crypt
-            .decrypt(payload)
+        let plain = crypt
+            .decrypt_string(payload)
             .map_err(|error| Error::Config(format!("settings `{group}.{property}`: {error}")))?;
-        text(&value).ok_or_else(|| {
-            Error::Config(format!("settings `{group}.{property}` decrypted to null"))
-        })
+        // `Crypt::encrypt` serializes the value first; `Crypt::encryptString` doesn't.
+        match crate::crypt::php_unserialize(&plain) {
+            Ok(value) => text(&value).ok_or_else(|| {
+                Error::Config(format!("settings `{group}.{property}` decrypted to null"))
+            }),
+            Err(_) => Ok(plain),
+        }
     }
 
     async fn rows(&self, owner: &Owner, map: &CredentialMap) -> Result<SettingsMap> {

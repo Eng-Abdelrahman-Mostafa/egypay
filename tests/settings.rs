@@ -139,7 +139,13 @@ mod table {
             put(&Owner::Central, "webhook_secret", encrypted(TEST_SECRET)).await;
             put(&Owner::Central, "environment", json!("sandbox")).await;
             put(&Owner::Central, "is_active", json!(true)).await;
-            put(&tenant, "webhook_secret", encrypted("acme-secret")).await;
+            // Written with `Crypt::encryptString` (no PHP serialization): read as is.
+            let key = fixture()["app_key"].as_str().unwrap().to_owned();
+            let unserialized = LaravelCrypt::new(&key)
+                .unwrap()
+                .encrypt_string("acme-secret")
+                .unwrap();
+            put(&tenant, "webhook_secret", Value::String(unserialized)).await;
             put(&tenant, "environment", json!("production")).await;
             put(&tenant, "is_active", json!("1")).await;
             put(&tenant, "display_name", json!("Acme cards")).await;

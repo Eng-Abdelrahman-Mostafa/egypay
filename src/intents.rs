@@ -329,9 +329,10 @@ impl Payments {
     }
 
     /// Every gateway × method that could take `intent_reference` now, for a picker: from the
-    /// owner's route plus every configured gateway, each method the gateway offers (and is
-    /// enabled for), with its label, logo, surcharge, fees and limits. Unavailable options are
-    /// included with `available: false` and the reason.
+    /// owner's route plus every gateway with credentials for the owner, each method the gateway
+    /// offers (and is enabled for), with its label, logo, surcharge, fees and limits. Options
+    /// that are disabled, out of range or behind an open circuit are included with
+    /// `available: false` and the reason; gateways without credentials are left out.
     ///
     /// # Errors
     ///
@@ -355,6 +356,10 @@ impl Payments {
                 continue;
             };
             let config = driver.config();
+            // A gateway without this owner's credentials isn't an option at all.
+            if !driver.gateway().config_keys().missing(config).is_empty() {
+                continue;
+            }
             let allowed = config.methods();
             let methods: Vec<&str> = driver
                 .capabilities()

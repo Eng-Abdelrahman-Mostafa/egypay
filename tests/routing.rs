@@ -321,6 +321,12 @@ async fn the_picker_lists_gateways_and_methods_with_surcharges() {
         let spare = options.iter().find(|o| o.gateway == "spare").unwrap();
         assert!(!spare.available);
         assert!(spare.reason.as_deref().unwrap().contains("disabled"));
+        // Gateways this owner has no credentials for aren't options.
+        assert!(
+            options
+                .iter()
+                .all(|o| o.gateway != "paymob" && o.gateway != "kashier")
+        );
 
         // The choice runs on that gateway, with the surcharge added.
         let started = payments
