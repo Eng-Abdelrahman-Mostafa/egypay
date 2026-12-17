@@ -128,6 +128,9 @@ Frontends rarely poll; an optional status endpoint lets them.
 - **R17 PayTabs Egypt** create, query, refund, void, capture, IPN signature, return signature.
 - **R17a XPay** Checkout Sessions, session inquiry, refund, void (cancel an uncaptured payment), `XPay-Signature`
   webhook with a signed timestamp and replay window.
+- **R17b MyFatoorah** (0.2.1) v3 payment page, invoice inquiry (by invoice id or by the reference), refund,
+  `InitiatePayment` methods and service charges for the picker, version 2 `MyFatoorah-Signature` webhooks settled by
+  inquiry; the Egypt host by default, the other countries' hosts by option.
 - **R18 Fake driver** for application tests: deterministic checkout, scripted statuses, signed fake webhooks, recorded
   calls with assertions.
 - **R19** Providers without public docs (ValU, Aman, Masary direct, Moyasar for EG, Easykash, Khazna) are documented,
@@ -276,3 +279,15 @@ SQLite, MySQL and PostgreSQL; `docs/DESIGN.md` maps each item to code.
   the picker.
 - **R65 New gateways** only where official public documentation and official signature code can be
   verified (see `docs/PROVIDERS.md` for what was and wasn't possible).
+
+## 5. Requirements added in 0.2.1
+
+- **R66 MyFatoorah** (R17b). The webhook signature doesn't cover the amount, so a verified webhook only locates the
+  invoice and the inquiry settles it.
+- **R67 Gateway-listed methods.** `Gateway::provider_methods` lets a driver list the methods (and their service
+  charges) the provider offers for an amount; the picker uses them instead of the driver's static method list and
+  shows the provider's charge.
+- **R68 Kashier saved cards** (R62 on a real gateway). Save at checkout (`saveCard` with the customer id), keep a
+  token only when it comes from Kashier's server-to-server answers (never from the unsigned webhook field) and is in
+  that customer's list, charge it with the pay-with-token API signed with the Payment API key; a lost answer stays
+  pending and is resolved by inquiry, never resent.

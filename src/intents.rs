@@ -361,13 +361,42 @@ impl Payments {
                 continue;
             }
             let allowed = config.methods();
-            let methods: Vec<&str> = driver
-                .capabilities()
-                .methods
-                .into_iter()
-                .filter(|method| allowed.is_empty() || allowed.iter().any(|kind| kind == method))
-                .collect();
-            for method in methods {
+            let is_allowed =
+                |kind: &str| allowed.is_empty() || allowed.iter().any(|allowed| allowed == kind);
+            // A provider that lists its own methods (with its own customer charges) for this
+            // amount is asked; when it can't answer, the static method list stands.
+            let listed = if driver.circuit_closed() {
+                match driver
+                    .gateway()
+                    .provider_methods(config, &intent.amount)
+                    .await
+                {
+                    Ok(listed) => listed,
+                    Err(error) => {
+                        tracing::warn!(gateway = %name, error = %error, "egypay provider method list failed");
+                        Vec::new()
+                    }
+                }
+            } else {
+                Vec::new()
+            };
+            let rows: Vec<(String, Option<crate::gateway::ProviderMethod>)> = if listed.is_empty() {
+                driver
+                    .capabilities()
+                    .methods
+                    .into_iter()
+                    .filter(|method| is_allowed(method))
+                    .map(|method| (method.to_owned(), None))
+                    .collect()
+            } else {
+                listed
+                    .into_iter()
+                    .filter(|listed| is_allowed(listed.method.kind()))
+                    .map(|listed| (listed.method.kind().to_owned(), Some(listed)))
+                    .collect()
+            };
+            for (method, listed) in rows {
+                let method = method.as_str();
                 let surcharge = surcharge(&fees, &name, &intent.amount, Some(method));
                 let total = Money::new(
                     intent.amount.minor.saturating_add(surcharge.minor),
@@ -383,6 +412,17 @@ impl Payments {
                     }
                 });
                 let currency = intent.amount.currency.clone();
+                // What the provider collects on top of the amount (its service charge, when the
+                // customer pays it).
+                let provider_charge = listed
+                    .as_ref()
+                    .filter(|listed| listed.total.currency == currency)
+                    .map(|listed| {
+                        Money::new(
+                            (listed.total.minor - intent.amount.minor).max(0),
+                            currency.clone(),
+                        )
+                    });
                 options.push(GatewayOption {
                     gateway: name.clone(),
                     driver: config.driver.clone(),
@@ -406,6 +446,9 @@ impl Payments {
                         }
                         Ok(()) => None,
                     },
+                    provider_method: listed.as_ref().map(|listed| listed.method.clone()),
+                    provider_charge,
+                    provider_label: listed.map(|listed| listed.label),
                 });
             }
         }

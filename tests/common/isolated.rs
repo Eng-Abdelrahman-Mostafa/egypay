@@ -65,7 +65,7 @@ impl Database {
         }
     }
 
-    fn app(&self) -> Application {
+    fn app(&self, extra: &[(&str, &str)]) -> Application {
         let mut vars: Vec<(String, String)> = vec![
             ("DB_CONNECTION".into(), self.connection.into()),
             ("DATABASE_URL".into(), self.url.clone()),
@@ -80,6 +80,11 @@ impl Database {
             ("EGYPAY_BACKUP_DRIVER".into(), "fake".into()),
             ("EGYPAY_BACKUP_SECRET".into(), TEST_SECRET.into()),
         ]);
+        vars.extend(
+            extra
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned())),
+        );
         Application::configure()
             .for_testing(env!("CARGO_MANIFEST_DIR"))
             .with_envs(vars)
@@ -127,15 +132,29 @@ pub async fn with_database(test: impl AsyncFnOnce(&Database)) {
     with_migrations(egypay::migrations::all(), test).await;
 }
 
+/// [`with_database`] with extra environment variables (a real driver's credentials).
+#[allow(dead_code)]
+pub async fn with_database_env(extra: &[(&str, &str)], test: impl AsyncFnOnce(&Database)) {
+    with_migrations_env(egypay::migrations::all(), extra, test).await;
+}
+
 /// Run `test` on a database of its own, migrated with `migrations` first.
 pub async fn with_migrations(
     migrations: laravel::db::Migrations,
     test: impl AsyncFnOnce(&Database),
 ) {
+    with_migrations_env(migrations, &[], test).await;
+}
+
+async fn with_migrations_env(
+    migrations: laravel::db::Migrations,
+    extra: &[(&str, &str)],
+    test: impl AsyncFnOnce(&Database),
+) {
     let Some(database) = Database::create().await else {
         return;
     };
-    let app = database.app();
+    let app = database.app(extra);
     app.scope(async || {
         migrate(database.connection, &migrations).await;
         test(&database).await;

@@ -169,6 +169,44 @@ official plugin <https://github.com/Kashier-payments/Kashier-WooCommerce-UI-Plug
   order hash `/?payment=mid-0-1.99.20.EGP` → `606a8a1307d64caf4e2e9bb724738f115a8972c27eccb2a8acd9194c357e4bec`,
   webhook string → `9610477b2255b2a8ef84fd89adfaa5f1305ff9c20324205851890f1ea03109f4`.
 
+### Kashier saved cards (since 0.2.1)
+
+Docs: <https://developers.kashier.io/docs/accept-payments/payment-sessions.md> (`saveCard`),
+<https://developers.kashier.io/docs/direct-api/pay-with-token.md>, <https://developers.kashier.io/docs/direct-api/retrieve-tokens.md>,
+<https://developers.kashier.io/docs/api-reference/tokens/payWithToken.md>, <https://developers.kashier.io/docs/api-reference/tokens/retrieveTokens.md>,
+<https://developers.kashier.io/docs/accept-payments/recurring.md>, <https://developers.kashier.io/docs/direct-api/hashing.md>,
+<https://developers.kashier.io/docs/accept-payments/order-reconciliation.md> (`GET /v2/aggregator/transactions`), the OpenAPI document.
+
+- Saving: a checkout with `save_card()` and a customer id sends `saveCard` (`forced` by default, `save_card_mode=optional`
+  lets the customer choose) and `customer.reference` = the customer id. A checkout without a customer id is refused.
+- Where the token comes from: the `pay` webhook carries `cardDataToken`, but it is **not** in `signatureKeys`, so egypay
+  never stores it from there. After the payment is paid (by the signed webhook, as before, or by an inquiry), egypay asks
+  Kashier: `GET {api}/v2/aggregator/transactions?search={merchantOrderId}` (secret key; a partial-match search, so egypay
+  keeps only the record whose `merchantOrderId` equals the reference and whose `type` is `PAYMENT`) gives
+  `sourceOfFunds.cardInfo.cardDataToken`; `GET {fep}/v3/cards/customer?customerReference&merchantId` with
+  `Kashier-Hash = hex(HMAC_SHA256(apiKey, "/?tokenization={mid}.{customerReference}"))` lists the customer's tokens. The
+  card is kept only when the token is in that customer's list (brand from the record, last four and expiry from the list).
+  A failed lookup never changes the payment; the next webhook or sync retries it.
+- Charging: `POST {fep}/v3/orders` with `Kashier-Hash` = the order hash with `.{customerReference}` appended
+  (`/?payment={mid}.{order}.{amount}.{currency}.{customerReference}`), body `{apiOperation:"PAY", paymentMethod:{type:"CARD",
+  card:{cardToken, enable3DS}}, order:{reference, amount, currency, description}, customer:{reference}, interactionSource,
+  reconciliation:{webhookUrl, merchantRedirect, redirect}, merchantId, timestamp}`. `response.status` `CAPTURED` settles
+  at once with `response.amount`; `AUTHORIZED` is authorised; `AUTHENTICATION_INITIATED` with
+  `response.authentication.redirectUrl` (3-D Secure) returns a redirect and the payment settles from the signed webhook;
+  `FAILURE`/`DECLINED`/… is a refusal. A lost answer stays pending and is resolved by the transactions search (a charge
+  has no session; `response.orderId`, a UUID, is kept as the provider reference and targets refunds and voids).
+- Signature proof: **official-code vector** — the order hash with a customer reference and the tokenization hash are
+  pinned to values produced by running the PHP `generateKashierOrderHash` sample from Kashier's hashing docs (the same
+  code reproduces the published `606a8a13…` vector).
+- **Unconfirmed**:
+  - `interactionSource` for a merchant-initiated charge: the pay-with-token reference shows `MOTO` (no CVV) and
+    `ECOMMERCE` (needs the CVV); the recurring guide charges with `CONTAUTH`. egypay sends `MOTO`
+    (`token_interaction_source` changes it).
+  - `timestamp`: required by the OpenAPI document, format undocumented; egypay sends Unix milliseconds as a string.
+  - `saveCard` default: the docs don't say which value merchants should use for card-on-file; egypay defaults to `forced`.
+  - The transactions search is documented as a search, not an exact lookup, and its pagination limits are not
+    documented beyond `limit`; egypay asks for 50 records sorted newest first.
+
 ---
 
 ## Geidea (Egypt) — driver `geidea`
@@ -350,6 +388,62 @@ The older community API (`x-api-key`, unsigned callbacks) is not used.
   builds for the plugin test suite's own secret, body and time (`t` in Unix seconds, the `whsec_` secret used as
   is). XPay publishes no vector.
 
+---
+
+## MyFatoorah — driver `myfatoorah` (since 0.2.1)
+
+Docs: <https://docs.myfatoorah.com/docs/api-key> (hosts and test token), <https://docs.myfatoorah.com/docs/v3-hosted-payment-page>,
+<https://docs.myfatoorah.com/reference/create-payment>, <https://docs.myfatoorah.com/reference/get-invoice-by-invoiceid>,
+<https://docs.myfatoorah.com/reference/get-invoice-by-externalidentifier>, <https://docs.myfatoorah.com/reference/create-refund>,
+<https://docs.myfatoorah.com/docs/refunds>, <https://docs.myfatoorah.com/reference/initiate-payment>,
+<https://docs.myfatoorah.com/reference/get-refund-status>, <https://docs.myfatoorah.com/docs/webhook-v2>,
+<https://docs.myfatoorah.com/docs/webhook-signature>, <https://docs.myfatoorah.com/docs/webhook-v2-payment-status-data-model>,
+<https://docs.myfatoorah.com/docs/webhook-v2-refund-data-model>, <https://docs.myfatoorah.com/docs/v3-updating-payment-status-guidelines>,
+<https://docs.myfatoorah.com/docs/iso-lookups>. Official library: <https://github.com/my-fatoorah/library> 2.2.11
+(`src/MyFatoorahWebhook.php`, `src/MyFatoorahHelper.php` and the `mf-config.json` it reads).
+
+- Hosts (from the library's `mf-config.json`): test `apitest.myfatoorah.com` for every country; live `api-eg` (Egypt,
+  the default), `api` (Kuwait, Bahrain, Oman, Jordan), `api-sa`, `api-ae`, `api-qa`. `country` (ISO alpha-3) picks the
+  live host; `base_url` overrides. Auth `Authorization: Bearer {api_key}`.
+- Create `POST /v3/payments` `{PaymentMethod?, Order:{Amount, Currency, ExternalIdentifier}, Customer:{Reference, Name,
+  Email}, IntegrationUrls:{Redirection, Webhook}, Language}` → `Data.InvoiceId`, `Data.PaymentURL`. `PaymentMethod` is
+  `CARD`, `APPLE_PAY`, `GOOGLE_PAY` or `KNET`; without it the page offers every method on the account. `ExternalIdentifier`
+  is the egypay reference. The redirection URL carries `?reference=` so the return route can trigger an inquiry; the
+  `paymentId` MyFatoorah appends is not trusted.
+- Inquiry `GET /v3/invoices/{InvoiceId}`, or `GET /v3/invoices/externalIdentifier/{reference}` when the create answer was
+  lost. The answer must name the stored invoice id and the reference (otherwise it is refused). Paid = invoice `PAID` with a
+  `SUCCESS` transaction; `AUTHORIZE` = authorised; `CANCELED`/`EXPIRED` = expired; a pending invoice whose last attempt is
+  `FAILED` = failed; otherwise pending. The amount is `Amount.ValueInDisplayCurrency` when `DisplayCurrency` is the
+  payment's currency, otherwise the base-currency value (which the amount check then refuses). The payment id of the
+  successful transaction is the transaction id. Refunds since then come from `POST /v2/GetRefundStatus
+  {Key: InvoiceId, KeyType: "InvoiceId"}` (sum of `Refunded` entries in the payment's currency); a failure there never
+  stops the inquiry.
+- Refund `POST /v3/refunds {PaymentId, Amount, ExternalIdentifier, Comment}` → `Data.Refund.Id`. A refund is reviewed by
+  MyFatoorah's finance team, so it starts `pending`; partial refunds are allowed. The payment's refunded total follows
+  the refund status; the app records its own refund's outcome with `complete_refund` (the total is never counted twice).
+- Picker: `POST /v2/InitiatePayment {InvoiceAmount, CurrencyIso}` → `PaymentMethods[{PaymentMethodCode, PaymentMethodEn,
+  ServiceCharge, TotalAmount, CurrencyIso, ImageUrl}]`; `vm` → card, `ap` → Apple Pay, `gp` → Google Pay, `kn` → KNET (other
+  codes can't be targeted by the v3 payment API and are left out). `provider_charge` is `TotalAmount` minus the amount.
+- Webhook (version 2 only): headers `MyFatoorah-Signature` and `MyFatoorah-Webhook-Version: v2` (both required, as in the
+  library). The signature is `base64(HMAC_SHA256(secret, "k=v,k=v,…"))` over fixed fields per `Event.Code`: 1 (payment
+  status) `Invoice.Id, Invoice.Status, Transaction.Status, Transaction.PaymentId, Invoice.ExternalIdentifier`; 2 (refund)
+  `Refund.Id, Refund.Status, Amount.ValueInBaseCurrency, ReferencedInvoice.Id`; 3–5 (balance transfer, supplier, recurring)
+  their own fields. Values are written as PHP's `sprintf('%s')` writes them (`null` → empty, `30.0` → `30`). The amount is
+  not signed, so the event only names the invoice (located by the signed `Invoice.Id` / `ReferencedInvoice.Id`) and the
+  inquiry settles it. Codes 3–5 locate no payment and are ignored.
+- Signature proof: **official-code vector** — five signatures (a payment event, one with a numeric invoice id and a `null`
+  external identifier, a refund event, a fractional and a whole float amount) computed with the library's own
+  `getV2DataModel` field order and accepted by its `checkSignatureValidationV2`; the signed strings also match the
+  examples in the signature docs. MyFatoorah publishes no vector.
+- **Unconfirmed**:
+  - What `GetRefundStatus` answers for an invoice with no refunds (an empty list or a refusal); both are read as "no refund".
+  - Whether a paid invoice's `ValueInDisplayCurrency` includes a service charge the customer paid. Use
+    `amount_policy=at_least` if customers pay it.
+  - The v3 status vocabulary beyond the documented examples (`PAID`, `PENDING`, `CANCELED`; transactions `SUCCESS`,
+    `FAILED`, `INPROGRESS`, `CANCELED`, `AUTHORIZE`); anything else is read as pending.
+- Not shipped: saved cards. MyFatoorah tokenization needs account approval and the embedded (JavaScript) or PCI direct
+  card flow; the hosted page this driver uses doesn't return a token.
+
 ## Not implemented as drivers
 
 | Name | Why |
@@ -366,8 +460,8 @@ The older community API (`x-api-key`, unsigned callbacks) is not used.
 | Item | Finding | Status |
 |---|---|---|
 | Tap Payments | Public docs (<https://developers.tap.company/docs/webhook>) describe a `hashstring` webhook header, an HMAC-SHA256 over `x_id…x_amount…x_currency…x_status…x_created…` with the secret key. Tap's official plugins compute a hash for checkout requests and a legacy redirect hash, but none of them verifies the v2 webhook header, so the documented scheme could not be confirmed against Tap's own code. | not shipped |
-| MyFatoorah | The official PHP SDK reproduces the v2 webhook signature, but the signed fields don't include the amount, so settlement would rely on an inquiry. Implementable; deferred to a later release to keep 0.2 focused on routing and webhook safety. | deferred |
+| MyFatoorah | The official PHP SDK reproduces the v2 webhook signature, but the signed fields don't include the amount, so settlement relies on an inquiry. | shipped in 0.2.1 (driver `myfatoorah`) |
 | Shakeout | No public developer documentation could be reached. | not possible |
 | Fawaterak v3 | Only an OpenAPI description, no official implementation; the v3 webhook signs neither the status nor the amount (except the refund hook). The v2 driver stays; it settles by inquiry. | not shipped |
-| Saved-card charges on real gateways | Kashier documents tokenization and a signed saved-card charge (the official PHP cipher reproduces it); other gateways' tokenization is undocumented or partial. 0.2 ships the storage, the `Gateway::charge_saved_card` hook and the fake; the Kashier implementation is deferred. | deferred |
+| Saved-card charges on real gateways | Kashier documents tokenization and a signed saved-card charge (the official PHP cipher reproduces it); other gateways' tokenization is undocumented or partial. 0.2 ships the storage, the `Gateway::charge_saved_card` hook and the fake. | Kashier shipped in 0.2.1 |
 | Payouts (disbursements) | Kashier documents a payout API but no signing code; Paymob's payout HMAC construction is undocumented; Fawry and OPay publish no merchant payout API. 0.2 ships the `PayoutGateway` trait, the `payment_payouts` table and `FakePayouts`. | interface only |

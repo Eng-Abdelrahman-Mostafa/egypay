@@ -118,6 +118,16 @@ pub struct GatewayOption {
     pub available: bool,
     /// Why not, when it can't.
     pub reason: Option<String>,
+    /// The method as the provider lists it, when the provider lists its own methods
+    /// ([`Gateway::provider_methods`](crate::Gateway::provider_methods)): pass
+    /// `selection.method` = this method back to choose it.
+    pub provider_method: Option<PaymentMethod>,
+    /// What the provider itself charges the customer on top of `total` for this method (its
+    /// service charge), when it lists one. The provider adds it to what it collects: egypay
+    /// does not add it to the payment's amount.
+    pub provider_charge: Option<Money>,
+    /// The provider's name for the method, when it lists its own methods.
+    pub provider_label: Option<String>,
 }
 
 /// A customer's choice from the picker, for [`Payments::execute`](crate::Payments::execute).

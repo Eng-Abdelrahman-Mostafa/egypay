@@ -29,6 +29,7 @@ use crate::events::{self, WebhookReceived, WebhookRejected};
 use crate::gateway::{IncomingRequest, WebhookEvent, WebhookKind};
 use crate::payments::{Payments, Update};
 use crate::scope::{Owner, Scope};
+use crate::status::PaymentStatus;
 use crate::store::{self, WebhookReceipt};
 
 /// A receipt claimed this long ago without finishing is presumed abandoned.
@@ -368,11 +369,32 @@ async fn process_inner(
     let capabilities = driver.capabilities();
     // A refund or void event carries the refund's amount, not the payment's totals: when the
     // provider can be asked, its inquiry settles the totals instead.
+    // A paid payment that asked to save the card, on a webhook without a (signed) card: the
+    // driver's inquiry is where it finds the card.
+    let wants_card = event.kind == WebhookKind::Payment
+        && event.card.is_none()
+        && event.status == PaymentStatus::Paid
+        && payment.payment_ref().save_card_for.is_some()
+        && capabilities.supports(Operation::Inquire);
     let trust_payload = capabilities.signature_covers_outcome
         && (event.kind == WebhookKind::Payment || !capabilities.supports(Operation::Inquire));
     let applied = if trust_payload {
         let update = Update::from_webhook(&event).policy(driver.config().amount_policy());
-        payments.apply(owner, payment.id, update).await?
+        let applied = payments.apply(owner, payment.id, update).await?;
+        if wants_card
+            && !applied.mismatch
+            && applied.payment.status == PaymentStatus::Paid
+            && !payments
+                .in_storage(owner, crate::cards::saved_by(&applied.payment))
+                .await?
+        {
+            // The payment settled from the signed webhook as before; the card lookup is best
+            // effort (the next webhook or a sync tries again).
+            if let Err(error) = payments.sync_payment(&applied.payment).await {
+                tracing::warn!(reference = %applied.payment.reference, error = %error, "egypay saved card lookup failed");
+            }
+        }
+        applied
     } else {
         // The signature proves who sent it, not what happened: ask the provider, with the ids
         // the (verified) callback carries.

@@ -100,6 +100,7 @@ const SENSITIVE_KEYS: &[&str] = &[
     "hash",
     "sha512",
     "xkashiersignature",
+    "myfatoorahsignature",
 ];
 
 fn normalized(key: &str) -> String {

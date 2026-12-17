@@ -60,6 +60,9 @@ fixtures! {
     "kashier/session_payment.json" => "*/v3/payment/sessions/*/payment",
     "kashier/session.json" => "*/v3/payment/sessions",
     "kashier/refund.json" => "*/v3/orders/*",
+    "kashier/pay_with_token.json" => "*/v3/orders",
+    "kashier/transactions.json" => "*/v2/aggregator/transactions*",
+    "kashier/cards_customer.json" => "*/v3/cards/customer*",
     "kashier/webhook_paid.json" => "",
     "geidea/session.json" => "*/payment-intent/api/v2/direct/session",
     "geidea/order.json" => "*/pgw/api/v1/direct/order/*",
@@ -85,6 +88,13 @@ fixtures! {
     "xpay/refund.json" => "*/refunds",
     "xpay/cancel.json" => "*/payment-intents/*/cancel",
     "xpay/webhook_paid.json" => "",
+    "myfatoorah/payment.json" => "*/v3/payments",
+    "myfatoorah/invoice.json" => "*/v3/invoices/*",
+    "myfatoorah/refund.json" => "*/v3/refunds",
+    "myfatoorah/initiate_payment.json" => "*/v2/InitiatePayment",
+    "myfatoorah/refund_status.json" => "*/v2/GetRefundStatus",
+    "myfatoorah/webhook_paid.json" => "",
+    "myfatoorah/webhook_refund.json" => "",
 }
 
 /// A recorded fixture by path (`paymob/intention.json`), parsed.
@@ -267,6 +277,25 @@ pub fn signed_webhook(config: &DriverConfig, payload: &Value) -> Result<Incoming
             Ok(IncomingRequest::post(body)
                 .header("content-type", "application/json")
                 .header(drivers::xpay::SIGNATURE_HEADER, header))
+        }
+        "myfatoorah" => {
+            let code = payload
+                .pointer("/Event/Code")
+                .and_then(Value::as_i64)
+                .ok_or_else(|| {
+                    Error::InvalidRequest("a MyFatoorah webhook needs `Event.Code`".into())
+                })?;
+            let data = payload
+                .get("Data")
+                .ok_or_else(|| Error::InvalidRequest("a MyFatoorah webhook needs `Data`".into()))?;
+            let signature =
+                drivers::myfatoorah::webhook_signature(&secret("webhook_secret")?, code, data)
+                    .ok_or_else(|| {
+                        Error::InvalidRequest(format!("no MyFatoorah event code {code}"))
+                    })?;
+            Ok(json_post(payload)
+                .header(drivers::myfatoorah::SIGNATURE_HEADER, signature)
+                .header(drivers::myfatoorah::VERSION_HEADER, "v2"))
         }
         other => Err(Error::Config(format!(
             "no webhook signing helper for driver `{other}`"

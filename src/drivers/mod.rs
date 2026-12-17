@@ -12,6 +12,7 @@
 //! | `fawaterak` | [`fawaterak::Fawaterak`] |
 //! | `paytabs` | [`paytabs::PayTabs`] |
 //! | `xpay` | [`xpay::XPay`]: Checkout Sessions |
+//! | `myfatoorah` | [`myfatoorah::MyFatoorah`]: hosted payment page, webhook v2 |
 //! | `fake` | [`fake::FakeGateway`], for tests |
 
 use std::sync::Arc;
@@ -23,6 +24,7 @@ pub mod fawaterak;
 pub mod fawry;
 pub mod geidea;
 pub mod kashier;
+pub mod myfatoorah;
 pub mod opay;
 pub mod paymob;
 pub mod paysky;
@@ -41,6 +43,7 @@ pub const BUILT_IN: &[&str] = &[
     "fawaterak",
     "paytabs",
     "xpay",
+    "myfatoorah",
     "fake",
 ];
 
@@ -58,6 +61,7 @@ pub fn built_in() -> Vec<Arc<dyn Gateway>> {
         Arc::new(fawaterak::Fawaterak),
         Arc::new(paytabs::PayTabs),
         Arc::new(xpay::XPay),
+        Arc::new(myfatoorah::MyFatoorah),
         Arc::new(fake::FakeGateway::new()),
     ]
 }

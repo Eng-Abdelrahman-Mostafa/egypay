@@ -17,7 +17,8 @@
                  CredentialsResolver (config, per tenant, custom) + Mode
                                            │
          Gateway trait  ── paymob · paymob_legacy · fawry · kashier · geidea · paysky
-                           opay · fawaterak · paytabs · xpay · fake · (custom via extend)
+                           opay · fawaterak · paytabs · xpay · myfatoorah · fake
+                           (custom via extend)
                                            │
                       HTTP client (framework `laravel::http::client`)
 ```
@@ -43,7 +44,7 @@
 | R7 | `checkout::CheckoutAction` (`Redirect`, `Iframe`, `HostedSession`, `Lightbox`, `ReferenceCode`, `AwaitApproval`) + `Checkout::link()`. |
 | R8 | `money::{Money, Currency}`. |
 | R9, R41 | `secret::{Secret, redact}`; every driver redacts with its own secrets before returning `raw`. |
-| R10–R18 | `drivers/{paymob,paymob_legacy,fawry,kashier,geidea,paysky,opay,fawaterak,paytabs,xpay,fake}.rs`. |
+| R10–R18 | `drivers/{paymob,paymob_legacy,fawry,kashier,geidea,paysky,opay,fawaterak,paytabs,xpay,myfatoorah,fake}.rs`. |
 | R19 | `docs/PROVIDERS.md`. |
 | R20 | `routes::routes(router)` / `EgypayServiceProvider` (`routing().routes(..)`, no middleware group); handlers take `axum::body::Bytes`. |
 | R21 | `webhook::verify` → driver `parse_webhook` must return `MissingSignature`/`InvalidSignature`; empty secrets fail as `NotConfigured`; `signature::constant_time_eq`. |
@@ -222,3 +223,19 @@ webhook ─► verify raw bytes (driver secret of the scope in the URL) ─► r
 `ANY /{prefix}/callback/{tenant?}`: for each candidate gateway of the scope (`EGYPAY_CALLBACK_GATEWAYS`, else
 every configured one), resolve its credentials and run its `parse_webhook` on the raw request. Exactly one
 must verify; none → 401, several → 401 (ambiguous). The payload is never inspected to choose.
+
+---
+
+# 0.2.1: MyFatoorah and Kashier saved cards
+
+- `drivers/myfatoorah.rs`: v3 payments, invoices and refunds; v2 `InitiatePayment` (picker) and `GetRefundStatus`
+  (refund totals on inquiry); webhook v2 verification. `signature_covers_outcome` is false, so the webhook pipeline
+  stores the signed invoice id and settles from `inquire`.
+- `Gateway::provider_methods` (default: none) → `Payments::options` lists the provider's methods for the amount, with
+  `GatewayOption::{provider_method, provider_charge, provider_label}`; a failing call falls back to the static list.
+- `PaymentRef::save_card_for` carries the customer a payment saves its card for, so a driver's `inquire` can look the
+  card up. In the webhook pipeline, a paid save-card payment whose signed webhook settled it (Kashier) gets one
+  best-effort `sync_payment` to fetch the card; the settlement itself is unchanged and never waits for it. `apply`
+  stores a card reported for a payment that is paid (not only on the transition), once per token.
+- `drivers/kashier.rs`: sessions vs token charges are told apart by the provider reference's shape (a 24-hex session
+  id vs a UUID order id); a payment without a session is inquired through the transactions search.
