@@ -1,31 +1,36 @@
-//! The storage and webhook pipeline on PostgreSQL (row locks, `insert_or_ignore`, timestamps).
-//!
-//! Runs when `EGYPAY_TEST_POSTGRES_URL` names a database the test may copy (CI sets it); skipped
-//! otherwise.
+//! The storage and webhook pipeline on the database servers (row locks, `insert_or_ignore`,
+//! timestamps, index names and key lengths): PostgreSQL with `EGYPAY_TEST_POSTGRES_URL` and MySQL
+//! with `EGYPAY_TEST_MYSQL_URL`, each naming a database the test may copy (CI sets both). A
+//! backend without its URL is skipped, unless `EGYPAY_TEST_STRICT=1`.
 
 // Amounts are written as pounds_piasters (`150_25` is 150.25 EGP).
 #![allow(clippy::inconsistent_digit_grouping)]
-#![cfg(feature = "postgres")]
+#![cfg(any(feature = "postgres", feature = "mysql"))]
 
 mod common;
 
+use common::Backend;
 use egypay::drivers::fake::FakeGateway;
 use egypay::{CheckoutRequest, Error, Money, PaymentStatus, Payments, RefundRequest};
 use laravel::testing::prelude::*;
 
-fn url() -> Option<String> {
-    std::env::var("EGYPAY_TEST_POSTGRES_URL")
-        .ok()
-        .filter(|url| !url.is_empty())
-}
-
+#[cfg(feature = "postgres")]
 #[tokio::test]
 async fn payments_refunds_and_webhooks_on_postgres() {
-    let Some(url) = url() else {
-        eprintln!("EGYPAY_TEST_POSTGRES_URL isn't set; skipping");
+    flow(Backend::Postgres).await;
+}
+
+#[cfg(feature = "mysql")]
+#[tokio::test]
+async fn payments_refunds_and_webhooks_on_mysql() {
+    flow(Backend::Mysql).await;
+}
+
+async fn flow(backend: Backend) {
+    let Some((connection, url)) = backend.database() else {
         return;
     };
-    let app = common::configure(&[("DB_CONNECTION", "postgres"), ("DATABASE_URL", &url)]).create();
+    let app = common::configure(&[("DB_CONNECTION", connection), ("DATABASE_URL", &url)]).create();
     app.scope(async || {
         let fake = common::fake().await;
         let payments = Payments::current().await.unwrap();
