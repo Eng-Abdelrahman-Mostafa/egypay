@@ -65,11 +65,15 @@ Orange Cash, e& money and WE Pay; see [Drivers](#drivers) for which gateway offe
 
 Egyptian online payments for [Laravel Rust](https://crates.io/crates/laravel-rust) behind one
 interface: Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs Egypt and XPay. Checkout,
-inquiry, refunds, voids and captures; signed webhooks that fail closed; stored, idempotent
-transactions; events; fees; per-tenant merchant accounts; and a fake driver with fixtures for
-your tests.
+inquiry, refunds, voids and captures; a primary gateway with safe failover and a payment picker;
+signed webhooks that fail closed and settle exactly once; stored, idempotent transactions; events
+through an outbox; fees and surcharges; central, per-tenant and on-behalf-of payments; merchant
+accounts from code, the environment or a `spatie/laravel-settings` table; saved cards; a payouts
+interface; and a fake driver with fixtures for your tests.
 
-> **Status: 0.1, verify before production.** The drivers and the test fixtures are built from
+Upgrading from 0.1? See [the upgrade guide in the changelog](CHANGELOG.md#upgrading-from-01).
+
+> **Status: 0.2, verify before production.** The drivers and the test fixtures are built from
 > each provider's *published documentation* and official SDK/plugin code, not from recorded
 > traffic with live merchant accounts. The test suite proves the pipeline and the signature
 > strings; Kashier, PaySky and PayTabs publish known-answer vectors, and the Paymob, PayTabs,
@@ -106,14 +110,18 @@ your tests.
 - [Configuration](#configuration)
 - [Drivers](#drivers)
 - [Checkout](#checkout)
+- [Routing, failover and the payment picker](#routing-failover-and-the-payment-picker)
 - [Stored payments](#stored-payments)
 - [Webhooks](#webhooks)
 - [Return pages and polling](#return-pages-and-polling)
 - [Refunds, voids, captures and cancellations](#refunds-voids-captures-and-cancellations)
+- [Saved cards](#saved-cards)
+- [Payouts](#payouts)
 - [Events](#events)
 - [Reconciliation and retries](#reconciliation-and-retries)
 - [Fees and commission](#fees-and-commission)
-- [Multi-tenancy](#multi-tenancy)
+- [Scopes: central, tenants and on behalf of a tenant](#scopes-central-tenants-and-on-behalf-of-a-tenant)
+- [Settings and credentials from a settings table](#settings-and-credentials-from-a-settings-table)
 - [The `money` feature](#the-money-feature)
 - [Testing your application](#testing-your-application)
 - [Security model](#security-model)
@@ -130,10 +138,14 @@ your tests.
 | Providers | Paymob (Intention API and legacy Accept), Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs Egypt, XPay, and a fake |
 | Methods | cards, mobile wallets, Fawry reference codes, kiosks (Aman, Masary through aggregators), ValU and other BNPL, bank installments, Meeza, Apple Pay, InstaPay |
 | Checkout actions | redirect, iframe, hosted script (lightbox), reference code with expiry, wallet redirect, client secret |
+| Routing | primary + ordered fallbacks, failover only when the provider certainly holds nothing, circuit breaker, availability per method, currency and amount |
+| Picker | every gateway × method with label, logo key, surcharge, fees and limits; the customer's choice runs on that gateway |
 | Status | one `PaymentStatus` (`pending`, `requires_action`, `authorized`, `paid`, `partially_refunded`, `refunded`, `voided`, `failed`, `expired`, `cancelled`) with monotonic transitions |
-| Webhooks | one-line routes, provider signatures verified on the raw bytes, fail closed, replay-proof receipts, amount checks, tenant scoping, optional queue |
-| Storage | `payment_transactions`, history, refunds and webhook receipts, with migrations |
-| Operations | `egypay:drivers`, `egypay:reconcile`, `egypay:webhooks:retry` |
+| Webhooks | one-line routes or one callback URL for every gateway, provider signatures verified on the raw bytes, fail closed, replay-proof receipts, strict amount checks, exactly-once settlement |
+| Scopes | central, tenant, or both; tables in the central database or each tenant's; payments collected for a tenant are mirrored to it |
+| Settings | merchant accounts and routing from code, the environment, tenant data or a `spatie/laravel-settings` table (Laravel `Crypt` values decrypted) |
+| Storage | `payment_transactions`, intents, history, refunds, webhook receipts, the event outbox, saved cards and payouts, with migrations |
+| Operations | `egypay:drivers`, `egypay:reconcile`, `egypay:webhooks:retry`, `egypay:outbox` |
 | Testing | `Egypay::fake`, signed webhooks for every provider, provider responses replayed through the framework's HTTP fake |
 
 Docs: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) (what and why),
@@ -144,7 +156,7 @@ endpoints and signatures, with links to the official documentation).
 
 ```toml
 [dependencies]
-egypay = { version = "0.1", default-features = false, features = ["postgres"] }
+egypay = { version = "0.2", default-features = false, features = ["postgres"] }
 # or "mysql" / "sqlite"; add "tenancy" for laravel-rust-tenants and "money" for laravel-rust-moneyable
 ```
 
@@ -247,7 +259,15 @@ Every setting has an environment variable; `EgypayConfig` can also be built in c
 | `EGYPAY_HTTP_TIMEOUT` | seconds per provider call | `30` |
 | `EGYPAY_RECONCILE_AFTER` | minutes before `egypay:reconcile` inquires an open payment | `15` |
 | `EGYPAY_RECONCILE_MAX_AGE_DAYS` | days after which reconcile leaves an open payment alone | `14` |
-| `EGYPAY_DB_CONNECTION` | database connection of the payment tables | the central connection |
+| `EGYPAY_STORAGE` | `central`: every owner's rows in the central database, scoped by `tenant_id`; `scoped`: each tenant's rows in its own database | `central` |
+| `EGYPAY_ROUTE` | gateways tried in order by routed checkouts, primary first | the default driver |
+| `EGYPAY_CIRCUIT_THRESHOLD` | consecutive outages that open a gateway's circuit, `0` = off | `5` |
+| `EGYPAY_CIRCUIT_COOLDOWN` | seconds an open circuit skips the gateway | `60` |
+| `EGYPAY_CALLBACK_GATEWAYS` | gateways the single callback URL tries | every configured one |
+| `EGYPAY_<DRIVER>_ENABLED` | take new checkouts (existing payments always settle) | `true` |
+| `EGYPAY_<DRIVER>_METHODS`, `_CURRENCIES`, `_MIN_MINOR`, `_MAX_MINOR` | what the gateway is offered for | everything |
+| `EGYPAY_<DRIVER>_LABEL`, `_LOGO` | the picker's display name and logo key | the driver's |
+| `EGYPAY_<DRIVER>_AMOUNT_POLICY` | `exact`, or `at_least` to accept an overpayment (recorded) | `exact` |
 
 Sandbox and live select each provider's documented hosts; `base_url` (and the other URL options)
 override them. Secrets are held in `Secret`, which prints as `[redacted]` in `Debug`, `Display` and
@@ -323,6 +343,72 @@ result is a `Checkout` whose `action` tells the frontend what to do:
 
 `to_frontend()` gives the same as JSON with a `link` shortcut.
 
+## Routing, failover and the payment picker
+
+`payments.checkout("paymob", request)` runs on the gateway you name. To let egypay choose, give
+it a route (or set `EGYPAY_ROUTE=paymob,kashier,fawry`, or the owner's `route` setting):
+
+```rust,no_run
+use egypay::{CheckoutRequest, Money, Payments, Route};
+
+# async fn example() -> egypay::Result<()> {
+let payments = Payments::current().await?;
+let started = payments
+    .checkout_routed(
+        CheckoutRequest::new(Money::egp(400_00)).idempotency_key("order-1042"),
+        Some(Route::primary("paymob").then("kashier")),
+    )
+    .await?;
+// started.payment.provider is the gateway that took it.
+# Ok(())
+# }
+```
+
+A gateway is **skipped** when it is disabled, not configured, doesn't offer the method, currency
+or amount, or its circuit is open (`EGYPAY_CIRCUIT_THRESHOLD` outages in a row). After a failed
+call, routing **moves on only when the provider certainly holds nothing**: the connection was
+refused or never established, or the provider refused the request outright (a 4xx validation
+error). A timeout, a 5xx, a dropped connection or an unreadable answer may mean the provider
+created the payment, so routing **stops**: the attempt stays `pending` for reconciliation, the
+error is returned, and a retry with the same idempotency key is refused until the open attempt
+settles. No customer is charged twice by failover.
+
+Each attempt is a row of its own, settled only by the gateway that created it; all of a checkout's
+attempts belong to one **payment intent** (`payments.intent(reference)`,
+`payments.attempts(reference)`). If two attempts of one intent are both paid (a customer who paid
+twice), the second is flagged `needs_review` and `PaymentNeedsReview` is dispatched.
+
+### The picker (two-step checkout)
+
+```rust,no_run
+use egypay::{CheckoutRequest, Money, PaymentMethod, Payments, Selection};
+
+# async fn example() -> egypay::Result<()> {
+let payments = Payments::current().await?;
+// 1. Create the intent and list the options for your payment page.
+let intent = payments
+    .create_intent(CheckoutRequest::new(Money::egp(400_00)).idempotency_key("order-1042"))
+    .await?;
+for option in payments.options(&intent.reference).await? {
+    // option.gateway, option.method, option.label, option.logo (a logo key, e.g. "paymob"),
+    // option.total (amount + surcharge), option.surcharge, option.fees, option.min,
+    // option.max, option.available, option.reason
+}
+// 2. Run the customer's choice. The same choice again returns the open attempt.
+let started = payments
+    .execute(
+        &intent.reference,
+        Selection::new("fawry").method(PaymentMethod::FawryReference),
+    )
+    .await?;
+# Ok(())
+# }
+```
+
+Surcharges and fee estimates come from the manager's `FeeSchedule`
+(`egypay.set_fees(FeeSchedule::new().surcharge(FeeRule::fixed(500).provider("fawry")))`). `execute`
+never fails over: the customer chose that gateway.
+
 ## Stored payments
 
 `Payments` stores every checkout in `payment_transactions` and keeps it in sync:
@@ -352,22 +438,28 @@ The service provider registers the routes (`EGYPAY_ROUTES=false` to do it yourse
 | Route | Purpose |
 | --- | --- |
 | `ANY /egypay/webhooks/{driver}/{tenant?}` | provider callbacks |
+| `ANY /egypay/callback/{tenant?}` | one URL for every gateway: each candidate verifies the raw request; exactly one must succeed |
 | `GET\|POST /egypay/return/{driver}/{tenant?}` | the customer's browser after paying |
 | `GET /egypay/transactions/{reference}/{tenant?}` | status polling (opt in) |
 
 They live outside the `web` group, so no CSRF or session applies. A webhook goes through:
 
-1. **Verify** with the driver's own scheme on the raw body and query. Unknown driver → 404;
-   missing credentials, missing signature, wrong signature or a stale signed timestamp → 401.
-   Nothing is stored for a rejected webhook; `WebhookRejected` is dispatched.
+1. **Verify** with the driver's own scheme on the raw body and query, before anything is looked
+   up. Unknown driver → 404; missing credentials, missing signature, wrong signature or a stale
+   signed timestamp → 401. Nothing is stored or queued for a rejected webhook; it is logged and
+   `WebhookRejected` is dispatched. On the single callback URL the provider is identified by whose
+   signature verifies, never by the payload; none or more than one is a 401.
 2. **Receipt**: the verified event is stored under a unique `(provider, tenant, event key)`.
    A repeat of a processed event is acknowledged without being processed again.
 3. **Locate** the payment by the signed fields only, inside the tenant and provider.
 4. **Confirm**: drivers whose signature doesn't cover the outcome, and refund or void events, are
    confirmed by an inquiry.
-5. **Apply** under a row lock: the amount and currency must equal the stored ones before anything
-   is marked paid or authorised (a report without an amount settles nothing either); transitions
-   never go backwards; refund totals never exceed the payment.
+5. **Apply** in a transaction under a row lock (provider calls never run inside it): the amount
+   and currency must equal the stored ones before anything is marked paid or authorised (or be at
+   least the stored amount with the `at_least` policy, recorded); a report without an amount
+   settles nothing; transitions never go backwards, so a late "pending" after "paid" changes
+   nothing; refund totals never exceed the payment. A payment on a gateway that was disabled
+   since still settles.
 6. **Answer** with the driver's acknowledgement (PaySky's JSON body, a plain 200 elsewhere). A
    failure answers 500 so the provider retries, and the receipt is kept for `egypay:webhooks:retry`.
 
@@ -409,9 +501,49 @@ releases the reservation. A timeout, an unreadable answer or a provider 5xx keep
 because the provider may have refunded; settle it with `payments.complete_refund(reference,
 status, provider_id)` once you know. Drivers that can't refund return `Error::Unsupported`.
 
+## Saved cards
+
+Ask a checkout to save the card; the token is kept only when it arrives in a verified webhook or
+inquiry of a successful payment, for a customer with an id, encrypted with the application key:
+
+```rust,no_run
+use egypay::{CheckoutRequest, Customer, Money, Payments};
+
+# async fn example() -> egypay::Result<()> {
+let payments = Payments::current().await?;
+let customer = || Customer::new("Mona", "Adel", "mona@example.com", "+201000000000").id("42");
+payments
+    .checkout("fake", CheckoutRequest::new(Money::egp(10_00)).customer(customer()).save_card())
+    .await?;
+// later
+let cards = payments.saved_cards("42").await?; // brand, last four, expiry; never the token
+let started = payments
+    .charge_saved_card(cards[0].id, CheckoutRequest::new(Money::egp(75_00)).customer(customer()))
+    .await?;
+# Ok(())
+# }
+```
+
+A card is charged on the gateway that saved it, for the customer it belongs to only. Which drivers
+can charge a saved card is listed in [`docs/PROVIDERS.md`](docs/PROVIDERS.md); the others return
+`Error::Unsupported`.
+
+## Payouts
+
+`payments.payouts().send(provider, PayoutRequest::new(amount, method, destination, key))` sends
+money through a `PayoutGateway` you register with `egypay.extend_payouts(...)`. The idempotency
+key returns the first payout; the destination is stored encrypted; a timeout or 5xx leaves the
+payout `pending` and is never re-sent, and `payouts().sync(reference)` asks the provider. egypay
+ships the interface and `FakePayouts`; no Egyptian gateway publishes a disbursement API that could
+be implemented and verified from public documentation, so there is no real payout driver yet.
+
 ## Events
 
-Dispatched through the framework's event bus after the transaction commits:
+Written to an outbox in the same transaction as the change, then dispatched through the
+framework's event bus after the commit, in the scope of the payment's owner. A listener that fails
+leaves the event in the outbox; `egypay:outbox` (schedule it) delivers it again, so delivery is at
+least once and each change is written exactly once. Make listeners idempotent (the payment
+reference is a good key).
 
 | Event | When |
 | --- | --- |
@@ -421,8 +553,9 @@ Dispatched through the framework's event bus after the transaction commits:
 | `PaymentRefunded { payment, amount, refund }` | a refund succeeded |
 | `PaymentStatusChanged { payment, from, to, source }` | any transition |
 | `AmountMismatch { payment, expected, received, reported_status, source }` | a provider reported a different (or no) amount; nothing settled |
-| `WebhookReceived { provider, tenant_key, event, duplicate }` | a verified webhook |
-| `WebhookRejected { provider, tenant_key, reason, status }` | a refused webhook |
+| `PaymentNeedsReview { payment, reason }` | paid after it failed, expired or was cancelled, or a second paid attempt of one intent |
+| `WebhookReceived { provider, tenant_id, event, duplicate }` | a verified webhook |
+| `WebhookRejected { provider, tenant_id, reason, status }` | a refused webhook |
 
 ## Reconciliation and retries
 
@@ -431,12 +564,15 @@ Schedule these:
 ```text
 egypay:reconcile [--older-than MIN] [--limit 500] [--tenant ID ...|--all-tenants]
 egypay:webhooks:retry [--older-than 1] [--limit 500] [--max-attempts 20] [--tenant ID ...|--all-tenants]
+egypay:outbox [--tenant ID ...|--all-tenants|--central]
 egypay:drivers
 ```
 
 `egypay:reconcile` inquires open payments not checked for `--older-than` minutes, least recently
-checked first, and stops after `EGYPAY_RECONCILE_MAX_AGE_DAYS`. `egypay:webhooks:retry` reprocesses
-failed receipts.
+checked first, and stops after `EGYPAY_RECONCILE_MAX_AGE_DAYS`; every driver with an inquiry is
+reconciled, including attempts left pending by a timeout. `egypay:webhooks:retry` reprocesses
+failed receipts (and ones whose processing was interrupted). `--central` runs a command for the
+central application only.
 
 ## Fees and commission
 
@@ -457,53 +593,115 @@ Rules are percentages in basis points and/or fixed minor amounts, clamped to a m
 maximum, filtered by provider, currency and method; the most specific rule wins. `summarize` totals
 a list of payments per currency for settlement reports.
 
-## Multi-tenancy
+## Scopes: central, tenants and on behalf of a tenant
 
-With the `tenancy` feature (on `laravel-rust-tenants` 0.4), every transaction, refund and webhook
-receipt carries the tenant id, and every lookup is scoped to it. Each tenant keeps its own merchant
-accounts in its data:
+Every API runs for an owner: the central application or one tenant. `Payments::current()` takes
+the current one (the tenant whose scope you are in, else central); `.scope(...)` picks another:
 
-```json
-{ "egypay": {
-    "default": "kashier",
-    "drivers": {
-      "kashier": { "mode": "live", "merchant_id": "MID-1-2", "secret_key": "…", "api_key": "…" } } } }
+```rust,no_run
+use egypay::{CheckoutRequest, Money, Payments, Scope};
+
+# async fn example() -> egypay::Result<()> {
+let payments = Payments::current().await?;
+let central = payments.scope(Scope::Central);       // the platform's own payments
+let acme = payments.scope(Scope::tenant(42));        // tenant 42's payments
+let page = acme.find("pay_…").await?;                // only tenant 42's rows are reachable
+# Ok(())
+# }
 ```
 
-The webhook and return URLs carry the tenant (`/egypay/webhooks/kashier/42`), and the handler runs
-in that tenant: its secret verifies the signature and only its payments can be reached. A tenant
-without settings for a driver never uses the central account, unless you opt in with
-`TenantCredentials::new().fallback_to_central(true)`. For other layouts write a
-`CredentialsResolver` (`egypay::credentials::from_fn`).
+With the `tenancy` feature (on `laravel-rust-tenants` 0.4), every row carries its owner's
+`tenant_id` (`""` for central) and every lookup is scoped to it. Each tenant keeps its own merchant
+accounts and routing; a tenant without settings for a driver never uses the central account,
+unless you opt in with `TenantCredentials::new().fallback_to_central(true)` (or
+`SettingsCredentials::inherit_central(true)`). The webhook and return URLs carry the tenant
+(`/egypay/webhooks/kashier/42`), and the handler runs in that tenant: its secret verifies the
+signature and only its payments can be reached.
 
-### Where the payment tables live
+### Collecting on a tenant's behalf
 
-The service provider adds egypay's migrations to the application's own, so `migrate` creates the
-tables on the central connection, and egypay always queries them there: `EGYPAY_DB_CONNECTION`
-defaults to the central connection (`TENANCY_CENTRAL_CONNECTION`, or `DB_CONNECTION`). With one
-database per tenant, a tenant scope makes the tenant's database the default connection, but
-checkout, webhooks, refunds and `egypay:*` commands inside it still read and write the central
-tables, with every row scoped by its tenant id.
+A platform that sells through its own merchant account for a tenant checks out centrally:
 
-To keep each tenant's payments in the tenant's own database instead, add the migrations to the
-tenant migrations and register the provider without them. egypay then follows the scope's
-default connection:
+```rust,no_run
+# use egypay::{CheckoutRequest, Money, Payments, Scope};
+# async fn example() -> egypay::Result<()> {
+let central = Payments::current().await?.scope(Scope::Central);
+let started = central
+    .checkout("paymob", CheckoutRequest::new(Money::egp(400_00)).on_behalf_of("42"))
+    .await?;
+# Ok(())
+# }
+```
+
+The payment belongs to the central application (its gateway, webhooks and refunds) and is
+**mirrored** into tenant 42's payments from checkout on, read-only, with the same reference. Each
+change is synced to the mirror through the outbox, in the tenant's own scope (a separate write,
+never a cross-database transaction), and retried until it lands; the tenant's listeners receive
+the events in the tenant's scope. Only the central application can collect on behalf of a tenant,
+and only for a tenant that exists.
+
+### Where the tables live
+
+`EGYPAY_STORAGE=central` (the default) keeps every owner's rows in the central database; the
+service provider adds the migrations to the application's. `EGYPAY_STORAGE=scoped` keeps each
+tenant's rows in the tenant's own database (one database per tenant): add the migrations to the
+tenant migrations as well:
 
 ```rust,no_run
 # let _ =
 laravel::Application::configure().with_providers(|providers| {
-    providers.add(egypay::EgypayServiceProvider::new().without_migrations());
+    providers.add(egypay::EgypayServiceProvider::new());
     providers.add(tenancy::TenancyServiceProvider::new().bootstrappers(|builder| {
         builder
             .default_bootstrappers()
-            .tenant_migrations(egypay::migrations())
+            .tenant_migrations(egypay::migrations::tenant())
     }));
 })
 # ;
 ```
 
-If you copy the migrations into your own central migrations and register the provider
-`without_migrations()`, set `EGYPAY_DB_CONNECTION` to the central connection's name.
+Central payments, and the central side of on-behalf-of payments, stay in the central database
+either way.
+
+## Settings and credentials from a settings table
+
+Merchant accounts come from a `CredentialsResolver`: the environment (`EGYPAY_<DRIVER>_<KEY>`), the
+tenant's data (`TenantCredentials`, the default with `tenancy`), a closure
+(`egypay::credentials::from_fn`), or a `spatie/laravel-settings` table that a Laravel admin panel
+already writes:
+
+```rust,no_run
+use egypay::overrides::DatabaseSettings;
+use egypay::settings_credentials::{CredentialMap, SettingsCredentials};
+
+# async fn example() -> laravel::Result<()> {
+let credentials = SettingsCredentials::new(DatabaseSettings::new())
+    .map(
+        "kashier",
+        CredentialMap::new("payment_gateway_kashier") // the settings group
+            .field("merchant_id", "merchant_id")       // driver key ← property
+            .encrypted("secret_key", "secret_key")     // stored with Crypt::encrypt
+            .maybe_encrypted("api_key", "api_key")     // plaintext or Crypt
+            .mode_field("environment")                 // "live"/"production" or "sandbox"/"test"
+            .enabled_field("is_active"),
+    );
+laravel::resolve::<egypay::Egypay>().await?.resolve_credentials_with(credentials);
+# Ok(())
+# }
+```
+
+`DatabaseSettings` reads the `settings` table (`group`, `name`, `locked`, `payload`) of the central
+database for the central application, and of the tenant's database (or, with one shared database,
+the group `tenant:{id}:{group}`) for a tenant. Encrypted values are decrypted with the Laravel
+`Crypt` format (AES-256-CBC or AES-*-GCM with `APP_KEY`, base64 JSON with `iv`, `value`, `mac`,
+`tag`; PHP-serialized or plain strings), tested against values produced by PHP; a value that
+doesn't decrypt is a configuration error, never used as a key. `.crypt(LaravelCrypt::new(key)?)`
+decrypts with another application's key.
+
+egypay's own settings (the `egypay` group: `default`, `route`, `mode`, and per-gateway `gateways`
+availability, limits, labels and logos) layer over the environment the same way, per owner, when
+you register a provider: `EgypayServiceProvider::new().settings(DatabaseSettings::new())`. A
+`locked` central value applies to every tenant.
 
 ## The `money` feature
 
@@ -532,7 +730,7 @@ let fake = laravel::resolve::<egypay::Egypay>().await?.fake("paymob");
 // … run the code that starts a checkout …
 fake.assert_checkout_count(1);
 fake.set_status(&reference, PaymentStatus::Paid);   // what inquiries answer
-fake.fail_next(egypay::Error::Http { driver: "paymob".into(), message: "down".into(), timeout: true });
+fake.fail_next(egypay::Error::timed_out("paymob"));
 
 // A webhook the fake accepts, through your app's route:
 let request = FakeGateway::paid_webhook(&reference, &Money::egp(250_00));
@@ -547,15 +745,25 @@ fixtures follow each provider's published documentation.
 
 ## Security model
 
-- **Fail closed**: no credentials, no signature or a wrong signature is a 401; nothing is stored.
-- **Signatures on raw bytes**, compared in constant time.
+- **Fail closed**: no credentials, no signature or a wrong signature is a 401; nothing is stored or
+  queued, and the rejection is logged.
+- **Verify before lookup**: signatures are checked on the raw bytes, in constant time, before any
+  payment is read; signed timestamps are held to `EGYPAY_WEBHOOK_TOLERANCE` (XPay: 5 minutes).
 - **A signature is not proof of payment** when it doesn't cover the outcome: those drivers settle
   by inquiry.
-- **Only signed fields locate a payment**, and only inside the URL's tenant and provider.
-- **Amounts always match** before a payment is marked paid or authorised.
-- **Replays** are acknowledged and ignored; processing is idempotent under a row lock.
+- **Only signed fields locate a payment** (or the inquiry's answer), only inside the URL's owner,
+  and only for the gateway that created it.
+- **Amounts always match** before a payment is marked paid or authorised; an `at_least` policy is
+  opt-in per gateway and records the overpayment.
+- **Exactly once**: each provider event has a unique key; a duplicate, a parallel copy or an
+  out-of-order report changes nothing (row locks, conditional updates and a forward-only state
+  machine; tested with parallel webhooks on SQLite, MySQL and PostgreSQL).
+- **No provider call inside a database transaction**, and no failover after the provider may have
+  accepted a payment.
+- **Unguessable references** (`pay_` + 128 random bits).
 - **Return URLs never settle.**
-- **Secrets never logged**: `Secret` redacts itself, payloads are redacted before storage.
+- **Secrets never logged**: `Secret` redacts itself, payloads are redacted before storage, saved
+  card tokens and payout destinations are encrypted.
 
 ## PHP/Laravel mapping
 
@@ -568,7 +776,8 @@ fixtures follow each provider's published documentation.
 | `spatie/laravel-webhook-client` stored calls + retry | `payment_webhook_receipts`, `egypay:webhooks:retry` |
 | `Http::fake()` with recorded responses | `egypay::testing::fake_provider` |
 | `Payment::fake()` style fakes | `Egypay::fake` / `FakeGateway` |
-| stancl/tenancy per-tenant settings | the `tenancy` feature, `TenantCredentials` |
+| stancl/tenancy per-tenant settings | the `tenancy` feature, `TenantCredentials`, `Scope` |
+| `spatie/laravel-settings` + `Crypt::encrypt` | `SettingsCredentials`, `DatabaseSettings`, `LaravelCrypt` |
 | `brick/money` | `egypay::Money`, `money` feature for `laravel-rust-moneyable` |
 
 ## Cargo features

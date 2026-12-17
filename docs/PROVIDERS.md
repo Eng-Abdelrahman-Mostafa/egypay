@@ -360,3 +360,14 @@ The older community API (`x-api-key`, unsigned callbacks) is not used.
 | Moyasar | Saudi gateway; no evidence it serves EGP merchants (<https://docs.moyasar.com/api/payments/01-create-payment>). Out of scope. |
 | Easykash, Khazna | No official public merchant API documentation found. |
 | Bank MPGS checkouts (NBE, QNB, Banque Misr) | Mastercard Gateway; each bank issues its own host and credentials. Use a custom driver via `Egypay::extend`. |
+
+## Checked for 0.2, not shipped
+
+| Item | Finding | Status |
+|---|---|---|
+| Tap Payments | Public docs (<https://developers.tap.company/docs/webhook>) describe a `hashstring` webhook header, an HMAC-SHA256 over `x_id…x_amount…x_currency…x_status…x_created…` with the secret key. Tap's official plugins compute a hash for checkout requests and a legacy redirect hash, but none of them verifies the v2 webhook header, so the documented scheme could not be confirmed against Tap's own code. | not shipped |
+| MyFatoorah | The official PHP SDK reproduces the v2 webhook signature, but the signed fields don't include the amount, so settlement would rely on an inquiry. Implementable; deferred to a later release to keep 0.2 focused on routing and webhook safety. | deferred |
+| Shakeout | No public developer documentation could be reached. | not possible |
+| Fawaterak v3 | Only an OpenAPI description, no official implementation; the v3 webhook signs neither the status nor the amount (except the refund hook). The v2 driver stays; it settles by inquiry. | not shipped |
+| Saved-card charges on real gateways | Kashier documents tokenization and a signed saved-card charge (the official PHP cipher reproduces it); other gateways' tokenization is undocumented or partial. 0.2 ships the storage, the `Gateway::charge_saved_card` hook and the fake; the Kashier implementation is deferred. | deferred |
+| Payouts (disbursements) | Kashier documents a payout API but no signing code; Paymob's payout HMAC construction is undocumented; Fawry and OPay publish no merchant payout API. 0.2 ships the `PayoutGateway` trait, the `payment_payouts` table and `FakePayouts`. | interface only |
