@@ -1,0 +1,603 @@
+//! The interface every payment provider implements.
+
+use std::collections::BTreeMap;
+
+use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::checkout::{Checkout, CheckoutRequest};
+use crate::config::DriverConfig;
+use crate::error::{Error, Operation, Result};
+use crate::method::PaymentMethod;
+use crate::money::Money;
+use crate::status::PaymentStatus;
+
+/// The credential and option keys a driver reads (`EGYPAY_<DRIVER>_<KEY>`).
+#[derive(Debug, Clone, Copy, Default)]
+#[non_exhaustive]
+pub struct ConfigKeys {
+    /// Secret keys.
+    pub secrets: &'static [&'static str],
+    /// Non-secret keys.
+    pub options: &'static [&'static str],
+    /// Keys without which the driver can't work.
+    pub required: &'static [&'static str],
+}
+
+impl ConfigKeys {
+    /// Declare the keys.
+    #[must_use]
+    pub const fn new(
+        secrets: &'static [&'static str],
+        options: &'static [&'static str],
+        required: &'static [&'static str],
+    ) -> Self {
+        Self {
+            secrets,
+            options,
+            required,
+        }
+    }
+
+    /// The required keys missing from `config`.
+    #[must_use]
+    pub fn missing(&self, config: &DriverConfig) -> Vec<&'static str> {
+        self.required
+            .iter()
+            .copied()
+            .filter(|key| {
+                if self.secrets.contains(key) {
+                    config.secret(key).is_err()
+                } else {
+                    config.get(key).is_none()
+                }
+            })
+            .collect()
+    }
+}
+
+/// What a driver can do.
+#[derive(Debug, Clone, Serialize)]
+#[non_exhaustive]
+pub struct Capabilities {
+    /// Operations with a provider API.
+    pub operations: Vec<Operation>,
+    /// Methods the provider offers (kinds, see [`PaymentMethod::kind`]).
+    pub methods: Vec<&'static str>,
+    /// Whether the webhook signature covers both the payment's status and its amount. When it
+    /// doesn't, a verified webhook is only a hint: the payments layer confirms with
+    /// [`Gateway::inquire`] before settling.
+    pub signature_covers_outcome: bool,
+    /// Whether webhooks carry a signed timestamp (checked against the tolerance).
+    pub signed_timestamp: bool,
+    /// Whether refunds may be partial.
+    pub partial_refunds: bool,
+}
+
+impl Capabilities {
+    /// Whether `operation` is supported.
+    #[must_use]
+    pub fn supports(&self, operation: Operation) -> bool {
+        self.operations.contains(&operation)
+    }
+}
+
+/// The identifiers of an existing payment, for inquiries, refunds and voids.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct PaymentRef {
+    /// Your reference.
+    pub reference: String,
+    /// The provider's payment/order/session id.
+    pub provider_reference: Option<String>,
+    /// The provider's transaction id (needed for refunds by some providers).
+    pub transaction_id: Option<String>,
+    /// The original amount.
+    pub amount: Money,
+}
+
+impl PaymentRef {
+    /// A reference to a payment.
+    #[must_use]
+    pub fn new(reference: impl Into<String>, amount: Money) -> Self {
+        Self {
+            reference: reference.into(),
+            provider_reference: None,
+            transaction_id: None,
+            amount,
+        }
+    }
+
+    /// Set the provider's payment id.
+    #[must_use]
+    pub fn provider_reference(mut self, id: impl Into<String>) -> Self {
+        self.provider_reference = Some(id.into());
+        self
+    }
+
+    /// Set the provider's transaction id.
+    #[must_use]
+    pub fn transaction_id(mut self, id: impl Into<String>) -> Self {
+        self.transaction_id = Some(id.into());
+        self
+    }
+
+    /// The provider reference.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidRequest`] when unknown.
+    pub fn require_provider_reference(&self, driver: &str) -> Result<&str> {
+        self.provider_reference.as_deref().ok_or_else(|| {
+            Error::InvalidRequest(format!(
+                "`{driver}` needs the provider's payment id for `{}`",
+                self.reference
+            ))
+        })
+    }
+
+    /// The provider transaction id.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidRequest`] when unknown (no webhook or inquiry reported it yet).
+    pub fn require_transaction_id(&self, driver: &str) -> Result<&str> {
+        self.transaction_id.as_deref().ok_or_else(|| {
+            Error::InvalidRequest(format!(
+                "`{driver}` needs the provider's transaction id for `{}`; inquire the payment first",
+                self.reference
+            ))
+        })
+    }
+}
+
+/// The provider's view of a payment.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct Inquiry {
+    /// Normalised status.
+    pub status: PaymentStatus,
+    /// The provider's own status text.
+    pub raw_status: String,
+    /// Your reference, when the provider returns it.
+    pub reference: Option<String>,
+    /// The provider's payment id.
+    pub provider_reference: Option<String>,
+    /// The provider's transaction id.
+    pub transaction_id: Option<String>,
+    /// The amount the provider reports, when it does.
+    pub amount: Option<Money>,
+    /// The amount refunded so far, when reported.
+    pub refunded: Option<Money>,
+    /// How it was paid, when reported.
+    pub method: Option<PaymentMethod>,
+    /// The provider's response, redacted.
+    pub raw: Value,
+}
+
+impl Inquiry {
+    /// An inquiry result with a status and nothing else.
+    #[must_use]
+    pub fn new(status: PaymentStatus, raw_status: impl Into<String>) -> Self {
+        Self {
+            status,
+            raw_status: raw_status.into(),
+            reference: None,
+            provider_reference: None,
+            transaction_id: None,
+            amount: None,
+            refunded: None,
+            method: None,
+            raw: Value::Null,
+        }
+    }
+}
+
+/// A refund (or void, or capture) request.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct RefundRequest {
+    /// How much. The payments layer always fills this (the remaining amount for a full refund).
+    pub amount: Money,
+    /// Why (some providers require a reason).
+    pub reason: Option<String>,
+    /// Your id for this refund, unique per payment (makes retries safe).
+    pub refund_reference: String,
+}
+
+impl RefundRequest {
+    /// Refund `amount`.
+    #[must_use]
+    pub fn new(amount: Money) -> Self {
+        Self {
+            amount,
+            reason: None,
+            refund_reference: crate::checkout::new_reference().replacen("pay_", "ref_", 1),
+        }
+    }
+
+    /// Set the reason.
+    #[must_use]
+    pub fn reason(mut self, reason: impl Into<String>) -> Self {
+        self.reason = Some(reason.into());
+        self
+    }
+}
+
+/// The outcome of a refund, void or capture call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum OperationStatus {
+    /// Done.
+    Succeeded,
+    /// Accepted, the result comes later (webhook or inquiry).
+    Pending,
+    /// Refused.
+    Failed,
+}
+
+impl OperationStatus {
+    /// The snake-case name.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Succeeded => "succeeded",
+            Self::Pending => "pending",
+            Self::Failed => "failed",
+        }
+    }
+}
+
+/// What the provider said about a refund, void or capture.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct OperationResult {
+    /// The outcome.
+    pub status: OperationStatus,
+    /// The provider's id for the operation.
+    pub provider_id: Option<String>,
+    /// The amount.
+    pub amount: Money,
+    /// The provider's response, redacted.
+    pub raw: Value,
+}
+
+/// An HTTP request a provider sent us, as received: method, lower-cased headers, query pairs
+/// and the raw body bytes (signatures are computed over those exact bytes).
+#[derive(Debug, Clone, Default)]
+#[non_exhaustive]
+pub struct IncomingRequest {
+    /// `GET` or `POST`.
+    pub method: String,
+    /// Headers, names lower-cased.
+    pub headers: BTreeMap<String, String>,
+    /// Query parameters in order (decoded).
+    pub query: Vec<(String, String)>,
+    /// The raw body.
+    pub body: Vec<u8>,
+}
+
+impl IncomingRequest {
+    /// A `POST` with a body.
+    #[must_use]
+    pub fn post(body: impl Into<Vec<u8>>) -> Self {
+        Self {
+            method: "POST".into(),
+            body: body.into(),
+            ..Self::default()
+        }
+    }
+
+    /// A `GET` with a query string (`a=1&b=2`).
+    #[must_use]
+    pub fn get(query: &str) -> Self {
+        Self {
+            method: "GET".into(),
+            query: form_urlencoded::parse(query.trim_start_matches('?').as_bytes())
+                .into_owned()
+                .collect(),
+            ..Self::default()
+        }
+    }
+
+    /// Add a header.
+    #[must_use]
+    pub fn header(mut self, name: &str, value: impl Into<String>) -> Self {
+        self.headers.insert(name.to_ascii_lowercase(), value.into());
+        self
+    }
+
+    /// Add a query parameter.
+    #[must_use]
+    pub fn query_param(mut self, name: &str, value: impl Into<String>) -> Self {
+        self.query.push((name.to_owned(), value.into()));
+        self
+    }
+
+    /// A header value.
+    #[must_use]
+    pub fn header_value(&self, name: &str) -> Option<&str> {
+        self.headers
+            .get(&name.to_ascii_lowercase())
+            .map(String::as_str)
+    }
+
+    /// The first query parameter with this name.
+    #[must_use]
+    pub fn query_value(&self, name: &str) -> Option<&str> {
+        self.query
+            .iter()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.as_str())
+    }
+
+    /// The body parsed as JSON.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Decode`] when it isn't JSON.
+    pub fn json(&self, driver: &str) -> Result<Value> {
+        serde_json::from_slice(&self.body)
+            .map_err(|error| Error::decode(driver, format!("the callback body is not JSON: {error}")))
+    }
+
+    /// The body parsed as a URL-encoded form, in order.
+    #[must_use]
+    pub fn form(&self) -> Vec<(String, String)> {
+        form_urlencoded::parse(&self.body).into_owned().collect()
+    }
+
+    /// The fields of a callback that may come as JSON, a form or a query string: JSON object
+    /// fields (strings kept, other values as JSON text), else form fields, else the query.
+    #[must_use]
+    pub fn fields(&self) -> BTreeMap<String, String> {
+        if let Ok(Value::Object(map)) = serde_json::from_slice::<Value>(&self.body) {
+            return map
+                .into_iter()
+                .map(|(key, value)| (key, value_text(&value)))
+                .collect();
+        }
+        let form = self.form();
+        if !form.is_empty() && self.method.eq_ignore_ascii_case("POST") {
+            return form.into_iter().collect();
+        }
+        self.query.iter().cloned().collect()
+    }
+}
+
+/// A JSON value as the text providers sign: strings bare, `null` empty, others as JSON.
+#[must_use]
+pub fn value_text(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        Value::Null => String::new(),
+        other => other.to_string(),
+    }
+}
+
+/// What a webhook is about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum WebhookKind {
+    /// A payment's status.
+    Payment,
+    /// A refund.
+    Refund,
+    /// A void.
+    Void,
+}
+
+/// A verified webhook, normalised.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct WebhookEvent {
+    /// The driver config name.
+    pub provider: String,
+    /// What it is about.
+    pub kind: WebhookKind,
+    /// Your reference, when the payload carries it.
+    pub reference: Option<String>,
+    /// The provider's payment id.
+    pub provider_reference: Option<String>,
+    /// The provider's transaction id.
+    pub transaction_id: Option<String>,
+    /// The status the payload reports.
+    pub status: PaymentStatus,
+    /// The provider's status text.
+    pub raw_status: String,
+    /// The amount the payload reports (for a refund: the refunded amount).
+    pub amount: Option<Money>,
+    /// How it was paid.
+    pub method: Option<PaymentMethod>,
+    /// A key unique to this event at this provider (the provider's event/transaction id plus
+    /// status, or a hash of the body). Replays of the same event share it.
+    pub event_key: String,
+    /// The signed timestamp, as Unix seconds, when the provider signs one.
+    pub signed_at: Option<i64>,
+    /// The payload, redacted.
+    pub raw: Value,
+}
+
+impl WebhookEvent {
+    /// An event with the required fields; fill the rest by assignment.
+    #[must_use]
+    pub fn new(
+        provider: &str,
+        status: PaymentStatus,
+        raw_status: impl Into<String>,
+        event_key: impl Into<String>,
+    ) -> Self {
+        Self {
+            provider: provider.to_owned(),
+            kind: WebhookKind::Payment,
+            reference: None,
+            provider_reference: None,
+            transaction_id: None,
+            status,
+            raw_status: raw_status.into(),
+            amount: None,
+            method: None,
+            event_key: event_key.into(),
+            signed_at: None,
+            raw: Value::Null,
+        }
+    }
+}
+
+/// The browser return (redirect) after a payment, after verification where the provider signs it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ReturnOutcome {
+    /// Your reference, when the return carries it.
+    pub reference: Option<String>,
+    /// The provider's payment id, when the return carries it.
+    pub provider_reference: Option<String>,
+    /// Whether the provider signed the return and the signature was valid. Even then the
+    /// payments layer settles only from an inquiry, never from the return itself.
+    pub verified: bool,
+}
+
+/// The HTTP response a provider expects after a webhook.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct WebhookAck {
+    /// Status code.
+    pub status: u16,
+    /// Content type.
+    pub content_type: &'static str,
+    /// Body.
+    pub body: String,
+}
+
+impl Default for WebhookAck {
+    fn default() -> Self {
+        Self {
+            status: 200,
+            content_type: "application/json",
+            body: r#"{"received":true}"#.into(),
+        }
+    }
+}
+
+/// A payment provider.
+///
+/// Every operation exists on every driver; one the provider has no API for returns
+/// [`Error::Unsupported`]. Drivers are stateless: the resolved [`DriverConfig`] (credentials,
+/// mode, options) is passed to every call, so one driver instance serves every tenant.
+#[async_trait]
+pub trait Gateway: Send + Sync + 'static {
+    /// The driver name (`paymob`, `fawry`, ...).
+    fn name(&self) -> &'static str;
+
+    /// The credentials and options it reads.
+    fn config_keys(&self) -> ConfigKeys;
+
+    /// What it can do.
+    fn capabilities(&self) -> Capabilities;
+
+    /// Start a payment.
+    async fn checkout(&self, config: &DriverConfig, request: &CheckoutRequest) -> Result<Checkout>;
+
+    /// Ask the provider for a payment's current state.
+    async fn inquire(&self, config: &DriverConfig, payment: &PaymentRef) -> Result<Inquiry>;
+
+    /// Refund part or all of a paid payment.
+    async fn refund(
+        &self,
+        _config: &DriverConfig,
+        _payment: &PaymentRef,
+        _request: &RefundRequest,
+    ) -> Result<OperationResult> {
+        Err(Error::unsupported(self.name(), Operation::Refund))
+    }
+
+    /// Void an authorised or same-day payment.
+    async fn void(&self, _config: &DriverConfig, _payment: &PaymentRef) -> Result<OperationResult> {
+        Err(Error::unsupported(self.name(), Operation::Void))
+    }
+
+    /// Capture an authorised payment.
+    async fn capture(
+        &self,
+        _config: &DriverConfig,
+        _payment: &PaymentRef,
+        _amount: &Money,
+    ) -> Result<OperationResult> {
+        Err(Error::unsupported(self.name(), Operation::Capture))
+    }
+
+    /// Cancel an unpaid reference code or order.
+    async fn cancel(&self, _config: &DriverConfig, _payment: &PaymentRef) -> Result<OperationResult> {
+        Err(Error::unsupported(self.name(), Operation::Cancel))
+    }
+
+    /// Verify a webhook's signature over the raw request and normalise it.
+    ///
+    /// Implementations must fail closed: [`Error::MissingSignature`] when there is no signature,
+    /// [`Error::InvalidSignature`] when it doesn't match, [`Error::NotConfigured`] when the
+    /// secret is missing. Never return an event that wasn't verified.
+    fn parse_webhook(&self, config: &DriverConfig, request: &IncomingRequest) -> Result<WebhookEvent>;
+
+    /// Read a browser return. Verifies the signature where the provider signs returns (a
+    /// signed return with a bad signature is an error); otherwise only extracts the reference.
+    fn verify_return(&self, config: &DriverConfig, request: &IncomingRequest) -> Result<ReturnOutcome> {
+        let _ = config;
+        let fields = request.fields();
+        Ok(ReturnOutcome {
+            reference: ["reference", "merchantOrderId", "merchantRefNumber", "merchant_order_id"]
+                .iter()
+                .find_map(|key| fields.get(*key).cloned())
+                .filter(|value| !value.is_empty()),
+            provider_reference: None,
+            verified: false,
+        })
+    }
+
+    /// The response the provider expects after a webhook.
+    fn webhook_ack(&self) -> WebhookAck {
+        WebhookAck::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn incoming_requests_expose_fields_from_any_shape() {
+        let json = IncomingRequest::post(br#"{"a":"1","b":2,"c":null,"d":true}"#.to_vec());
+        let fields = json.fields();
+        assert_eq!(fields["a"], "1");
+        assert_eq!(fields["b"], "2");
+        assert_eq!(fields["c"], "");
+        assert_eq!(fields["d"], "true");
+
+        let form = IncomingRequest::post(b"x=1&y=a+b".to_vec());
+        assert_eq!(form.fields()["y"], "a b");
+
+        let get = IncomingRequest::get("?hmac=abc&order=5").header("X-Sig", "s");
+        assert_eq!(get.fields()["order"], "5");
+        assert_eq!(get.query_value("hmac"), Some("abc"));
+        assert_eq!(get.header_value("x-sig"), Some("s"));
+        assert!(get.json("t").is_err());
+    }
+
+    #[test]
+    fn config_keys_report_missing_required_values() {
+        let keys = ConfigKeys::new(&["secret_key"], &["public_key"], &["secret_key", "public_key"]);
+        let config = DriverConfig::new("x").credential("secret_key", "s");
+        assert_eq!(keys.missing(&config), vec!["public_key"]);
+    }
+
+    #[test]
+    fn payment_refs_require_ids_when_asked() {
+        let payment = PaymentRef::new("pay_1", Money::egp(100));
+        assert!(payment.require_transaction_id("x").is_err());
+        let payment = payment.transaction_id("9").provider_reference("8");
+        assert_eq!(payment.require_transaction_id("x").unwrap(), "9");
+        assert_eq!(payment.require_provider_reference("x").unwrap(), "8");
+    }
+}
