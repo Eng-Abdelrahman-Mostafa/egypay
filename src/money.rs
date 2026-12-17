@@ -373,3 +373,82 @@ mod tests {
         assert!(egp.checked_add(&Money::new(1, Currency::USD)).is_err());
     }
 }
+
+#[cfg(feature = "money")]
+mod interop {
+    //! Conversions to and from `laravel-rust-money` (the `money` feature).
+
+    use super::{Currency, Money};
+    use crate::error::{Error, Result};
+
+    impl TryFrom<Currency> for laravel_money::Currency {
+        type Error = Error;
+
+        fn try_from(currency: Currency) -> Result<Self> {
+            let converted = currency
+                .code()
+                .parse::<laravel_money::Currency>()
+                .map_err(|error| Error::InvalidRequest(error.to_string()))?;
+            let minor_per_major = 10_i64.pow(currency.exponent());
+            if converted.minor_per_major() != minor_per_major {
+                return Err(Error::InvalidRequest(format!(
+                    "{} has different minor units in laravel-rust-money",
+                    currency.code()
+                )));
+            }
+            Ok(converted)
+        }
+    }
+
+    impl TryFrom<laravel_money::Currency> for Currency {
+        type Error = Error;
+
+        fn try_from(currency: laravel_money::Currency) -> Result<Self> {
+            let converted = Currency::new(currency.code())?;
+            if 10_i64.pow(converted.exponent()) != currency.minor_per_major() {
+                return Err(Error::InvalidRequest(format!(
+                    "{} has different minor units in egypay",
+                    currency.code()
+                )));
+            }
+            Ok(converted)
+        }
+    }
+
+    impl TryFrom<Money> for laravel_money::Money {
+        type Error = Error;
+
+        /// The same minor units in laravel-rust-money's type.
+        fn try_from(money: Money) -> Result<Self> {
+            Ok(Self::from_minor(money.minor, money.currency.try_into()?))
+        }
+    }
+
+    impl TryFrom<laravel_money::Money> for Money {
+        type Error = Error;
+
+        /// The same minor units in egypay's type.
+        fn try_from(money: laravel_money::Money) -> Result<Self> {
+            Ok(Self::new(money.minor(), money.currency.try_into()?))
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn round_trips_minor_units() {
+            let egp = Money::egp(150_25);
+            let converted = laravel_money::Money::try_from(egp.clone()).unwrap();
+            assert_eq!(converted.minor(), 150_25);
+            assert_eq!(converted.currency.code(), "EGP");
+            assert_eq!(Money::try_from(converted).unwrap(), egp);
+
+            let kwd = Money::new(1_250, Currency::KWD);
+            let converted = laravel_money::Money::try_from(kwd.clone()).unwrap();
+            assert_eq!(converted.minor(), 1_250);
+            assert_eq!(Money::try_from(converted).unwrap(), kwd);
+        }
+    }
+}

@@ -813,6 +813,7 @@ dependencies = [
  "hex",
  "hmac 0.12.1",
  "laravel-rust",
+ "laravel-rust-money",
  "laravel-rust-tenants",
  "rand 0.9.5",
  "serde",
@@ -2109,6 +2110,22 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "laravel-rust-money"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "bigdecimal",
+ "laravel-rust",
+ "num-bigint 0.4.8",
+ "num-integer",
+ "num-traits",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tracing",
 ]
 
 [[package]]

@@ -22,10 +22,14 @@ mysql = ["laravel-rust/database-mysql", "laravel-rust-tenants?/mysql"]
 sqlite = ["laravel-rust/database-sqlite", "laravel-rust-tenants?/sqlite"]
 # Per-tenant credentials, tenant ids on transactions and tenant-aware webhook URLs.
 tenancy = ["dep:laravel-rust-tenants"]
+# Conversions to and from laravel-rust-money's `Money` (a local path dependency until that crate
+# is published).
+money = ["dep:laravel-money"]
 
 [dependencies]
 laravel-rust = { version = "=0.3.0", default-features = false }
 laravel-rust-tenants = { version = "0.4", default-features = false, optional = true }
+laravel-money = { package = "laravel-rust-money", path = "../laravel-rust-money", optional = true }
 async-trait = "0.1"
 base64 = "0.22"
 form_urlencoded = "1"
