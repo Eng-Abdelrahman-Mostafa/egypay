@@ -6,6 +6,36 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-17
+
+### Fixed
+
+- The migrations run on MySQL. The conventional name of the `payment_transactions` index on
+  `(tenant_key, provider, provider_reference)` is 65 characters, over MySQL's 64-character
+  limit, so the first migration failed there. Every index now has an explicit name of at most 45
+  characters (fresh installs; PostgreSQL and SQLite databases that already ran the migrations
+  keep their index names, which nothing refers to). No key exceeds MySQL's 3072-byte limit with
+  utf8mb4.
+- With one database per tenant, checkout inside a tenant scope failed with "relation
+  payment_transactions does not exist" unless `EGYPAY_DB_CONNECTION` named the central
+  connection: the tables are created on the central connection, but the queries followed the
+  scope's default connection, which is the tenant's. The service provider now pins the payment
+  tables to the central connection (`TENANCY_CENTRAL_CONNECTION`, or the application's default
+  connection) when it registers the migrations; `EGYPAY_DB_CONNECTION` still wins. Registered
+  `without_migrations()`, for tables in each tenant's database, egypay keeps following the
+  scope's connection.
+
+### Changed
+
+- Every test can run on PostgreSQL or MySQL: `EGYPAY_TEST_BACKEND=postgres|mysql` (with
+  `EGYPAY_TEST_POSTGRES_URL` / `EGYPAY_TEST_MYSQL_URL`) runs the whole suite on that database
+  instead of SQLite, and the server flow runs on both. CI runs a MySQL 8.4 service next to
+  PostgreSQL, the whole suite on each, and the `mysql` feature build; `EGYPAY_TEST_STRICT=1`
+  fails instead of skipping an unreachable backend.
+- Every Rust example in the README is compiled as a doctest.
+- The README explains where the payment tables live with one database per tenant and how to keep
+  them in each tenant's database instead.
+
 ## [0.1.2] - 2026-12-17
 
 Every driver was re-checked against the providers' official documentation and their own

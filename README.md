@@ -157,11 +157,13 @@ money = { package = "laravel-rust-moneyable", version = "0.1" }
 Register the service provider. It reads the config from the environment, registers the `Egypay`
 manager, the migrations, the routes and the commands:
 
-```rust
+```rust,no_run
+# let _ =
 laravel::Application::configure()
     .with_providers(|providers| {
         providers.add(egypay::EgypayServiceProvider::new());
     })
+# ;
 ```
 
 Then run `migrate`.
@@ -180,7 +182,7 @@ EGYPAY_RETURN_FAILURE_URL=https://shop.example/orders/failed
 EGYPAY_RETURN_PENDING_URL=https://shop.example/orders/pending
 ```
 
-```rust
+```rust,no_run
 use egypay::{CheckoutRequest, Customer, Money, PaymentMethod, Payments};
 
 async fn pay(order_id: i64) -> egypay::Result<serde_json::Value> {
@@ -203,7 +205,7 @@ async fn pay(order_id: i64) -> egypay::Result<serde_json::Value> {
 
 Listen for the result:
 
-```rust
+```rust,no_run
 use egypay::events::PaymentSucceeded;
 use laravel::event::Event;
 
@@ -213,10 +215,12 @@ async fn mark_order_paid(event: Event<PaymentSucceeded>) -> laravel::Result<()> 
     Ok(())
 }
 
+# let _ =
 laravel::Application::configure()
     .with_events(|events, _| {
         events.listen(mark_order_paid);
     })
+# ;
 ```
 
 Point the provider's webhook (callback) URL at `https://your-app/egypay/webhooks/paymob`.
@@ -243,7 +247,7 @@ Every setting has an environment variable; `EgypayConfig` can also be built in c
 | `EGYPAY_HTTP_TIMEOUT` | seconds per provider call | `30` |
 | `EGYPAY_RECONCILE_AFTER` | minutes before `egypay:reconcile` inquires an open payment | `15` |
 | `EGYPAY_RECONCILE_MAX_AGE_DAYS` | days after which reconcile leaves an open payment alone | `14` |
-| `EGYPAY_DB_CONNECTION` | database connection of the payment tables | the default |
+| `EGYPAY_DB_CONNECTION` | database connection of the payment tables | the central connection |
 
 Sandbox and live select each provider's documented hosts; `base_url` (and the other URL options)
 override them. Secrets are held in `Secret`, which prints as `[redacted]` in `Debug`, `Display` and
@@ -276,21 +280,30 @@ doesn't serve Egypt, so none of them has a driver; see `docs/PROVIDERS.md`.
 
 Use a driver directly when you don't want storage:
 
-```rust
+```rust,no_run
 use egypay::PaymentRef;
+# use egypay::{CheckoutRequest, Money};
+# async fn example() -> egypay::Result<()> {
 
 let paymob = egypay::driver("paymob").await?;
 let request = CheckoutRequest::new(Money::egp(100_00));
 let checkout = paymob.checkout(&request).await?;
 let payment = PaymentRef::new(checkout.reference.clone(), request.amount.clone());
 let inquiry = paymob.inquire(&payment).await?;
+# Ok(())
+# }
 ```
 
 Add your own gateway by implementing `egypay::Gateway` and registering it:
 
-```rust
+```rust,no_run
+# async fn example() -> laravel::Result<()> {
+# #[allow(non_snake_case)]
+# let MyGateway = egypay::drivers::fake::FakeGateway::new();
 let egypay = laravel::resolve::<egypay::Egypay>().await?;
 egypay.extend(MyGateway);
+# Ok(())
+# }
 ```
 
 ## Checkout
@@ -320,11 +333,15 @@ result is a `Checkout` whose `action` tells the frontend what to do:
 - **History**: every transition is a row in `payment_transaction_events` (`payments.history(ref)`).
 - **Raw data**: the request, response and last payload are stored redacted.
 
-```rust
+```rust,no_run
+# use egypay::{PaymentStatus, Payments};
+# async fn example(reference: String) -> egypay::Result<()> {
 let payments = Payments::current().await?;
 let payment = payments.find_or_fail(&reference).await?;
 let payment = payments.sync(&reference).await?; // inquire now and apply
 payments.mark(&reference, PaymentStatus::Paid, "paid at the branch").await?; // manual
+# Ok(())
+# }
 ```
 
 ## Webhooks
@@ -369,8 +386,10 @@ With `EGYPAY_STATUS_ROUTE=true`, `GET /egypay/transactions/{reference}` returns
 
 ## Refunds, voids, captures and cancellations
 
-```rust
+```rust,no_run
 use egypay::RefundRequest;
+# use egypay::{Money, Payments};
+# async fn example(payments: Payments, reference: String) -> egypay::Result<()> {
 
 // Partial refund; the refund reference makes it idempotent.
 let refund = payments
@@ -380,6 +399,8 @@ let refund = payments
 payments.void(&reference).await?;            // authorised or same-day paid → voided
 payments.capture(&reference, None).await?;   // authorised → paid (PayTabs; None = the full amount)
 payments.cancel(&reference).await?;          // pending → cancelled (expires Fawry codes)
+# Ok(())
+# }
 ```
 
 A refund reserves its amount under the payment's row lock before the provider is called, so two
@@ -419,8 +440,9 @@ failed receipts.
 
 ## Fees and commission
 
-```rust
+```rust,no_run
 use egypay::fees::{FeeRule, FeeSchedule};
+# use egypay::Money;
 
 let schedule = FeeSchedule::new()
     .gateway(FeeRule::percent_bps(275).plus_fixed(300).provider("paymob").method("card"))
@@ -454,20 +476,57 @@ without settings for a driver never uses the central account, unless you opt in 
 `TenantCredentials::new().fallback_to_central(true)`. For other layouts write a
 `CredentialsResolver` (`egypay::credentials::from_fn`).
 
+### Where the payment tables live
+
+The service provider adds egypay's migrations to the application's own, so `migrate` creates the
+tables on the central connection, and egypay always queries them there: `EGYPAY_DB_CONNECTION`
+defaults to the central connection (`TENANCY_CENTRAL_CONNECTION`, or `DB_CONNECTION`). With one
+database per tenant, a tenant scope makes the tenant's database the default connection, but
+checkout, webhooks, refunds and `egypay:*` commands inside it still read and write the central
+tables, with every row scoped by its tenant id.
+
+To keep each tenant's payments in the tenant's own database instead, add the migrations to the
+tenant migrations and register the provider without them. egypay then follows the scope's
+default connection:
+
+```rust,no_run
+# let _ =
+laravel::Application::configure().with_providers(|providers| {
+    providers.add(egypay::EgypayServiceProvider::new().without_migrations());
+    providers.add(tenancy::TenancyServiceProvider::new().bootstrappers(|builder| {
+        builder
+            .default_bootstrappers()
+            .tenant_migrations(egypay::migrations())
+    }));
+})
+# ;
+```
+
+If you copy the migrations into your own central migrations and register the provider
+`without_migrations()`, set `EGYPAY_DB_CONNECTION` to the central connection's name.
+
 ## The `money` feature
 
 Converts between `egypay::Money` and [`laravel-rust-moneyable`](https://crates.io/crates/laravel-rust-moneyable)'s `Money` (`TryFrom` both ways, checking
 the currency's minor units):
 
-```rust
+```rust,no_run
+# use laravel_money as money;
+# use egypay::CheckoutRequest;
+# struct Order { total: money::Money }
+# fn example(order: Order) -> egypay::Result<()> {
 let price: money::Money = order.total;
 let request = CheckoutRequest::new(egypay::Money::try_from(price)?);
+# Ok(())
+# }
 ```
 
 ## Testing your application
 
-```rust
+```rust,no_run
 use egypay::drivers::fake::FakeGateway;
+# use egypay::{Money, PaymentStatus};
+# async fn example(reference: String) -> laravel::Result<()> {
 
 let fake = laravel::resolve::<egypay::Egypay>().await?.fake("paymob");
 // … run the code that starts a checkout …
@@ -477,6 +536,8 @@ fake.fail_next(egypay::Error::Http { driver: "paymob".into(), message: "down".in
 
 // A webhook the fake accepts, through your app's route:
 let request = FakeGateway::paid_webhook(&reference, &Money::egp(250_00));
+# Ok(())
+# }
 ```
 
 For a real driver, `egypay::testing::fake_provider("fawry")` answers every Fawry call with the

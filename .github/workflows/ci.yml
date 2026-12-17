@@ -48,13 +48,37 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: egypay_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     env:
+      # tests/servers.rs runs the payment flow on PostgreSQL and MySQL; EGYPAY_TEST_BACKEND runs
+      # the whole suite on the named database instead of SQLite. Strict mode fails instead of
+      # skipping a backend that isn't reachable.
+      EGYPAY_TEST_STRICT: "1"
       EGYPAY_TEST_POSTGRES_URL: postgres://postgres:postgres@127.0.0.1:5432/egypay_test
+      EGYPAY_TEST_MYSQL_URL: mysql://root:root@127.0.0.1:3306/egypay_test
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --all-features
+      - run: cargo test --all-features --tests
+        env:
+          EGYPAY_TEST_BACKEND: postgres
+      - run: cargo test --all-features --tests
+        env:
+          EGYPAY_TEST_BACKEND: mysql
       - run: cargo test
+      - run: cargo test --no-default-features --features mysql
       - run: cargo test --no-default-features --features sqlite
       - run: cargo test --no-default-features --features sqlite,tenancy

@@ -60,3 +60,8 @@ pub(crate) fn now() -> laravel::time::ZonedDateTime {
         laravel::time::Timestamp::now().to_zoned_datetime(laravel::time::tz::TimeZone::system())
     }
 }
+
+/// The README's examples, compiled as doctests (they use the `money` and `tenancy` features).
+#[cfg(all(doctest, feature = "money", feature = "tenancy"))]
+#[doc = include_str!("../README.md")]
+pub struct ReadmeDoctests;

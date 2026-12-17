@@ -12,6 +12,10 @@ use crate::manager::Egypay;
 /// webhook, return and status routes. With the `tenancy` feature the manager resolves
 /// credentials with [`TenantCredentials`](crate::tenancy::TenantCredentials).
 ///
+/// The migrations run on the central connection, so the provider pins the payment tables to it
+/// (unless `EGYPAY_DB_CONNECTION` names another): with one database per tenant, checkout inside
+/// a tenant scope still uses the central tables.
+///
 /// ```no_run
 /// # fn configure(app: laravel::foundation::ApplicationBuilder) -> laravel::foundation::ApplicationBuilder {
 /// app.with_providers(|providers| {
@@ -44,7 +48,9 @@ impl EgypayServiceProvider {
     }
 
     /// Don't add the migrations (add [`migrations`](crate::migrations()) to your tenant
-    /// migrations instead).
+    /// migrations instead). The payment tables are then read on the current default connection,
+    /// which is the tenant's inside a tenant scope; set `EGYPAY_DB_CONNECTION` if you create them
+    /// on a fixed connection yourself.
     #[must_use]
     pub const fn without_migrations(mut self) -> Self {
         self.migrations = false;
@@ -71,6 +77,9 @@ impl ServiceProvider for EgypayServiceProvider {
     fn config(&self, config: &mut Config, env: &Env) {
         if config.get::<EgypayConfig>().is_none() {
             config.set(EgypayConfig::from_env(env));
+        }
+        if self.migrations {
+            pin_central_connection(config, env);
         }
     }
 
@@ -101,4 +110,47 @@ impl ServiceProvider for EgypayServiceProvider {
                 .routes(move |router| crate::routes::routes_with_prefix(router, &prefix));
         }
     }
+}
+
+/// The provider adds the migrations to the application's own, so the tables are created on the
+/// central connection. Inside a tenant scope with one database per tenant the default connection
+/// is the tenant's, which has no payment tables; name the central connection explicitly, unless
+/// `EGYPAY_DB_CONNECTION` already names one.
+///
+/// The central connection is `TENANCY_CENTRAL_CONNECTION` when set, otherwise the application's
+/// configured default (`DB_CONNECTION`), read before any tenant scope can change it.
+fn pin_central_connection(config: &mut Config, env: &Env) {
+    if config
+        .get::<EgypayConfig>()
+        .is_some_and(|egypay| egypay.connection.is_some())
+    {
+        return;
+    }
+    let central = central_connection(config)
+        .or_else(|| {
+            env.get::<String>("TENANCY_CENTRAL_CONNECTION")
+                .filter(|name| !name.is_empty())
+        })
+        .or_else(|| {
+            config
+                .get::<laravel::config::database::Database>()
+                .map(|database| database.default.clone())
+                .filter(|name| !name.is_empty())
+        });
+    if let Some(central) = central {
+        config.section_mut::<EgypayConfig>().connection = Some(central);
+    }
+}
+
+#[cfg(feature = "tenancy")]
+fn central_connection(config: &Config) -> Option<String> {
+    config
+        .get::<::tenancy::TenancyConfig>()
+        .and_then(|tenancy| tenancy.central_connection.clone())
+        .filter(|name| !name.is_empty())
+}
+
+#[cfg(not(feature = "tenancy"))]
+fn central_connection(_config: &Config) -> Option<String> {
+    None
 }
