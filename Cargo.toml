@@ -1,6 +1,6 @@
 [package]
 name = "egypay"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.99"
 description = "Egyptian payment gateways behind one interface for Laravel Rust: Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak and PayTabs, with fail-closed signed webhooks, idempotent transactions, refunds, fees and multi-tenant credentials."

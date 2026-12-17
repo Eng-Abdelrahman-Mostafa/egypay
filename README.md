@@ -1,9 +1,64 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/cover.png" alt="egypay cover" width="640">
+</p>
+
 # egypay
 
 [![crates.io](https://img.shields.io/crates/v/egypay.svg)](https://crates.io/crates/egypay)
 [![docs.rs](https://img.shields.io/docsrs/egypay)](https://docs.rs/egypay)
 [![CI](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/ci.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+## Support
+
+egypay is free and MIT-licensed. If it saves you time, you can support its development:
+
+<p>
+  <a href="https://mostafawave675.gumroad.com/l/hodmrb"><img alt="One-time support on Gumroad" src="https://img.shields.io/badge/One--time_support-Pay_what_you_want-ff90e8?style=for-the-badge&logo=gumroad&logoColor=black"></a>
+  <a href="https://mostafawave675.gumroad.com/l/avbnlr"><img alt="Monthly sponsorship on Gumroad" src="https://img.shields.io/badge/Monthly_sponsor-From_%245%2Fmonth-ff90e8?style=for-the-badge&logo=gumroad&logoColor=black"></a>
+</p>
+
+- [One-time contribution](https://mostafawave675.gumroad.com/l/hodmrb): pay what you want.
+- [Monthly sponsorship](https://mostafawave675.gumroad.com/l/avbnlr): Supporter $5, Backer $15 or Sponsor $50 a month.
+
+## Supported gateways
+
+Gateways (each one is a driver):
+
+<table>
+  <tr>
+    <td align="center"><a href="https://paymob.com"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/paymob.png" alt="Paymob" height="40"></a><br><sub><a href="https://paymob.com">Paymob</a></sub></td>
+    <td align="center"><a href="https://www.fawry.com"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/fawry.png" alt="Fawry" height="40"></a><br><sub><a href="https://www.fawry.com">Fawry</a></sub></td>
+    <td align="center"><a href="https://www.kashier.io"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/kashier.png" alt="Kashier" height="40"></a><br><sub><a href="https://www.kashier.io">Kashier</a></sub></td>
+    <td align="center"><a href="https://geidea.net"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/geidea.png" alt="Geidea" height="40"></a><br><sub><a href="https://geidea.net">Geidea</a></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://paysky.io"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/paysky.png" alt="PaySky" height="40"></a><br><sub><a href="https://paysky.io">PaySky</a></sub></td>
+    <td align="center"><a href="https://www.opayweb.com"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/opay.png" alt="OPay" height="40"></a><br><sub><a href="https://www.opayweb.com">OPay</a></sub></td>
+    <td align="center"><a href="https://fawaterak.com"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/fawaterak.png" alt="Fawaterak" height="40"></a><br><sub><a href="https://fawaterak.com">Fawaterak</a></sub></td>
+    <td align="center"><a href="https://paytabs.com"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/paytabs.png" alt="PayTabs" height="40"></a><br><sub><a href="https://paytabs.com">PayTabs</a></sub></td>
+  </tr>
+</table>
+
+Payment methods reachable through those gateways:
+
+<table>
+  <tr>
+    <td align="center"><a href="https://meeza-eg.com"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/meeza.png" alt="Meeza" height="40"></a><br><sub><a href="https://meeza-eg.com">Meeza</a></sub></td>
+    <td align="center"><a href="https://valugroup.com"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/valu.png" alt="valU" height="40"></a><br><sub><a href="https://valugroup.com">valU</a></sub></td>
+    <td align="center"><a href="https://www.aman.eg"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/aman.png" alt="Aman" height="40"></a><br><sub><a href="https://www.aman.eg">Aman</a></sub></td>
+    <td align="center"><a href="https://e-masary.com"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/masary.png" alt="Masary" height="40"></a><br><sub><a href="https://e-masary.com">Masary</a></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://www.instapay.eg"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/instapay.png" alt="InstaPay" height="40"></a><br><sub><a href="https://www.instapay.eg">InstaPay</a></sub></td>
+    <td align="center"><a href="https://www.apple.com/apple-pay/"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/apple-pay.png" alt="Apple Pay" height="40"></a><br><sub><a href="https://www.apple.com/apple-pay/">Apple Pay</a></sub></td>
+  </tr>
+</table>
+
+Cards and mobile wallets are supported too, including [Vodafone Cash](https://web.vodafone.com.eg/en/vodafone-cash),
+Orange Cash, e& money and WE Pay; see [Drivers](#drivers) for which gateway offers which method.
+
+## Overview
 
 Egyptian online payments for [Laravel Rust](https://crates.io/crates/laravel-rust) behind one
 interface: Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak and PayTabs Egypt. Checkout,
@@ -38,7 +93,10 @@ your tests.
 
 ## Contents
 
+- [Support](#support)
+- [Supported gateways](#supported-gateways)
 - [Overview](#overview)
+- [At a glance](#at-a-glance)
 - [Install](#install)
 - [Quick start](#quick-start)
 - [Configuration](#configuration)
@@ -58,8 +116,9 @@ your tests.
 - [PHP/Laravel mapping](#phplaravel-mapping)
 - [Cargo features](#cargo-features)
 - [License](#license)
+- [Trademarks](#trademarks)
 
-## Overview
+## At a glance
 
 | | |
 | --- | --- |
@@ -459,3 +518,10 @@ fixtures follow each provider's published documentation.
 ## License
 
 MIT
+
+## Trademarks
+
+The logos and names of Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs, Meeza, valU,
+Aman, Masary, InstaPay, Apple Pay, Vodafone Cash and the other services named here are trademarks of
+their respective owners. They are shown only to identify the services egypay works with. egypay is
+not affiliated with, endorsed by or sponsored by any of them.
