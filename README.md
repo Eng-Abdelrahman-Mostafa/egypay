@@ -106,12 +106,18 @@ Listen for the result:
 
 ```rust
 use egypay::events::PaymentSucceeded;
+use laravel::event::Event;
 
-laravel::event::listen(|event: PaymentSucceeded| async move {
+async fn mark_order_paid(event: Event<PaymentSucceeded>) -> laravel::Result<()> {
     let order_id = event.payment.metadata["order_id"].as_i64();
     // mark the order paid
     Ok(())
-});
+}
+
+laravel::Application::configure()
+    .with_events(|events, _| {
+        events.listen(mark_order_paid);
+    })
 ```
 
 Point the provider's webhook (callback) URL at `https://your-app/egypay/webhooks/paymob`.
@@ -171,9 +177,13 @@ doesn't serve Egypt, so none of them has a driver; see `docs/PROVIDERS.md`.
 Use a driver directly when you don't want storage:
 
 ```rust
+use egypay::PaymentRef;
+
 let paymob = egypay::driver("paymob").await?;
-let checkout = paymob.checkout(&CheckoutRequest::new(Money::egp(100_00))).await?;
-let inquiry = paymob.inquire(&checkout.payment_ref()).await?;
+let request = CheckoutRequest::new(Money::egp(100_00));
+let checkout = paymob.checkout(&request).await?;
+let payment = PaymentRef::new(checkout.reference.clone(), request.amount.clone());
+let inquiry = paymob.inquire(&payment).await?;
 ```
 
 Add your own gateway by implementing `egypay::Gateway` and registering it:
@@ -191,12 +201,12 @@ result is a `Checkout` whose `action` tells the frontend what to do:
 
 | `CheckoutAction` | Frontend |
 | --- | --- |
-| `Redirect { url }` | send the browser there |
+| `Redirect { url }` | send the browser there (hosted page, wallet authorisation) |
 | `Iframe { url }` | embed it |
-| `ClientSecret { public_key, client_secret, script_url }` | mount the provider's JS SDK |
-| `HostedScript { script_url, params }` | PaySky lightbox and similar |
+| `HostedSession { session_id, url, script_url, public_key }` | open `url`, or mount the provider's JS SDK |
+| `Lightbox { script_url, params }` | PaySky's lightbox |
 | `ReferenceCode { code, network, expires_at, qr_code }` | show the Fawry / Aman / Masary code |
-| `WalletRedirect { url }` | open the wallet's page |
+| `AwaitApproval { channel, qr_code }` | tell the customer to approve on their phone |
 
 `to_frontend()` gives the same as JSON with a `link` shortcut.
 

@@ -47,24 +47,24 @@
 | R19 | `docs/PROVIDERS.md`. |
 | R20 | `routes::routes(router)` / `EgypayServiceProvider` (`routing().routes(..)`, no middleware group); handlers take `axum::body::Bytes`. |
 | R21 | `webhook::verify` → driver `parse_webhook` must return `MissingSignature`/`InvalidSignature`; empty secrets fail as `NotConfigured`; `signature::constant_time_eq`. |
-| R22 | `Capabilities::signature_covers_outcome`; when false `Payments::apply_webhook` runs `inquire` and uses that result. |
-| R23 | `Payments::apply_update` compares `amount`/`currency`, records `AmountMismatch`. |
+| R22 | `Capabilities::signature_covers_outcome`; when false (and for refund/void events of drivers that can inquire) `webhook::process_inner` runs `Payments::sync_payment` and applies the inquiry. Only signed fields locate a payment (`store::find_for_provider`). |
+| R23 | `payments::apply_locked` compares `amount`/`currency` before any paid/authorised transition; a webhook or inquiry without an amount settles nothing; both record `AmountMismatch`. |
 | R24 | Route `/{prefix}/webhooks/{driver}/{tenant?}`; credentials resolved inside that tenant; `store` queries always filter `(tenant_id, provider)`. |
 | R25 | `payment_webhook_receipts` unique `(provider, tenant_key, event_key)`; `WebhookEvent::event_key`; `webhook.tolerance` for signed timestamps. |
-| R26 | `store::Store::transition` (`SELECT … FOR UPDATE` on PostgreSQL/MySQL; SQLite serialises writers). |
+| R26 | `payments::apply_locked` inside `store::transaction` after `store::lock` (`SELECT … FOR UPDATE` on PostgreSQL/MySQL; SQLite serialises writers). |
 | R27 | `events.rs`, dispatched after commit (`laravel::event::dispatch`). |
 | R28 | `jobs::ProcessWebhook` (`#[job(tries = 5, backoff = …)]`) when `webhook.queue` is on; `egypay:webhooks:retry`. |
 | R29 | `Gateway::webhook_ack`. |
-| R30 | `GET|POST /{prefix}/return/{driver}/{tenant?}` → `verify_return` → `inquire` → `Payments::apply_update` → redirect to `return.{success,failure,pending}_url?reference=`. |
+| R30 | `GET|POST /{prefix}/return/{driver}/{tenant?}` → `verify_return` → `Payments::sync_payment` → 303 to `returns.{success,failure,pending}_url?reference=&status=`. |
 | R31 | `database/migrations/*`. |
 | R32 | `Payments::checkout` looks up `(tenant, idempotency_key)` first; fingerprint mismatch → `IdempotencyConflict`. |
-| R33 | `Payments::refund` + `payment_refunds`. |
-| R34 | `Payments::reconcile` + `egypay:reconcile`. |
-| R35 | `routes` status endpoint behind `EGYPAY_STATUS_ROUTE=true`; references `pay_` + 24 random base32 chars. |
+| R33 | `Payments::refund` reserves the amount under the row lock (pending refunds count), calls the driver, then `finish_refund`; ambiguous failures (`Error::is_ambiguous`) stay pending until `complete_refund`. |
+| R34 | `Payments::reconcile` + `egypay:reconcile`: least recently checked first (`store::stale_open` orders by `updated_at`, each check touches it), up to `reconcile_max_age_days`. |
+| R35 | `GET /{prefix}/transactions/{reference}/{tenant?}` behind `EGYPAY_STATUS_ROUTE=true`; references `pay_` + 24 random base32 chars. |
 | R36 | `fees::{FeeRule, FeeSchedule, Settlement}`. |
-| R37 | `money` feature (see README for status). |
+| R37 | `money` feature: `TryFrom` both ways in `money.rs` (`interop`), checking minor units. |
 | R39 | `commands.rs`. |
-| R40 | `testing.rs` (`FakeGateway`, `sign_webhook`, fixture loader) + `tests/fixtures/<provider>/*.json`. |
+| R40 | `testing.rs` (`fake_provider`, `signed_webhook`, `fixture`, `test_config`) + `fixtures/<provider>/*.json` (derived from the providers' documentation), `drivers::fake::FakeGateway`. |
 | R42 | `http::Client` wrapper: timeouts, retry only for `inquire`, typed provider errors, redacted messages. |
 
 ## Status machine
