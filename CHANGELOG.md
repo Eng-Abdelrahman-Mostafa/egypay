@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-18
+## [0.2.0] - 2026-12-17
 
 Routing with safe failover, a payment picker, exactly-once webhooks, scopes (central, tenant, on
 behalf of a tenant) and settings-table credentials. Breaking; see
@@ -64,6 +64,8 @@ behalf of a tenant) and settings-table credentials. Breaking; see
   column.
 - `CredentialsResolver::resolve(owner, name, base)` takes the owner.
 - `Error::Http` has a `connected` field: `false` means the request never reached the provider.
+- 425 and 429 answers count as "the provider may have acted" (like 408 and 409): money-moving
+  calls stay pending and routing doesn't fail over.
 - A checkout that fails ambiguously (timeout, 5xx, unreadable answer) stays `pending` for
   reconciliation instead of `failed`, and the same idempotency key is refused (`InvalidState`)
   until it settles, so a retry can't charge twice.

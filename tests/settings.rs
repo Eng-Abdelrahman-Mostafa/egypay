@@ -299,4 +299,83 @@ mod table {
         })
         .await;
     }
+
+    #[tokio::test]
+    async fn a_tenant_account_in_its_own_database_settings_table() {
+        let directory = tempfile::tempdir().unwrap();
+        let url = format!(
+            "sqlite://{}/central.sqlite?mode=rwc",
+            directory.path().display()
+        );
+        let app = common::configure_without_provider(&[
+            ("DB_CONNECTION", "sqlite"),
+            ("DATABASE_URL", &url),
+            ("TENANCY_ISOLATION", "database"),
+            ("TENANCY_CENTRAL_DOMAINS", "central.test"),
+        ])
+        .with_providers(|providers| {
+            providers.add(egypay::EgypayServiceProvider::new());
+            providers.add(TenancyServiceProvider::new().bootstrappers(|builder| {
+                let mut migrations = egypay::migrations::tenant();
+                migrations.add(egypay::migrations::settings_table());
+                builder
+                    .default_bootstrappers()
+                    .tenant_migrations(migrations)
+            }));
+        })
+        .create();
+        app.scope(async || {
+            let tenancy = Tenancy::current_instance().await.unwrap();
+            let acme = Arc::new(
+                Provisioner::new(tenancy.clone())
+                    .provision(Tenant::new(0))
+                    .await
+                    .unwrap(),
+            );
+            let tenant = Owner::Tenant(acme.id.to_string());
+            common::fake().await;
+            use_settings_table().await;
+            put(&tenant, "webhook_secret", encrypted("acme-own-db")).await;
+            put(&tenant, "environment", json!("test")).await;
+            put(&tenant, "is_active", json!(true)).await;
+
+            // The rows are in the tenant's database.
+            let rows = tenancy
+                .run(Arc::clone(&acme), async {
+                    laravel::db::table("settings").count().await.unwrap()
+                })
+                .await
+                .unwrap();
+            assert_eq!(rows, 3);
+
+            let theirs = Payments::current()
+                .await
+                .unwrap()
+                .scope(Scope::from(tenant.clone()));
+            let reference = theirs
+                .checkout("fake", CheckoutRequest::new(Money::egp(25_00)))
+                .await
+                .unwrap()
+                .payment
+                .reference;
+            let signed = FakeGateway::webhook(
+                "acme-own-db",
+                &json!({"reference": reference, "status": "paid", "amount_minor": 25_00, "currency": "EGP"}),
+            );
+            let forged = FakeGateway::paid_webhook(&reference, &Money::egp(25_00));
+            assert_eq!(
+                egypay::webhook::handle(&theirs, "fake", &forged).await.status,
+                401
+            );
+            assert_eq!(
+                egypay::webhook::handle(&theirs, "fake", &signed).await.status,
+                200
+            );
+            assert_eq!(
+                theirs.find_or_fail(&reference).await.unwrap().status,
+                PaymentStatus::Paid
+            );
+        })
+        .await;
+    }
 }

@@ -208,9 +208,13 @@ pub enum Error {
     },
 }
 
+/// 4xx statuses that don't prove the provider did nothing: a request timeout, a conflict (often a
+/// duplicate of something it did), "too early" and rate limiting.
+const IN_DOUBT_4XX: [u16; 4] = [408, 409, 425, 429];
+
 impl Error {
     /// Whether the provider may have carried out the request despite the error: a transport
-    /// failure, an unreadable answer, or a server error. Money-moving calls that fail this way
+    /// failure, an unreadable answer, a server error, or a 408, 409, 425 or 429. Money-moving calls that fail this way
     /// stay pending instead of being released.
     #[must_use]
     pub fn is_ambiguous(&self) -> bool {
@@ -220,7 +224,7 @@ impl Error {
             } => *connected || *timeout,
             Self::Decode { .. } => true,
             Self::Provider { status, .. } => {
-                status.is_some_and(|status| status >= 500 || status == 408 || status == 409)
+                status.is_some_and(|status| status >= 500 || IN_DOUBT_4XX.contains(&status))
             }
             _ => false,
         }
@@ -230,7 +234,7 @@ impl Error {
     /// so routing may try the next gateway: the driver is unknown, not configured, unavailable or
     /// unsupported, its circuit is open, the request was invalid before it was sent, the
     /// connection was never established, or the provider explicitly refused it (a 4xx other than
-    /// 408 and 409). A timeout, a server error, an unreadable answer or a connection that broke
+    /// 408, 409, 425 and 429). A timeout, a server error, an unreadable answer or a connection that broke
     /// after the request was sent never allows failover: the provider may hold the payment.
     #[must_use]
     pub fn allows_failover(&self) -> bool {
@@ -247,7 +251,7 @@ impl Error {
             Self::Provider {
                 status: Some(status),
                 ..
-            } => (400..500).contains(status) && *status != 408 && *status != 409,
+            } => (400..500).contains(status) && !IN_DOUBT_4XX.contains(status),
             _ => false,
         }
     }
@@ -377,3 +381,31 @@ fn transient(error: &laravel::db::DatabaseError) -> bool {
 
 /// `Result` with [`Error`].
 pub type Result<T, E = Error> = std::result::Result<T, E>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn provider(status: u16) -> Error {
+        Error::Provider {
+            driver: "x".into(),
+            status: Some(status),
+            code: None,
+            message: String::new(),
+        }
+    }
+
+    #[test]
+    fn only_clear_refusals_fail_over() {
+        for status in [400, 401, 403, 404, 422] {
+            assert!(provider(status).allows_failover(), "{status}");
+            assert!(!provider(status).is_ambiguous(), "{status}");
+        }
+        for status in [408, 409, 425, 429, 500, 502, 503, 504] {
+            assert!(!provider(status).allows_failover(), "{status}");
+            assert!(provider(status).is_ambiguous(), "{status}");
+        }
+        assert!(Error::timed_out("x").is_ambiguous());
+        assert!(!Error::timed_out("x").allows_failover());
+    }
+}
