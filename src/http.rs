@@ -29,6 +29,32 @@ impl HttpResponse {
     }
 }
 
+/// Whether a connection error certainly happened before the request left: the connection was
+/// refused, the host name didn't resolve, or a test faked a failed connection. Anything else
+/// (a timeout, a reset, a TLS or protocol error) may have happened after the provider received
+/// the request.
+fn never_connected(error: &client::ConnectionError) -> bool {
+    if error.is_timeout() {
+        return false;
+    }
+    if error.to_string().ends_with("the connection failed (faked)") {
+        return true;
+    }
+    let mut source: Option<&(dyn std::error::Error + 'static)> = std::error::Error::source(error);
+    while let Some(cause) = source {
+        if let Some(io) = cause.downcast_ref::<std::io::Error>()
+            && io.kind() == std::io::ErrorKind::ConnectionRefused
+        {
+            return true;
+        }
+        if cause.to_string().starts_with("dns error") {
+            return true;
+        }
+        source = cause.source();
+    }
+    false
+}
+
 /// A call builder bound to one driver config.
 #[derive(Debug, Clone)]
 pub struct Http<'a> {
@@ -92,11 +118,13 @@ impl<'a> Http<'a> {
             Err(client::Error::Connection(error)) => Err(Error::Http {
                 driver: self.driver.to_owned(),
                 timeout: error.is_timeout(),
+                connected: !never_connected(&error),
                 message: redact_text(&error.to_string(), &secrets),
             }),
             Err(error) => Err(Error::Http {
                 driver: self.driver.to_owned(),
                 timeout: false,
+                connected: true,
                 message: redact_text(&error.to_string(), &secrets),
             }),
         }

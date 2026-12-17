@@ -1,5 +1,10 @@
-//! Fee rules: the gateway's cost and your commission per transaction, and the net settlement,
-//! grouped per currency (amounts in different currencies are never added together).
+//! Fee rules: the gateway's cost and your commission per transaction, the surcharge a customer
+//! pays for choosing a gateway or method, and the net settlement, grouped per currency (amounts
+//! in different currencies are never added together).
+//!
+//! Set the schedule on the manager ([`Egypay::set_fees`](crate::Egypay::set_fees)) and the
+//! picker ([`Payments::options`](crate::Payments::options)) shows each option's surcharge and
+//! fees; [`Payments::execute`](crate::Payments::execute) adds the surcharge to the attempt.
 //!
 //! ```
 //! use egypay::fees::{FeeRule, FeeSchedule};
@@ -45,6 +50,9 @@ pub struct FeeRule {
     /// Only this method kind ([`PaymentMethod::kind`](crate::PaymentMethod::kind): `card`,
     /// `wallet`, `kiosk`, …).
     pub method: Option<String>,
+    /// A name for reports (`"card processing"`, `"platform commission"`).
+    #[serde(default)]
+    pub name: Option<String>,
 }
 
 impl FeeRule {
@@ -108,6 +116,13 @@ impl FeeRule {
         self
     }
 
+    /// Name the rule.
+    #[must_use]
+    pub fn named(mut self, name: impl Into<String>) -> Self {
+        self.name = Some(name.into());
+        self
+    }
+
     /// Whether the rule applies.
     #[must_use]
     pub fn matches(&self, provider: &str, currency: &Currency, method: Option<&str>) -> bool {
@@ -158,6 +173,9 @@ pub struct FeeBreakdown {
     pub commission: Money,
     /// What is left: gross − gateway cost − commission (never below zero).
     pub net: Money,
+    /// The names of the rules that applied (gateway cost first).
+    #[serde(default)]
+    pub rules: Vec<String>,
 }
 
 /// Gateway-cost rules and commission rules. For each, the most specific matching rule applies
@@ -169,6 +187,9 @@ pub struct FeeSchedule {
     pub gateway: Vec<FeeRule>,
     /// Commission rules.
     pub commission: Vec<FeeRule>,
+    /// Customer surcharge rules: added to what the customer pays for a gateway or method.
+    #[serde(default)]
+    pub surcharge: Vec<FeeRule>,
 }
 
 fn best<'a>(
@@ -210,6 +231,38 @@ impl FeeSchedule {
         self
     }
 
+    /// Add a customer surcharge rule.
+    #[must_use]
+    pub fn surcharge(mut self, rule: FeeRule) -> Self {
+        self.surcharge.push(rule);
+        self
+    }
+
+    /// The surcharge for paying `amount` through `provider` with `method` (zero when no rule
+    /// matches).
+    #[must_use]
+    pub fn surcharge_for(&self, provider: &str, amount: &Money, method: Option<&str>) -> Money {
+        best(&self.surcharge, provider, &amount.currency, method).map_or_else(
+            || Money::new(0, amount.currency.clone()),
+            |rule| {
+                // A surcharge isn't capped by the amount: it is added to it.
+                let gross = i128::from(amount.minor.max(0));
+                let percent = (gross * i128::from(rule.bps) + 5_000) / 10_000;
+                let mut fee = percent + i128::from(rule.fixed_minor);
+                if let Some(min) = rule.min_minor {
+                    fee = fee.max(i128::from(min));
+                }
+                if let Some(max) = rule.max_minor {
+                    fee = fee.min(i128::from(max));
+                }
+                Money::new(
+                    i64::try_from(fee.max(0)).unwrap_or(i64::MAX),
+                    amount.currency.clone(),
+                )
+            },
+        )
+    }
+
     /// The fees on `amount` paid through `provider` with `method`. A transaction paid from the
     /// customer's balance (no gateway involved) is free of both.
     #[must_use]
@@ -221,13 +274,19 @@ impl FeeSchedule {
         paid_from_balance: bool,
     ) -> FeeBreakdown {
         let zero = Money::new(0, amount.currency.clone());
+        let mut rules = Vec::new();
         let (gateway_cost, commission) = if paid_from_balance {
             (zero.clone(), zero)
         } else {
-            let gateway = best(&self.gateway, provider, &amount.currency, method)
-                .map_or_else(|| zero.clone(), |rule| rule.fee(amount));
-            let commission = best(&self.commission, provider, &amount.currency, method)
-                .map_or(zero, |rule| rule.fee(amount));
+            let gateway_rule = best(&self.gateway, provider, &amount.currency, method);
+            let commission_rule = best(&self.commission, provider, &amount.currency, method);
+            for rule in [gateway_rule, commission_rule].into_iter().flatten() {
+                if let Some(name) = &rule.name {
+                    rules.push(name.clone());
+                }
+            }
+            let gateway = gateway_rule.map_or_else(|| zero.clone(), |rule| rule.fee(amount));
+            let commission = commission_rule.map_or(zero, |rule| rule.fee(amount));
             (gateway, commission)
         };
         let net = (amount.minor - gateway_cost.minor - commission.minor).max(0);
@@ -236,6 +295,7 @@ impl FeeSchedule {
             net: Money::new(net, amount.currency.clone()),
             gateway_cost,
             commission,
+            rules,
         }
     }
 

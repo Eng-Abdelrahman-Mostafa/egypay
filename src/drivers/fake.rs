@@ -32,8 +32,8 @@ use crate::checkout::{Checkout, CheckoutAction, CheckoutRequest};
 use crate::config::DriverConfig;
 use crate::error::{Error, Operation, Result};
 use crate::gateway::{
-    Capabilities, ConfigKeys, Gateway, IncomingRequest, Inquiry, OperationResult, OperationStatus,
-    PaymentRef, RefundRequest, ReturnOutcome, WebhookEvent, WebhookKind,
+    Capabilities, CardToken, ConfigKeys, Gateway, IncomingRequest, Inquiry, OperationResult,
+    OperationStatus, PaymentRef, RefundRequest, ReturnOutcome, WebhookEvent, WebhookKind,
 };
 use crate::method::PaymentMethod;
 use crate::money::{Currency, Money};
@@ -54,6 +54,9 @@ struct State {
     voids: Vec<String>,
     inquiries: Vec<String>,
     fail_next: Option<Error>,
+    fail_checkouts: Option<Error>,
+    cards: BTreeMap<String, CardToken>,
+    saved_card_charges: Vec<(String, String)>,
 }
 
 /// A driver that answers from memory. Clones share state.
@@ -92,6 +95,29 @@ impl FakeGateway {
     /// Make the next call fail with `error`.
     pub fn fail_next(&self, error: Error) {
         self.state().fail_next = Some(error);
+    }
+
+    /// Make every checkout fail with `error` until [`clear_checkout_failures`](Self::clear_checkout_failures)
+    /// (a gateway that is down or refusing). Inquiries keep working.
+    pub fn fail_checkouts(&self, error: Error) {
+        self.state().fail_checkouts = Some(error);
+    }
+
+    /// Let checkouts succeed again.
+    pub fn clear_checkout_failures(&self) {
+        self.state().fail_checkouts = None;
+    }
+
+    /// The saved-card charges received, as `(token, reference)`.
+    #[must_use]
+    pub fn saved_card_charges(&self) -> Vec<(String, String)> {
+        self.state().saved_card_charges.clone()
+    }
+
+    /// The token the fake saves for a checkout asked to save the card (option `save_card`).
+    #[must_use]
+    pub fn token_for(reference: &str) -> String {
+        format!("tok_{reference}")
     }
 
     fn take_failure(&self) -> Result<()> {
@@ -220,6 +246,7 @@ impl Gateway for FakeGateway {
                 Operation::Cancel,
                 Operation::Webhook,
                 Operation::Return,
+                Operation::ChargeSavedCard,
             ],
             methods: vec![
                 "card",
@@ -237,9 +264,24 @@ impl Gateway for FakeGateway {
 
     async fn checkout(&self, config: &DriverConfig, request: &CheckoutRequest) -> Result<Checkout> {
         request.validate()?;
+        if let Some(error) = self.state().fail_checkouts.clone() {
+            return Err(error);
+        }
         self.take_failure()?;
         let mut state = self.state();
         state.checkouts.push(request.clone());
+        let save = request
+            .options
+            .get("save_card")
+            .is_some_and(|value| value.as_bool() == Some(true) || value.as_str() == Some("true"));
+        if save {
+            state.cards.insert(
+                request.reference.clone(),
+                CardToken::new(Self::token_for(&request.reference))
+                    .last_four("4242")
+                    .brand("visa"),
+            );
+        }
         state
             .amounts
             .entry(request.reference.clone())
@@ -304,6 +346,9 @@ impl Gateway for FakeGateway {
             status
         };
         let mut inquiry = Inquiry::new(status, status.as_str());
+        if status.is_paid() {
+            inquiry.card = self.state().cards.get(&payment.reference).cloned();
+        }
         if refunded > 0 {
             inquiry.refunded = Some(Money::new(refunded, amount.currency.clone()));
         }
@@ -313,6 +358,48 @@ impl Gateway for FakeGateway {
         inquiry.amount = Some(amount);
         inquiry.raw = json!({"status": status});
         Ok(inquiry)
+    }
+
+    async fn charge_saved_card(
+        &self,
+        config: &DriverConfig,
+        request: &CheckoutRequest,
+        token: &str,
+    ) -> Result<Checkout> {
+        self.take_failure()?;
+        if !token.starts_with("tok_") {
+            return Err(Error::Provider {
+                driver: config.name.clone(),
+                status: Some(422),
+                code: Some("invalid_token".into()),
+                message: "unknown card token".into(),
+            });
+        }
+        let mut state = self.state();
+        state
+            .saved_card_charges
+            .push((token.to_owned(), request.reference.clone()));
+        state.checkouts.push(request.clone());
+        state
+            .amounts
+            .insert(request.reference.clone(), request.amount.clone());
+        state
+            .statuses
+            .insert(request.reference.clone(), PaymentStatus::Paid);
+        drop(state);
+        Ok(Checkout {
+            provider: config.name.clone(),
+            reference: request.reference.clone(),
+            provider_reference: Some(format!("fake_{}", request.reference)),
+            status: PaymentStatus::Paid,
+            action: CheckoutAction::AwaitApproval {
+                channel: "saved_card".into(),
+                qr_code: None,
+            },
+            amount: request.amount.clone(),
+            raw_request: json!({"reference": request.reference, "token": "[redacted]"}),
+            raw_response: json!({"status": "paid"}),
+        })
     }
 
     async fn refund(
@@ -414,6 +501,12 @@ impl Gateway for FakeGateway {
             .get("amount_minor")
             .and_then(Value::as_i64)
             .map(|minor| Money::new(minor, currency));
+        event.card = field("card_token").map(|token| {
+            let mut card = CardToken::new(token);
+            card.last_four = field("card_last_four");
+            card.brand = field("card_brand");
+            card
+        });
         event.raw = crate::secret::redacted(&payload, &config.secret_values());
         Ok(event)
     }
@@ -464,6 +557,7 @@ mod tests {
             driver: "fake".into(),
             message: "down".into(),
             timeout: true,
+            connected: true,
         });
         assert!(fake.inquire(&config, &payment).await.is_err());
         assert!(fake.inquire(&config, &payment).await.is_ok());

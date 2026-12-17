@@ -110,12 +110,12 @@ async fn idempotency_keys_replay_conflict_and_allow_retry_after_failure() {
             .await;
         assert!(matches!(conflict, Err(Error::IdempotencyConflict(key)) if key == "order-1"));
 
-        // A provider failure leaves a failed row; the same key can try again.
+        // A clear refusal leaves a failed row; the same key can try again.
         fake.fail_next(Error::Provider {
             driver: "fake".into(),
-            status: Some(502),
+            status: Some(422),
             code: None,
-            message: "down".into(),
+            message: "refused".into(),
         });
         let failed = payments
             .checkout(
@@ -133,6 +133,29 @@ async fn idempotency_keys_replay_conflict_and_allow_retry_after_failure() {
             .unwrap();
         assert!(!retried.replayed);
         assert_eq!(retried.payment.status, PaymentStatus::Pending);
+
+        // A server error may hide a payment the provider created: the row stays pending for
+        // reconciliation and the key is not retried.
+        fake.fail_next(Error::Provider {
+            driver: "fake".into(),
+            status: Some(502),
+            code: None,
+            message: "bad gateway".into(),
+        });
+        let unknown = payments
+            .checkout(
+                "fake",
+                CheckoutRequest::new(Money::egp(10_00)).idempotency_key("order-3"),
+            )
+            .await;
+        assert!(matches!(unknown, Err(Error::Provider { .. })));
+        let again = payments
+            .checkout(
+                "fake",
+                CheckoutRequest::new(Money::egp(10_00)).idempotency_key("order-3"),
+            )
+            .await;
+        assert!(matches!(again, Err(Error::InvalidState { .. })));
 
         // A reference can't be reused.
         let reused = payments
@@ -442,6 +465,7 @@ async fn an_ambiguous_refund_failure_keeps_the_reservation() {
         let payments = Payments::current().await.unwrap();
         let reference = paid(&payments, &fake, 100_00).await;
         fake.fail_next(Error::Http {
+            connected: true,
             driver: "fake".into(),
             message: "timed out".into(),
             timeout: true,
@@ -486,6 +510,7 @@ async fn a_refund_an_inquiry_already_counted_is_not_counted_twice() {
         let payments = Payments::current().await.unwrap();
         let reference = paid(&payments, &fake, 100_00).await;
         fake.fail_next(Error::Http {
+            connected: true,
             driver: "fake".into(),
             message: "timed out".into(),
             timeout: true,

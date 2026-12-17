@@ -79,7 +79,7 @@ async fn each_tenant_is_verified_with_its_own_secret_and_sees_only_its_payments(
                     .checkout("fake", CheckoutRequest::new(Money::egp(90_00)))
                     .await
                     .unwrap();
-                assert_eq!(started.payment.tenant_key, acme.id.to_string());
+                assert_eq!(started.payment.tenant_id, acme.id.to_string());
                 started.payment.reference
             })
             .await
@@ -170,11 +170,14 @@ async fn a_tenant_without_settings_never_falls_back_to_the_central_account() {
             .run(Arc::clone(&bare), async {
                 let egypay = common::egypay().await;
                 let config = egypay.config().clone();
+                let owner = egypay::Owner::current();
                 (
-                    TenantCredentials::new().resolve("fake", &config).await,
+                    TenantCredentials::new()
+                        .resolve(&owner, "fake", &config)
+                        .await,
                     TenantCredentials::new()
                         .fallback_to_central(true)
-                        .resolve("fake", &config)
+                        .resolve(&owner, "fake", &config)
                         .await,
                 )
             })

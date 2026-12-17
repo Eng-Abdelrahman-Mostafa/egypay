@@ -8,16 +8,23 @@ use crate::config::{DriverConfig, EgypayConfig};
 use crate::credentials::{ConfigCredentials, CredentialsResolver};
 use crate::drivers::fake::FakeGateway;
 use crate::error::{Error, Result};
+use crate::fees::FeeSchedule;
 use crate::gateway::{
     Capabilities, Gateway, IncomingRequest, Inquiry, OperationResult, PaymentRef, RefundRequest,
     ReturnOutcome, WebhookAck, WebhookEvent,
 };
 use crate::money::Money;
+use crate::routing::CircuitBreaker;
+use crate::scope::Owner;
 
 struct Inner {
     config: EgypayConfig,
     gateways: RwLock<BTreeMap<String, Arc<dyn Gateway>>>,
     resolver: RwLock<Arc<dyn CredentialsResolver>>,
+    fees: RwLock<FeeSchedule>,
+    circuits: Arc<CircuitBreaker>,
+    payouts: RwLock<BTreeMap<String, Arc<dyn crate::payouts::PayoutGateway>>>,
+    fakes: RwLock<BTreeMap<String, Arc<dyn Gateway>>>,
 }
 
 /// The payment manager, like Laravel's `Manager`: drivers by name, a default driver from config,
@@ -55,13 +62,77 @@ impl Egypay {
             .into_iter()
             .map(|gateway| (gateway.name().to_owned(), gateway))
             .collect();
+        let circuits = Arc::new(CircuitBreaker::new(
+            config.routing.circuit_threshold,
+            std::time::Duration::from_secs(config.routing.circuit_cooldown_seconds),
+        ));
+        let payouts = crate::payouts::built_in()
+            .into_iter()
+            .map(|gateway| (gateway.name().to_owned(), gateway))
+            .collect();
         Self {
             inner: Arc::new(Inner {
                 config,
                 gateways: RwLock::new(gateways),
                 resolver: RwLock::new(Arc::new(ConfigCredentials)),
+                fees: RwLock::new(FeeSchedule::default()),
+                circuits,
+                payouts: RwLock::new(payouts),
+                fakes: RwLock::new(BTreeMap::new()),
             }),
         }
+    }
+
+    /// The fee schedule (gateway costs, commissions, customer surcharges) used by the picker and
+    /// routed checkouts.
+    #[must_use]
+    pub fn fees(&self) -> FeeSchedule {
+        self.inner
+            .fees
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Replace the fee schedule.
+    pub fn set_fees(&self, fees: FeeSchedule) -> &Self {
+        *self
+            .inner
+            .fees
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = fees;
+        self
+    }
+
+    /// The circuit breaker shared by every driver of this manager.
+    #[must_use]
+    pub fn circuits(&self) -> &CircuitBreaker {
+        &self.inner.circuits
+    }
+
+    /// Register a payout driver under its [`PayoutGateway::name`](crate::payouts::PayoutGateway::name).
+    pub fn extend_payouts(&self, gateway: impl crate::payouts::PayoutGateway) -> &Self {
+        self.inner
+            .payouts
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(gateway.name().to_owned(), Arc::new(gateway));
+        self
+    }
+
+    /// The payout driver registered under `name`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::UnknownDriver`].
+    pub fn payout_gateway(&self, name: &str) -> Result<Arc<dyn crate::payouts::PayoutGateway>> {
+        self.inner
+            .payouts
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(name)
+            .cloned()
+            .ok_or_else(|| Error::UnknownDriver(name.to_owned()))
     }
 
     /// The config section.
@@ -85,16 +156,17 @@ impl Egypay {
         self
     }
 
-    /// Replace the driver used by config `name` (or a driver of that name) with a
-    /// [`FakeGateway`], and return it for scripting and assertions. Application tests use this to
-    /// run checkout code without a network.
+    /// Replace the driver used by config `name` with a [`FakeGateway`], and return it for
+    /// scripting and assertions. Application tests use this to run checkout code without a
+    /// network. Each config faked gets its own fake, so a primary and a fallback can be scripted
+    /// apart.
     pub fn fake(&self, name: &str) -> FakeGateway {
         let fake = FakeGateway::new();
-        let driver = self.inner.config.driver(name).driver;
-        self.extend_as(&driver, Arc::new(fake.clone()));
-        if driver != name {
-            self.extend_as(name, Arc::new(fake.clone()));
-        }
+        self.inner
+            .fakes
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(name.to_owned(), Arc::new(fake.clone()));
         fake
     }
 
@@ -145,12 +217,22 @@ impl Egypay {
             .ok_or_else(|| Error::UnknownDriver(name.to_owned()))
     }
 
-    /// The driver for config `name`, with credentials resolved for the current scope.
+    /// The driver for config `name`, with the current owner's credentials (the current tenant,
+    /// else the central application).
     ///
     /// # Errors
     ///
     /// [`Error::UnknownDriver`], or the resolver's error.
     pub async fn driver(&self, name: &str) -> Result<Driver> {
+        self.driver_for(&Owner::current(), name).await
+    }
+
+    /// The driver for config `name` with `owner`'s credentials.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::UnknownDriver`], or the resolver's error.
+    pub async fn driver_for(&self, owner: &Owner, name: &str) -> Result<Driver> {
         let resolver = Arc::clone(
             &self
                 .inner
@@ -158,17 +240,33 @@ impl Egypay {
                 .read()
                 .unwrap_or_else(PoisonError::into_inner),
         );
-        let mut config = resolver.resolve(name, &self.inner.config).await?;
+        let mut config = resolver.resolve(owner, name, &self.inner.config).await?;
         if config.name.is_empty() {
             config.name = name.to_owned();
         }
         if config.driver.is_empty() {
             config.driver.clone_from(&config.name);
         }
-        let gateway = self
-            .gateway(&config.driver)
-            .or_else(|_| self.gateway(name))?;
-        Ok(Driver { gateway, config })
+        // A fake standing in for this config wins over the driver the config names.
+        let faked = self
+            .inner
+            .fakes
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(name)
+            .cloned();
+        let gateway = match faked {
+            Some(gateway) => gateway,
+            None => self
+                .gateway(&config.driver)
+                .or_else(|_| self.gateway(name))?,
+        };
+        Ok(Driver {
+            gateway,
+            config,
+            owner: owner.key().to_owned(),
+            circuits: Some(Arc::clone(&self.inner.circuits)),
+        })
     }
 
     /// The default driver (`EGYPAY_DEFAULT`; with the `tenancy` feature, the current tenant's
@@ -192,15 +290,34 @@ impl Egypay {
     /// [`Error::UnknownDriver`].
     pub fn driver_with(&self, config: DriverConfig) -> Result<Driver> {
         let gateway = self.gateway(&config.driver)?;
-        Ok(Driver { gateway, config })
+        Ok(Driver {
+            gateway,
+            config,
+            owner: String::new(),
+            circuits: None,
+        })
     }
 }
 
 /// A driver bound to the credentials resolved for it.
+///
+/// Its provider calls refuse to run inside an egypay database transaction (a slow provider would
+/// hold row locks), and checkouts and inquiries feed the manager's circuit breaker.
 #[derive(Clone)]
 pub struct Driver {
     gateway: Arc<dyn Gateway>,
     config: DriverConfig,
+    owner: String,
+    circuits: Option<Arc<CircuitBreaker>>,
+}
+
+fn outside_transaction(driver: &str) -> Result<()> {
+    if crate::store::in_transaction() {
+        return Err(Error::Framework(format!(
+            "egypay refused to call provider `{driver}` inside a database transaction"
+        )));
+    }
+    Ok(())
 }
 
 impl std::fmt::Debug for Driver {
@@ -226,6 +343,10 @@ impl Driver {
         &self.config
     }
 
+    pub(crate) fn config_mut(&mut self) -> &mut DriverConfig {
+        &mut self.config
+    }
+
     /// The gateway.
     #[must_use]
     pub fn gateway(&self) -> &Arc<dyn Gateway> {
@@ -238,14 +359,36 @@ impl Driver {
         self.gateway.capabilities()
     }
 
+    /// Whether the circuit breaker lets this gateway be called now.
+    #[must_use]
+    pub fn circuit_closed(&self) -> bool {
+        self.circuits
+            .as_ref()
+            .is_none_or(|circuits| circuits.is_closed(&self.owner, &self.config.name))
+    }
+
+    fn record<T>(&self, result: &Result<T>) {
+        if let Some(circuits) = &self.circuits {
+            circuits.record(&self.owner, &self.config.name, result.as_ref().map(|_| ()));
+        }
+    }
+
     /// Start a payment (validates the request first).
     ///
     /// # Errors
     ///
-    /// The request's validation error or the provider's error.
+    /// The request's validation error, [`Error::CircuitOpen`], or the provider's error.
     pub async fn checkout(&self, request: &CheckoutRequest) -> Result<Checkout> {
         request.validate()?;
-        let checkout = self.gateway.checkout(&self.config, request).await?;
+        outside_transaction(&self.config.name)?;
+        if !self.circuit_closed() {
+            return Err(Error::CircuitOpen {
+                driver: self.config.name.clone(),
+            });
+        }
+        let result = self.gateway.checkout(&self.config, request).await;
+        self.record(&result);
+        let checkout = result?;
         tracing::info!(
             provider = %self.config.name,
             reference = %checkout.reference,
@@ -255,13 +398,42 @@ impl Driver {
         Ok(checkout)
     }
 
+    /// Charge a saved card.
+    ///
+    /// # Errors
+    ///
+    /// The request's validation error, [`Error::CircuitOpen`], [`Error::Unsupported`], or the
+    /// provider's error.
+    pub async fn charge_saved_card(
+        &self,
+        request: &CheckoutRequest,
+        token: &str,
+    ) -> Result<Checkout> {
+        request.validate()?;
+        outside_transaction(&self.config.name)?;
+        if !self.circuit_closed() {
+            return Err(Error::CircuitOpen {
+                driver: self.config.name.clone(),
+            });
+        }
+        let result = self
+            .gateway
+            .charge_saved_card(&self.config, request, token)
+            .await;
+        self.record(&result);
+        result
+    }
+
     /// Ask the provider for a payment's state.
     ///
     /// # Errors
     ///
     /// The provider's error.
     pub async fn inquire(&self, payment: &PaymentRef) -> Result<Inquiry> {
-        self.gateway.inquire(&self.config, payment).await
+        outside_transaction(&self.config.name)?;
+        let result = self.gateway.inquire(&self.config, payment).await;
+        self.record(&result);
+        result
     }
 
     /// Refund.
@@ -280,6 +452,7 @@ impl Driver {
                 request.amount, payment.amount
             )));
         }
+        outside_transaction(&self.config.name)?;
         self.gateway.refund(&self.config, payment, request).await
     }
 
@@ -289,6 +462,7 @@ impl Driver {
     ///
     /// The provider's error, or [`Error::Unsupported`].
     pub async fn void(&self, payment: &PaymentRef) -> Result<OperationResult> {
+        outside_transaction(&self.config.name)?;
         self.gateway.void(&self.config, payment).await
     }
 
@@ -298,6 +472,7 @@ impl Driver {
     ///
     /// The provider's error, or [`Error::Unsupported`].
     pub async fn capture(&self, payment: &PaymentRef, amount: &Money) -> Result<OperationResult> {
+        outside_transaction(&self.config.name)?;
         self.gateway.capture(&self.config, payment, amount).await
     }
 
@@ -307,6 +482,7 @@ impl Driver {
     ///
     /// The provider's error, or [`Error::Unsupported`].
     pub async fn cancel(&self, payment: &PaymentRef) -> Result<OperationResult> {
+        outside_transaction(&self.config.name)?;
         self.gateway.cancel(&self.config, payment).await
     }
 
@@ -406,7 +582,7 @@ mod tests {
         fake.assert_checkout_count(1);
 
         egypay.resolve_credentials_with(crate::credentials::from_fn(
-            |name, base: EgypayConfig| async move {
+            |_owner, name, base: EgypayConfig| async move {
                 Ok(base.driver(&name).credential("secret_key", "tenant"))
             },
         ));

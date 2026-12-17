@@ -1,9 +1,11 @@
-//! Where a driver's credentials come from for the current call.
+//! Where a driver's credentials come from, per owner.
 //!
-//! The default, [`ConfigCredentials`], reads the `egypay` config section (from the environment).
-//! With the `tenancy` feature, [`TenantCredentials`](crate::tenancy::TenantCredentials) reads the
-//! current tenant's own merchant account. [`from_fn`] adapts any async lookup, for credentials
-//! kept in an application's settings table.
+//! Every lookup names the [`Owner`] whose merchant account is wanted: the central application or
+//! one tenant. The default, [`ConfigCredentials`], reads the `egypay` config section (from the
+//! environment) for every owner. With the `tenancy` feature,
+//! [`TenantCredentials`](crate::tenancy::TenantCredentials) reads a tenant's own account from its
+//! tenant data. [`SettingsCredentials`](crate::settings_credentials::SettingsCredentials) reads a
+//! spatie/laravel-settings table. [`from_fn`] adapts any async lookup.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -13,12 +15,17 @@ use async_trait::async_trait;
 
 use crate::config::{DriverConfig, EgypayConfig};
 use crate::error::Result;
+use crate::scope::Owner;
 
-/// Resolves the [`DriverConfig`] for a driver name in the current scope (request, tenant).
+/// Resolves the [`DriverConfig`] for a driver name and an owner.
 #[async_trait]
 pub trait CredentialsResolver: Send + Sync + 'static {
-    /// The config for `name`. `base` is the application's `egypay` config section.
-    async fn resolve(&self, name: &str, base: &EgypayConfig) -> Result<DriverConfig>;
+    /// The config for `name` of `owner`. `base` is the application's `egypay` config section.
+    ///
+    /// A resolver must never hand one owner another owner's secrets unless it was explicitly
+    /// configured to (a tenant sharing the central account): the secret also verifies webhooks.
+    async fn resolve(&self, owner: &Owner, name: &str, base: &EgypayConfig)
+    -> Result<DriverConfig>;
 }
 
 /// The application config, as is.
@@ -27,12 +34,17 @@ pub struct ConfigCredentials;
 
 #[async_trait]
 impl CredentialsResolver for ConfigCredentials {
-    async fn resolve(&self, name: &str, base: &EgypayConfig) -> Result<DriverConfig> {
+    async fn resolve(
+        &self,
+        _owner: &Owner,
+        name: &str,
+        base: &EgypayConfig,
+    ) -> Result<DriverConfig> {
         Ok(base.driver(name))
     }
 }
 
-type Lookup = dyn Fn(String, EgypayConfig) -> Pin<Box<dyn Future<Output = Result<DriverConfig>> + Send>>
+type Lookup = dyn Fn(Owner, String, EgypayConfig) -> Pin<Box<dyn Future<Output = Result<DriverConfig>> + Send>>
     + Send
     + Sync;
 
@@ -42,18 +54,21 @@ type Lookup = dyn Fn(String, EgypayConfig) -> Pin<Box<dyn Future<Output = Result
 /// use egypay::credentials::from_fn;
 /// use egypay::DriverConfig;
 ///
-/// let resolver = from_fn(|name, base| async move {
-///     // Look the merchant account up in your settings table here.
+/// let resolver = from_fn(|owner, name, base| async move {
+///     // Look the merchant account of `owner` up in your settings table here.
+///     let _ = owner;
 ///     Ok(base.driver(&name).credential("secret_key", "sk_test_from_settings"))
 /// });
 /// # let _ = resolver;
 /// ```
 pub fn from_fn<F, Fut>(lookup: F) -> FnCredentials
 where
-    F: Fn(String, EgypayConfig) -> Fut + Send + Sync + 'static,
+    F: Fn(Owner, String, EgypayConfig) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = Result<DriverConfig>> + Send + 'static,
 {
-    FnCredentials(Arc::new(move |name, base| Box::pin(lookup(name, base))))
+    FnCredentials(Arc::new(move |owner, name, base| {
+        Box::pin(lookup(owner, name, base))
+    }))
 }
 
 /// See [`from_fn`].
@@ -68,22 +83,13 @@ impl std::fmt::Debug for FnCredentials {
 
 #[async_trait]
 impl CredentialsResolver for FnCredentials {
-    async fn resolve(&self, name: &str, base: &EgypayConfig) -> Result<DriverConfig> {
-        (self.0)(name.to_owned(), base.clone()).await
-    }
-}
-
-/// The current scope's key for scoping transactions and webhook receipts: the tenant id with the
-/// `tenancy` feature inside a tenant, `None` (central) otherwise.
-#[must_use]
-pub fn current_scope() -> Option<String> {
-    #[cfg(feature = "tenancy")]
-    {
-        ::tenancy::current_id().map(|id| id.to_string())
-    }
-    #[cfg(not(feature = "tenancy"))]
-    {
-        None
+    async fn resolve(
+        &self,
+        owner: &Owner,
+        name: &str,
+        base: &EgypayConfig,
+    ) -> Result<DriverConfig> {
+        (self.0)(owner.clone(), name.to_owned(), base.clone()).await
     }
 }
 
@@ -95,14 +101,21 @@ mod tests {
     async fn config_and_fn_resolvers() {
         let base = EgypayConfig::default()
             .with_driver(DriverConfig::new("paymob").credential("secret_key", "a"));
-        let config = ConfigCredentials.resolve("paymob", &base).await.unwrap();
+        let config = ConfigCredentials
+            .resolve(&Owner::Central, "paymob", &base)
+            .await
+            .unwrap();
         assert_eq!(config.secret("secret_key").unwrap().expose(), "a");
 
-        let resolver = from_fn(|name, base: EgypayConfig| async move {
-            Ok(base.driver(&name).credential("secret_key", "b"))
+        let resolver = from_fn(|owner: Owner, name, base: EgypayConfig| async move {
+            Ok(base
+                .driver(&name)
+                .credential("secret_key", format!("b-{}", owner.key())))
         });
-        let config = resolver.resolve("paymob", &base).await.unwrap();
-        assert_eq!(config.secret("secret_key").unwrap().expose(), "b");
-        assert!(current_scope().is_none());
+        let config = resolver
+            .resolve(&Owner::Tenant("7".into()), "paymob", &base)
+            .await
+            .unwrap();
+        assert_eq!(config.secret("secret_key").unwrap().expose(), "b-7");
     }
 }

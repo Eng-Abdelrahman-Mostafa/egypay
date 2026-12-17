@@ -13,6 +13,7 @@
 //! | Route | Purpose |
 //! | --- | --- |
 //! | `ANY /{prefix}/webhooks/{driver}/{tenant?}` | provider webhooks (signature verified over the raw body) |
+//! | `ANY /{prefix}/callback/{tenant?}` | one webhook URL for every gateway: the provider is the one whose signature verifies |
 //! | `GET\|POST /{prefix}/return/{driver}/{tenant?}` | browser return: verify, inquire, redirect |
 //! | `GET /{prefix}/transactions/{reference}/{tenant?}` | polling status (404 unless `EGYPAY_STATUS_ROUTE=true`) |
 
@@ -23,9 +24,23 @@ use laravel::routing::{Params, Router};
 
 use crate::config::EgypayConfig;
 use crate::gateway::IncomingRequest;
-use crate::payments::{Payments, tenant_key};
+use crate::payments::Payments;
+use crate::scope::Scope;
 use crate::status::PaymentStatus;
 use crate::store;
+
+/// The scope a URL's tenant segment names (none: central).
+fn url_scope(tenant: Option<String>) -> Scope {
+    match tenant.filter(|tenant| !tenant.is_empty()) {
+        Some(tenant) => Scope::Tenant(tenant),
+        None => Scope::Central,
+    }
+}
+
+/// Payments for `scope`, inside it.
+async fn payments_in(scope: &Scope) -> crate::Result<Payments> {
+    Ok(Payments::current().await?.scope(scope.clone()))
+}
 
 /// Register the routes under the default `egypay` prefix.
 pub fn routes(router: &mut Router) {
@@ -42,6 +57,7 @@ pub fn routes_with_prefix(router: &mut Router, prefix: &str) {
     let prefix = format!("/{}", prefix.trim_matches('/'));
     router.prefix(&prefix).group(|route| {
         route.any("/webhooks/{driver}/{tenant?}", webhook);
+        route.any("/callback/{tenant?}", callback);
         route.on(
             &[Method::GET, Method::POST],
             "/return/{driver}/{tenant?}",
@@ -103,12 +119,35 @@ async fn webhook(
     body: Bytes,
 ) -> Response {
     let request = incoming(&method, &headers, &uri, &body);
-    let tenant = tenant.unwrap_or_default();
-    let handled = crate::scope::in_tenant(&tenant, async {
-        let payments = Payments::current().await?;
-        Ok::<_, crate::Error>(crate::webhook::handle(&payments, &driver, &request).await)
-    })
-    .await;
+    let scope = url_scope(tenant);
+    let handled = scope
+        .run(async {
+            let payments = payments_in(&scope).await?;
+            Ok::<_, crate::Error>(crate::webhook::handle(&payments, &driver, &request).await)
+        })
+        .await;
+    match handled {
+        Ok(Ok(response)) => respond(response.status, response.content_type, response.body),
+        Ok(Err(error)) => json_error(error.webhook_status(), "webhook could not be handled"),
+        Err(error) => tenant_error(&error),
+    }
+}
+
+async fn callback(
+    Params(tenant): Params<Option<String>>,
+    method: Method,
+    headers: HeaderMap,
+    uri: Uri,
+    body: Bytes,
+) -> Response {
+    let request = incoming(&method, &headers, &uri, &body);
+    let scope = url_scope(tenant);
+    let handled = scope
+        .run(async {
+            let payments = payments_in(&scope).await?;
+            Ok::<_, crate::Error>(crate::webhook::handle_any(&payments, &request).await)
+        })
+        .await;
     match handled {
         Ok(Ok(response)) => respond(response.status, response.content_type, response.body),
         Ok(Err(error)) => json_error(error.webhook_status(), "webhook could not be handled"),
@@ -146,9 +185,10 @@ async fn return_page(
     body: Bytes,
 ) -> Response {
     let request = incoming(&method, &headers, &uri, &body);
-    let tenant = tenant.unwrap_or_default();
-    let target =
-        crate::scope::in_tenant(&tenant, async { resolve_return(&driver, &request).await }).await;
+    let scope = url_scope(tenant);
+    let target = scope
+        .run(async { resolve_return(&scope, &driver, &request).await })
+        .await;
     match target {
         Ok(Ok(url)) => redirect(&url),
         Ok(Err(error)) => json_error(error.webhook_status(), "return could not be handled"),
@@ -158,10 +198,15 @@ async fn return_page(
 
 /// Where to send the browser: verify what can be verified, inquire, never settle from the return
 /// itself.
-async fn resolve_return(provider: &str, request: &IncomingRequest) -> crate::Result<String> {
-    let payments = Payments::current().await?;
+async fn resolve_return(
+    scope: &Scope,
+    provider: &str,
+    request: &IncomingRequest,
+) -> crate::Result<String> {
+    let payments = payments_in(scope).await?;
+    let owner = payments.owner();
     let pages = payments.egypay().config().returns.clone();
-    let driver = payments.egypay().driver(provider).await?;
+    let driver = payments.driver_for(&owner, provider).await?;
     let outcome = match driver.verify_return(request) {
         Ok(outcome) => outcome,
         Err(error) => {
@@ -169,14 +214,18 @@ async fn resolve_return(provider: &str, request: &IncomingRequest) -> crate::Res
             return Ok(page_url(&pages.pending_url, None, "unverified"));
         }
     };
-    let payment = store::find_for_provider(
-        &tenant_key(),
-        provider,
-        outcome.reference.as_deref(),
-        outcome.provider_reference.as_deref(),
-        None,
-    )
-    .await?;
+    let payment = payments
+        .in_storage(
+            &owner,
+            store::find_for_provider(
+                owner.key(),
+                provider,
+                outcome.reference.as_deref(),
+                outcome.provider_reference.as_deref(),
+                None,
+            ),
+        )
+        .await?;
     let Some(payment) = payment else {
         return Ok(page_url(&pages.pending_url, None, "unknown"));
     };
@@ -198,15 +247,16 @@ async fn resolve_return(provider: &str, request: &IncomingRequest) -> crate::Res
 }
 
 async fn status(Params((reference, tenant)): Params<(String, Option<String>)>) -> Response {
-    let tenant = tenant.unwrap_or_default();
-    let looked_up = crate::scope::in_tenant(&tenant, async {
-        let payments = Payments::current().await?;
-        if !payments.egypay().config().status_route {
-            return Ok(None);
-        }
-        payments.find(&reference).await
-    })
-    .await;
+    let scope = url_scope(tenant);
+    let looked_up = scope
+        .run(async {
+            let payments = payments_in(&scope).await?;
+            if !payments.egypay().config().status_route {
+                return Ok(None);
+            }
+            payments.find(&reference).await
+        })
+        .await;
     match looked_up {
         Ok(Ok(Some(payment))) => {
             respond(200, "application/json", payment.to_frontend().to_string())

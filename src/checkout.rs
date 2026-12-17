@@ -178,6 +178,11 @@ pub struct CheckoutRequest {
     /// Makes [`Payments::checkout`](crate::Payments::checkout) safe to retry: the same key
     /// returns the first checkout instead of starting another payment.
     pub idempotency_key: Option<String>,
+    /// For a central checkout: the tenant the central application collects for. The payment is
+    /// made with the central account and mirrored into the tenant's payments (see
+    /// [`Payments`](crate::Payments)).
+    #[serde(default)]
+    pub on_behalf_of: Option<String>,
 }
 
 impl CheckoutRequest {
@@ -198,6 +203,7 @@ impl CheckoutRequest {
             metadata: Map::new(),
             options: Map::new(),
             idempotency_key: None,
+            on_behalf_of: None,
         }
     }
 
@@ -276,6 +282,20 @@ impl CheckoutRequest {
     pub fn option(mut self, key: &str, value: impl Into<Value>) -> Self {
         self.options.insert(key.to_owned(), value.into());
         self
+    }
+
+    /// Collect on behalf of tenant `tenant` (a central checkout only).
+    #[must_use]
+    pub fn on_behalf_of(mut self, tenant: impl std::fmt::Display) -> Self {
+        self.on_behalf_of = Some(tenant.to_string());
+        self
+    }
+
+    /// Ask the gateway to save the card for later charges (option `save_card`; needs a
+    /// [`Customer::id`]).
+    #[must_use]
+    pub fn save_card(self) -> Self {
+        self.option("save_card", true)
     }
 
     /// Set the idempotency key.

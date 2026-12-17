@@ -1,10 +1,14 @@
 //! Events dispatched through the framework's event bus.
 //!
-//! Payment events are dispatched after the database transaction that changed the payment commits,
-//! so a listener always sees the committed row. Listen with
-//! `events.listen(async |event: Event<egypay::events::PaymentSucceeded>| { .. })` or a
-//! `#[listener]` function. Make fulfilment listeners queued: a failing listener is logged and does
-//! not undo (or retry) the payment change.
+//! Payment events go through an outbox: the transaction that changes a payment also writes one
+//! outbox row per change (unique, so a change is recorded exactly once). After the commit the row
+//! is delivered: its events are dispatched **in the owner's scope** (inside the tenant whose
+//! payment changed), so a listener always sees the committed row. A listener that fails leaves the
+//! row pending; `egypay:outbox` (or the next reconciliation) delivers it again. Delivery is
+//! therefore at least once: make listeners idempotent on `payment.reference`.
+//!
+//! Listen with `events.listen(async |event: Event<egypay::events::PaymentSucceeded>| { .. })` or a
+//! `#[listener]` function.
 
 use crate::gateway::WebhookEvent;
 use crate::money::Money;
@@ -102,14 +106,25 @@ pub struct AmountMismatch {
     pub source: Source,
 }
 
+/// A payment needs a person: it was paid after it failed, expired or was cancelled, or another
+/// attempt of its intent was already paid (the customer paid twice). Usually a refund follows.
+#[derive(Debug, Clone)]
+#[non_exhaustive]
+pub struct PaymentNeedsReview {
+    /// The payment, as committed (`needs_review` is set).
+    pub payment: PaymentTransaction,
+    /// Why.
+    pub reason: String,
+}
+
 /// A webhook passed verification and was stored (before processing).
 #[derive(Debug, Clone)]
 #[non_exhaustive]
 pub struct WebhookReceived {
     /// The driver config name.
     pub provider: String,
-    /// The tenant the URL named (`""` for central).
-    pub tenant_key: String,
+    /// The owner the URL named (`""` for central).
+    pub tenant_id: String,
     /// The verified event.
     pub event: WebhookEvent,
     /// `true` when this event was received before (a replay or a provider retry).
@@ -120,10 +135,10 @@ pub struct WebhookReceived {
 #[derive(Debug, Clone)]
 #[non_exhaustive]
 pub struct WebhookRejected {
-    /// The driver name from the URL.
+    /// The driver name from the URL (empty for the single callback URL when nothing verified).
     pub provider: String,
-    /// The tenant the URL named (`""` for central).
-    pub tenant_key: String,
+    /// The owner the URL named (`""` for central).
+    pub tenant_id: String,
     /// Why, without secrets.
     pub reason: String,
     /// The HTTP status answered.
@@ -147,6 +162,7 @@ pub(crate) enum Queued {
     Refunded(PaymentRefunded),
     Changed(PaymentStatusChanged),
     Mismatch(AmountMismatch),
+    Review(PaymentNeedsReview),
 }
 
 impl Pending {
@@ -206,9 +222,9 @@ impl Pending {
         }));
     }
 
-    /// Dispatch everything. A failing listener is logged, not returned: the payment change is
-    /// already committed.
-    pub(crate) async fn dispatch(self) {
+    /// Dispatch everything; the first listener error, after trying every event.
+    pub(crate) async fn dispatch(self) -> std::result::Result<(), String> {
+        let mut first = None;
         for event in self.0 {
             let result = match event {
                 Queued::Succeeded(event) => laravel::event::dispatch(event).await,
@@ -220,11 +236,14 @@ impl Pending {
                 Queued::Refunded(event) => laravel::event::dispatch(event).await,
                 Queued::Changed(event) => laravel::event::dispatch(event).await,
                 Queued::Mismatch(event) => laravel::event::dispatch(event).await,
+                Queued::Review(event) => laravel::event::dispatch(event).await,
             };
             if let Err(error) = result {
                 tracing::error!(error = %error, "an egypay event listener failed");
+                first.get_or_insert_with(|| error.to_string());
             }
         }
+        first.map_or(Ok(()), Err)
     }
 }
 

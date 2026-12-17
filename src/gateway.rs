@@ -172,8 +172,64 @@ pub struct Inquiry {
     pub refunded: Option<Money>,
     /// How it was paid, when reported.
     pub method: Option<PaymentMethod>,
+    /// The card the provider saved for later charges, when the checkout asked for it.
+    pub card: Option<CardToken>,
     /// The provider's response, redacted.
     pub raw: Value,
+}
+
+/// A card a provider saved for later charges.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct CardToken {
+    /// The provider's token. Treat it as a secret: it is stored encrypted.
+    pub token: String,
+    /// The last four digits.
+    pub last_four: Option<String>,
+    /// The brand (`visa`, `mastercard`, `meeza`, …).
+    pub brand: Option<String>,
+    /// Expiry month (1–12).
+    pub expiry_month: Option<u8>,
+    /// Expiry year (four digits).
+    pub expiry_year: Option<u16>,
+}
+
+impl CardToken {
+    /// A token with nothing else known.
+    #[must_use]
+    pub fn new(token: impl Into<String>) -> Self {
+        Self {
+            token: token.into(),
+            last_four: None,
+            brand: None,
+            expiry_month: None,
+            expiry_year: None,
+        }
+    }
+
+    /// Set the last four digits.
+    #[must_use]
+    pub fn last_four(mut self, digits: impl Into<String>) -> Self {
+        self.last_four = Some(digits.into());
+        self
+    }
+
+    /// Set the brand.
+    #[must_use]
+    pub fn brand(mut self, brand: impl Into<String>) -> Self {
+        self.brand = Some(brand.into());
+        self
+    }
+}
+
+impl std::fmt::Debug for CardToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CardToken")
+            .field("token", &"[redacted]")
+            .field("last_four", &self.last_four)
+            .field("brand", &self.brand)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Inquiry {
@@ -189,6 +245,7 @@ impl Inquiry {
             amount: None,
             refunded: None,
             method: None,
+            card: None,
             raw: Value::Null,
         }
     }
@@ -426,6 +483,8 @@ pub struct WebhookEvent {
     pub event_key: String,
     /// The signed timestamp, as Unix seconds, when the provider signs one.
     pub signed_at: Option<i64>,
+    /// The card the provider saved, when the payment asked for it and the signature covers it.
+    pub card: Option<CardToken>,
     /// The payload, redacted.
     pub raw: Value,
 }
@@ -451,6 +510,7 @@ impl WebhookEvent {
             method: None,
             event_key: event_key.into(),
             signed_at: None,
+            card: None,
             raw: Value::Null,
         }
     }
@@ -545,6 +605,17 @@ pub trait Gateway: Send + Sync + 'static {
         _payment: &PaymentRef,
     ) -> Result<OperationResult> {
         Err(Error::unsupported(self.name(), Operation::Cancel))
+    }
+
+    /// Charge a card saved by an earlier payment (`token` from [`CardToken::token`]). The
+    /// checkout may still need the customer (3-D Secure), like any other.
+    async fn charge_saved_card(
+        &self,
+        _config: &DriverConfig,
+        _request: &CheckoutRequest,
+        _token: &str,
+    ) -> Result<Checkout> {
+        Err(Error::unsupported(self.name(), Operation::ChargeSavedCard))
     }
 
     /// Verify a webhook's signature over the raw request and normalise it.

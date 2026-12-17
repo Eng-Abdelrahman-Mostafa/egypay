@@ -9,12 +9,15 @@ use crate::manager::Egypay;
 
 /// Registers egypay: the `egypay` config section (from the environment), the [`Egypay`]
 /// manager, the migrations, the `egypay:*` commands and (unless `EGYPAY_ROUTES=false`) the
-/// webhook, return and status routes. With the `tenancy` feature the manager resolves
+/// webhook, callback, return and status routes. With the `tenancy` feature the manager resolves
 /// credentials with [`TenantCredentials`](crate::tenancy::TenantCredentials).
 ///
-/// The migrations run on the central connection, so the provider pins the payment tables to it
-/// (unless `EGYPAY_DB_CONNECTION` names another): with one database per tenant, checkout inside
-/// a tenant scope still uses the central tables.
+/// The provider adds [`migrations::central`](crate::migrations::central) to the application's
+/// migrations. Where payment rows are read and written is
+/// [`Storage`](crate::config::Storage) (`EGYPAY_STORAGE`): `central` (the default) keeps every
+/// owner's rows in the central database, `scoped` keeps each owner's rows on its own connection
+/// (then add [`migrations::tenant`](crate::migrations::tenant) to the tenant migrations; see
+/// [`migrations`](crate::migrations) for every layout).
 ///
 /// ```no_run
 /// # fn configure(app: laravel::foundation::ApplicationBuilder) -> laravel::foundation::ApplicationBuilder {
@@ -47,10 +50,10 @@ impl EgypayServiceProvider {
         }
     }
 
-    /// Don't add the migrations (add [`migrations`](crate::migrations()) to your tenant
-    /// migrations instead). The payment tables are then read on the current default connection,
-    /// which is the tenant's inside a tenant scope; set `EGYPAY_DB_CONNECTION` if you create them
-    /// on a fixed connection yourself.
+    /// Don't add the migrations to the central ones (with a database per tenant, when only
+    /// tenants take payments: add [`migrations::tenant`](crate::migrations::tenant) to the tenant
+    /// migrations instead). Unless `EGYPAY_STORAGE` is set, this also selects
+    /// [`Storage::Scoped`](crate::config::Storage::Scoped), as 0.1 did.
     #[must_use]
     pub const fn without_migrations(mut self) -> Self {
         self.migrations = false;
@@ -65,7 +68,7 @@ impl EgypayServiceProvider {
     }
 
     /// Configure the manager when it is built: register custom drivers with
-    /// [`Egypay::extend`], swap the credentials resolver.
+    /// [`Egypay::extend`], swap the credentials resolver, set fee rules.
     #[must_use]
     pub const fn configure(mut self, configure: fn(&Egypay)) -> Self {
         self.configure = Some(configure);
@@ -78,8 +81,14 @@ impl ServiceProvider for EgypayServiceProvider {
         if config.get::<EgypayConfig>().is_none() {
             config.set(EgypayConfig::from_env(env));
         }
-        if self.migrations {
-            pin_central_connection(config, env);
+        // 0.1 compatibility: without the central migrations the tables were created per tenant
+        // and egypay followed the tenant connection. Keep that unless EGYPAY_STORAGE says.
+        if !self.migrations
+            && env
+                .get::<String>("EGYPAY_STORAGE")
+                .is_none_or(|value| value.is_empty())
+        {
+            config.section_mut::<EgypayConfig>().storage = crate::config::Storage::Scoped;
         }
     }
 
@@ -96,7 +105,7 @@ impl ServiceProvider for EgypayServiceProvider {
             Ok(egypay)
         });
         if self.migrations {
-            app.migrations().add(crate::migrations::migrations());
+            app.migrations().add(crate::migrations::central());
         }
         crate::commands::register(app);
         let config = app
@@ -110,47 +119,4 @@ impl ServiceProvider for EgypayServiceProvider {
                 .routes(move |router| crate::routes::routes_with_prefix(router, &prefix));
         }
     }
-}
-
-/// The provider adds the migrations to the application's own, so the tables are created on the
-/// central connection. Inside a tenant scope with one database per tenant the default connection
-/// is the tenant's, which has no payment tables; name the central connection explicitly, unless
-/// `EGYPAY_DB_CONNECTION` already names one.
-///
-/// The central connection is `TENANCY_CENTRAL_CONNECTION` when set, otherwise the application's
-/// configured default (`DB_CONNECTION`), read before any tenant scope can change it.
-fn pin_central_connection(config: &mut Config, env: &Env) {
-    if config
-        .get::<EgypayConfig>()
-        .is_some_and(|egypay| egypay.connection.is_some())
-    {
-        return;
-    }
-    let central = central_connection(config)
-        .or_else(|| {
-            env.get::<String>("TENANCY_CENTRAL_CONNECTION")
-                .filter(|name| !name.is_empty())
-        })
-        .or_else(|| {
-            config
-                .get::<laravel::config::database::Database>()
-                .map(|database| database.default.clone())
-                .filter(|name| !name.is_empty())
-        });
-    if let Some(central) = central {
-        config.section_mut::<EgypayConfig>().connection = Some(central);
-    }
-}
-
-#[cfg(feature = "tenancy")]
-fn central_connection(config: &Config) -> Option<String> {
-    config
-        .get::<::tenancy::TenancyConfig>()
-        .and_then(|tenancy| tenancy.central_connection.clone())
-        .filter(|name| !name.is_empty())
-}
-
-#[cfg(not(feature = "tenancy"))]
-fn central_connection(_config: &Config) -> Option<String> {
-    None
 }
