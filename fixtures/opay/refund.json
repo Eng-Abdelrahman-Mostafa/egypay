@@ -5,11 +5,9 @@
     "reference": "refund_fixture",
     "orderNo": "211004140885529999",
     "originalReference": "pay_fixture",
+    "originalOrderNo": "211003140885503763",
+    "country": "EG",
     "orderStatus": "SUCCESS",
-    "amount": {
-      "total": 10000,
-      "currency": "EGP"
-    },
     "refundAmount": {
       "total": 2500,
       "currency": "EGP"

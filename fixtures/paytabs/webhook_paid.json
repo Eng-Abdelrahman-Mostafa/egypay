@@ -32,7 +32,7 @@
     "expiryYear": 2030
   },
   "serviceId": 2,
-  "profileId": 12345,
+  "profile_id": 12345,
   "merchantId": 67890,
   "trace": "PMNT0403.65D58A10.0001A2B3"
 }

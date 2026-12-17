@@ -129,6 +129,25 @@ fn amount_of(value: &Value) -> Option<Money> {
     Some(Money::new(total, currency))
 }
 
+/// `value` with every object's keys in alphabetical order, at every depth. OPay signs the
+/// request JSON "sorted according to the alphabetical order of the request keys".
+#[must_use]
+pub fn sorted(value: &Value) -> Value {
+    match value {
+        Value::Object(map) => {
+            let mut keys: Vec<&String> = map.keys().collect();
+            keys.sort();
+            Value::Object(
+                keys.into_iter()
+                    .map(|key| (key.clone(), sorted(&map[key])))
+                    .collect(),
+            )
+        }
+        Value::Array(items) => Value::Array(items.iter().map(sorted).collect()),
+        other => other.clone(),
+    }
+}
+
 async fn signed_post<'a>(
     config: &'a DriverConfig,
     path: &str,
@@ -137,8 +156,8 @@ async fn signed_post<'a>(
 ) -> Result<(Http<'a>, HttpResponse)> {
     let secret = config.secret("secret_key")?;
     let merchant = config.require("merchant_id")?;
-    let raw =
-        serde_json::to_string(body).map_err(|error| Error::InvalidRequest(error.to_string()))?;
+    let raw = serde_json::to_string(&sorted(body))
+        .map_err(|error| Error::InvalidRequest(error.to_string()))?;
     let signature = hmac_sha512_hex(secret.expose().as_bytes(), raw.as_bytes());
     let http = Http::new(config);
     let response = http
@@ -289,8 +308,9 @@ impl Gateway for OPay {
             "country": country(config),
             "reference": request.refund_reference,
             "originalReference": payment.reference,
-            "amount": {"total": payment.amount.minor, "currency": payment.amount.currency.code()},
-            "refundAmount": {"total": request.amount.minor, "currency": request.amount.currency.code()},
+            // The documented request has one amount, the refund's: OPay answers with it as
+            // `refundAmount`.
+            "amount": {"total": request.amount.minor, "currency": request.amount.currency.code()},
         });
         if let Some(reason) = &request.reason {
             body["refundReason"] = Value::String(reason.clone());
@@ -338,7 +358,13 @@ impl Gateway for OPay {
             return Err(Error::invalid_signature(&config.name));
         }
         let raw_status = text(payload, "/status").unwrap_or_default();
-        let refunded = matches!(payload.get("refunded"), Some(Value::Bool(true)));
+        // `refunded` is documented as a string ("true"/"false"); accept the boolean too, exactly
+        // as `callback_string` signs it.
+        let refunded = match payload.get("refunded") {
+            Some(Value::Bool(true)) => true,
+            Some(Value::String(text)) => text == "true" || text == "t",
+            _ => false,
+        };
         let status = if refunded && raw_status.eq_ignore_ascii_case("SUCCESS") {
             PaymentStatus::Refunded
         } else {
@@ -448,6 +474,48 @@ mod tests {
             ),
             Err(Error::MissingSignature { .. })
         ));
+    }
+
+    #[test]
+    fn callback_vector_from_the_sdk_format() {
+        // The format string of OPay's Java and Go SDKs (`SignatureUtils.java`,
+        // `sdk/ips/define.go`) signed with JDK `HmacSHA3-512` and the SDK's sample key.
+        let key = "OPAYPRV16160617080050.388604510744898";
+        assert_eq!(
+            callback_string(&payload()),
+            r#"{Amount:"400",Currency:"EGP",Reference:"pay_op1",Refunded:f,Status:"SUCCESS",Timestamp:"2020-09-21T13:18:45Z",Token:"200921144008250432",TransactionID:"200921144008250432"}"#
+        );
+        assert_eq!(
+            hmac_sha3_512_hex(key.as_bytes(), callback_string(&payload()).as_bytes()),
+            "f70c2f4a0a3c35757780cdc5a2cc8af52e07da1a9ccc0bc9a0586b6723186525b341452988a1e4f0b8340aeb5d662ff6172374e1d550baeacb1207c5346e14d2"
+        );
+    }
+
+    #[test]
+    fn string_refunded_callbacks_are_refunds() {
+        let config = DriverConfig::new("opay").credential("secret_key", "opay-secret");
+        let mut inner = payload();
+        inner["refunded"] = json!("true");
+        let sha = hmac_sha3_512_hex(b"opay-secret", callback_string(&inner).as_bytes());
+        let body = json!({"payload": inner, "sha512": sha, "type": "transaction-status"});
+        let event = OPay
+            .parse_webhook(
+                &config,
+                &IncomingRequest::post(body.to_string().into_bytes()),
+            )
+            .unwrap();
+        assert_eq!(event.kind, WebhookKind::Refund);
+        assert_eq!(event.status, PaymentStatus::Refunded);
+    }
+
+    #[test]
+    fn signed_bodies_are_sorted_at_every_depth() {
+        let body =
+            json!({"reference": "r", "country": "EG", "amount": {"total": 1, "currency": "EGP"}});
+        assert_eq!(
+            serde_json::to_string(&sorted(&body)).unwrap(),
+            r#"{"amount":{"currency":"EGP","total":1},"country":"EG","reference":"r"}"#
+        );
     }
 
     #[test]

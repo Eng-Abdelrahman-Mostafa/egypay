@@ -17,7 +17,7 @@
                  CredentialsResolver (config, per tenant, custom) + Mode
                                            │
          Gateway trait  ── paymob · paymob_legacy · fawry · kashier · geidea · paysky
-                           opay · fawaterak · paytabs · fake · (custom via extend)
+                           opay · fawaterak · paytabs · xpay · fake · (custom via extend)
                                            │
                       HTTP client (framework `laravel::http::client`)
 ```
@@ -43,7 +43,7 @@
 | R7 | `checkout::CheckoutAction` (`Redirect`, `Iframe`, `HostedSession`, `Lightbox`, `ReferenceCode`, `AwaitApproval`) + `Checkout::link()`. |
 | R8 | `money::{Money, Currency}`. |
 | R9, R41 | `secret::{Secret, redact}`; every driver redacts with its own secrets before returning `raw`. |
-| R10–R18 | `drivers/{paymob,paymob_legacy,fawry,kashier,geidea,paysky,opay,fawaterak,paytabs,fake}.rs`. |
+| R10–R18 | `drivers/{paymob,paymob_legacy,fawry,kashier,geidea,paysky,opay,fawaterak,paytabs,xpay,fake}.rs`. |
 | R19 | `docs/PROVIDERS.md`. |
 | R20 | `routes::routes(router)` / `EgypayServiceProvider` (`routing().routes(..)`, no middleware group); handlers take `axum::body::Bytes`. |
 | R21 | `webhook::verify` → driver `parse_webhook` must return `MissingSignature`/`InvalidSignature`; empty secrets fail as `NotConfigured`; `signature::constant_time_eq`. |

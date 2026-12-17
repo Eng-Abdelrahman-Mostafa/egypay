@@ -80,6 +80,11 @@ fixtures! {
     "paytabs/query.json" => "*/payment/query",
     "paytabs/follow_up.json" => "",
     "paytabs/webhook_paid.json" => "",
+    "xpay/checkout_session_paid.json" => "*/checkout/sessions/*",
+    "xpay/checkout_session.json" => "*/checkout/sessions",
+    "xpay/refund.json" => "*/refunds",
+    "xpay/cancel.json" => "*/payment-intents/*/cancel",
+    "xpay/webhook_paid.json" => "",
 }
 
 /// A recorded fixture by path (`paymob/intention.json`), parsed.
@@ -250,6 +255,18 @@ pub fn signed_webhook(config: &DriverConfig, payload: &Value) -> Result<Incoming
             Ok(IncomingRequest::post(body.into_bytes())
                 .header("content-type", "application/json")
                 .header(drivers::paytabs::SIGNATURE_HEADER, signature))
+        }
+        "xpay" => {
+            // Signed now, so the driver's replay window accepts it.
+            let body = payload.to_string().into_bytes();
+            let header = drivers::xpay::signature_header(
+                &secret("webhook_secret")?,
+                crate::now().timestamp().as_second(),
+                &body,
+            );
+            Ok(IncomingRequest::post(body)
+                .header("content-type", "application/json")
+                .header(drivers::xpay::SIGNATURE_HEADER, header))
         }
         other => Err(Error::Config(format!(
             "no webhook signing helper for driver `{other}`"

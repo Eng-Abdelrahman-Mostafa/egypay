@@ -258,5 +258,47 @@ async fn fawaterak_settles_by_inquiry() {
 
 #[tokio::test]
 async fn paytabs_settles() {
-    settles("paytabs", &[]).await;
+    settles("paytabs", &[("profile_id", "12345")]).await;
+}
+
+#[tokio::test]
+async fn xpay_settles() {
+    settles("xpay", &[]).await;
+}
+
+#[tokio::test]
+async fn xpay_returns_find_the_payment_by_session_and_refund_webhooks_are_accepted() {
+    let app = app("xpay", &[]);
+    app.scope(async || {
+        let _http = fake_provider("xpay");
+        let reference = start("xpay").await;
+
+        // XPay fills in the session id; the return route inquires and settles from the answer.
+        let response = app
+            .get("/egypay/return/xpay?session_id=cs_test_a1b2c3d4e5f6")
+            .await;
+        response.assert_status(303);
+        assert_eq!(status_of(&reference).await, PaymentStatus::Paid);
+
+        // A refund event carries only the payment intent: located by it, confirmed by inquiry.
+        let refund = serde_json::json!({
+            "id": "evt_test_refund_1",
+            "object": "event",
+            "api_version": "2026-12-10",
+            "created": "2026-12-17T11:00:00.000Z",
+            "type": "charge.refunded",
+            "livemode": false,
+            "data": {"object": {
+                "id": "ch_test_1a2b3c4d", "object": "charge", "amount": 10000,
+                "amountRefunded": 2500, "currency": "EGP", "refunded": false,
+                "paymentIntentId": "pi_test_9f8e7d6c5b4a"
+            }},
+            "request": null
+        });
+        let request = signed_webhook(&test_config("xpay"), &refund).unwrap();
+        post(&app, "xpay", &request).await.assert_successful();
+        // The inquiry fixture shows no refund yet, so nothing changes.
+        assert_eq!(status_of(&reference).await, PaymentStatus::Paid);
+    })
+    .await;
 }

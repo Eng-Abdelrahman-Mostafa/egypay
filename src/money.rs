@@ -1,6 +1,6 @@
 //! Amounts in integer minor units with an ISO 4217 currency.
 //!
-//! Gateways disagree on units: Paymob, OPay and PaySky take piasters, Fawry, Geidea, Kashier,
+//! Gateways disagree on units: Paymob, OPay, PaySky and XPay take piasters, Fawry, Geidea, Kashier,
 //! Fawaterak and PayTabs take a decimal string in pounds. A [`Money`] always holds minor units, and
 //! each driver converts to its wire format with [`Money::to_decimal_string`] or
 //! [`Money::minor`]. Floats never appear.

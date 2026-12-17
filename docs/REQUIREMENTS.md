@@ -34,7 +34,7 @@ code.
 | Paymob | Intention API (`POST /v1/intention/`, amount in minor units, unified checkout URL with the public key and client secret), intention/transaction inquiry, regional hosts (Egypt, KSA, UAE, Oman), HMAC-SHA512 transaction callback; refund and void |
 | Kashier | payment sessions (`POST /v3/payment/sessions`), session payment inquiry, `x-kashier-signature` webhook over the sorted `signatureKeys`, iframe/hosted page order hash |
 | Fawaterak | payment methods, `invoiceInitPay` (redirect, or Fawry / Meeza / Aman / Masary codes shown to the customer), invoice lookup, hash-keyed webhook |
-| Fawry, Geidea, PaySky, OPay, PayTabs Egypt | asked for by merchants; ValU, Aman, Masary and Meeza mostly reach a merchant as methods of an aggregator |
+| Fawry, Geidea, PaySky, OPay, PayTabs Egypt, XPay | asked for by merchants; ValU, Aman, Masary and Meeza mostly reach a merchant as methods of an aggregator |
 
 ### 1.4 Webhooks and their security
 
@@ -126,6 +126,8 @@ Frontends rarely poll; an optional status endpoint lets them.
 - **R16 Fawaterak**: payment methods, `invoiceInitPay` (redirect or Fawry / Meeza / Aman /
   Masary codes), invoice lookup, hashKey webhook (paid and expired shapes); refund/void `Unsupported`.
 - **R17 PayTabs Egypt** create, query, refund, void, capture, IPN signature, return signature.
+- **R17a XPay** Checkout Sessions, session inquiry, refund, void (cancel an uncaptured payment), `XPay-Signature`
+  webhook with a signed timestamp and replay window.
 - **R18 Fake driver** for application tests: deterministic checkout, scripted statuses, signed fake webhooks, recorded
   calls with assertions.
 - **R19** Providers without public docs (ValU, Aman, Masary direct, Moyasar for EG, Easykash, Khazna) are documented,

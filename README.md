@@ -38,6 +38,9 @@ Gateways (each one is a driver):
     <td align="center"><a href="https://fawaterak.com"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/fawaterak.png" alt="Fawaterak" height="40"></a><br><sub><a href="https://fawaterak.com">Fawaterak</a></sub></td>
     <td align="center"><a href="https://paytabs.com"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/paytabs.png" alt="PayTabs" height="40"></a><br><sub><a href="https://paytabs.com">PayTabs</a></sub></td>
   </tr>
+  <tr>
+    <td align="center"><a href="https://xpay.app"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/xpay.png" alt="XPay" height="40"></a><br><sub><a href="https://xpay.app">XPay</a></sub></td>
+  </tr>
 </table>
 
 Payment methods reachable through those gateways:
@@ -61,7 +64,7 @@ Orange Cash, e& money and WE Pay; see [Drivers](#drivers) for which gateway offe
 ## Overview
 
 Egyptian online payments for [Laravel Rust](https://crates.io/crates/laravel-rust) behind one
-interface: Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak and PayTabs Egypt. Checkout,
+interface: Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs Egypt and XPay. Checkout,
 inquiry, refunds, voids and captures; signed webhooks that fail closed; stored, idempotent
 transactions; events; fees; per-tenant merchant accounts; and a fake driver with fixtures for
 your tests.
@@ -69,27 +72,28 @@ your tests.
 > **Status: 0.1, verify before production.** The drivers and the test fixtures are built from
 > each provider's *published documentation* and official SDK/plugin code, not from recorded
 > traffic with live merchant accounts. The test suite proves the pipeline and the signature
-> strings, but only Kashier and PaySky publish known-answer signature vectors. **Run every
-> provider you use through its sandbox (checkout, webhook, inquiry, refund) before going live.**
+> strings; Kashier, PaySky and PayTabs publish known-answer vectors, and the Paymob, PayTabs,
+> Geidea, OPay, Fawaterak and Fawry signatures are pinned to values computed by running their
+> official plugin, SDK or documentation-sample code. **Run every provider you use through its
+> sandbox (checkout, webhook, inquiry, refund) before going live.**
 > Points not confirmed by the providers' docs, each configurable (details in
 > [`docs/PROVIDERS.md`](docs/PROVIDERS.md)):
 >
-> - **Paymob**: `null` fields sent as empty strings in the callback HMAC string (undocumented);
->   the default checkout URL `accept.paymob.com/unifiedcheckout/` comes from the official Postman
+> - **Paymob**: the default checkout URL `accept.paymob.com/unifiedcheckout/` comes from the official Postman
 >   collection, while the docs page shows `eg.checkout.paymob.com` (`checkout_url`).
 > - **Fawry**: taken from archived copies of the developer portal (the live portal did not
->   respond); the response of the server-side hosted-checkout `payments/init` call (a payment id
->   or a URL) is inferred from Fawry's checkout script; the cancel-unpaid-order signature order
->   follows the samples where the docs' table disagrees.
+>   respond); the cancel-unpaid-order signature order follows the PHP and Python samples, while
+>   the docs' table and the JS sample put `orderRefNo` first; the reference-code method is sent
+>   as `PAYATFAWRY` (the docs spell it both ways).
 > - **Geidea**: the HPP redirect URL is inferred from an example (`checkout_url`); the refund
 >   path is v2 in the docs and v1 in the official plugin; HMAC-SHA256 + Base64 follows the
 >   samples (the docs say "SHA-256").
 > - **OPay**: the refund path (`/payment/refund/create` vs `/transaction/refund`) and the host
 >   names differ between pages.
-> - **Fawaterak**: the production host `app.fawaterk.com` is not on the docs page; the webhook
->   hash has no published test vector.
-> - **Fawry, Paymob, Geidea, OPay, Fawaterak, PayTabs** signatures are checked against the
->   exact strings the docs describe, not against provider-published vectors.
+> - **Fawaterak**: the `getInvoiceData` fields other than `paid`, `total`, `currency` and
+>   `payment_method` are not documented; settlement only trusts `paid`.
+> - **XPay**: no published signature vector; the scheme (`t=…,v1=…`, HMAC-SHA256 of
+>   `"{t}.{body}"`) is taken from the docs and XPay's own WooCommerce plugin.
 
 ## Contents
 
@@ -123,7 +127,7 @@ your tests.
 | | |
 | --- | --- |
 | One interface | `Egypay::driver("paymob")`, `egypay::default_driver()`, `extend` for your own gateways |
-| Providers | Paymob (Intention API and legacy Accept), Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs Egypt, and a fake |
+| Providers | Paymob (Intention API and legacy Accept), Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs Egypt, XPay, and a fake |
 | Methods | cards, mobile wallets, Fawry reference codes, kiosks (Aman, Masary through aggregators), ValU and other BNPL, bank installments, Meeza, Apple Pay, InstaPay |
 | Checkout actions | redirect, iframe, hosted script (lightbox), reference code with expiry, wallet redirect, client secret |
 | Status | one `PaymentStatus` (`pending`, `requires_action`, `authorized`, `paid`, `partially_refunded`, `refunded`, `voided`, `failed`, `expired`, `cancelled`) with monotonic transitions |
@@ -258,6 +262,7 @@ serde, and every raw payload is redacted before it is stored or logged.
 | `opay` | **secret_key**, public_key, merchant_id | cashier create, status, refund | HMAC-SHA3-512 over the callback fields |
 | `fawaterak` | **api_key** | `invoiceInitPay` (redirect, Fawry / Meeza / Aman / Masary codes), inquire | HMAC-SHA256 hash key; settled by inquiry |
 | `paytabs` | **server_key**, profile_id | hosted payment page, query, refund, void, capture | HMAC-SHA256 `signature` header over the body |
+| `xpay` | **secret_key**, **webhook_secret** | Checkout Sessions (card, Fawry reference, valU, Apple Pay), inquire, refund, void | HMAC-SHA256 `XPay-Signature` over a timestamp and the raw body, 5-minute replay window |
 | `fake` | **secret** | everything, scripted | HMAC-SHA256 header |
 
 "Settled by inquiry" means the provider's signature doesn't cover the outcome (status and amount),
@@ -265,7 +270,7 @@ so the webhook only triggers an inquiry and the inquiry's answer is applied. Run
 to see every configured driver, its mode and what it supports.
 
 ValU, Aman and Masary have no public merchant API: they are reached through Paymob, Fawry, OPay,
-Fawaterak and PayTabs as methods (`PaymentMethod::Bnpl { provider: BnplProvider::Valu }`,
+Fawaterak, PayTabs and XPay as methods (`PaymentMethod::Bnpl { provider: BnplProvider::Valu }`,
 `PaymentMethod::Kiosk { network }`). Easykash and Khazna publish no API documentation and Moyasar
 doesn't serve Egypt, so none of them has a driver; see `docs/PROVIDERS.md`.
 
@@ -521,7 +526,7 @@ MIT
 
 ## Trademarks
 
-The logos and names of Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs, Meeza, valU,
+The logos and names of Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs, XPay, Meeza, valU,
 Aman, Masary, InstaPay, Apple Pay, Vodafone Cash and the other services named here are trademarks of
 their respective owners. They are shown only to identify the services egypay works with. egypay is
 not affiliated with, endorsed by or sponsored by any of them.

@@ -3,8 +3,9 @@
 //! cancelling unpaid references and the V2 server notification.
 //!
 //! Credentials: `secure_key`. Options: `merchant_code`, `base_url`
-//! (`https://atfawry.fawrystaging.com` / `https://www.atfawry.com`), `charge_path`,
-//! `checkout_init_path`.
+//! (`https://atfawry.fawrystaging.com` / `https://www.atfawry.com`, the server APIs),
+//! `checkout_base_url` (`https://atfawry.fawrystaging.com` / `https://atfawry.com`, the hosted
+//! checkout; defaults to `base_url` when that is set), `charge_path`, `checkout_init_path`.
 //!
 //! Fawry signs with plain SHA-256 over the concatenated fields followed by the secure key.
 
@@ -29,6 +30,15 @@ fn base(config: &DriverConfig) -> String {
         "https://atfawry.fawrystaging.com",
         "https://www.atfawry.com",
     )
+}
+
+/// The hosted checkout's host. Fawry's docs give production as `https://atfawry.com` (no `www`)
+/// for `/fawrypay-api/api/payments/init` and the `/atfawry/plugin/` page.
+fn checkout_base(config: &DriverConfig) -> String {
+    if let Some(url) = config.get("checkout_base_url") {
+        return url.trim_end_matches('/').to_owned();
+    }
+    config.base_url("https://atfawry.fawrystaging.com", "https://atfawry.com")
 }
 
 fn sign(parts: &[&str], secure_key: &str) -> String {
@@ -151,6 +161,7 @@ impl Gateway for Fawry {
             &[
                 "merchant_code",
                 "base_url",
+                "checkout_base_url",
                 "charge_path",
                 "checkout_init_path",
             ],
@@ -343,7 +354,7 @@ impl Gateway for Fawry {
             .get("checkout_init_path")
             .unwrap_or("/fawrypay-api/api/payments/init");
         let response = http
-            .post_json(&format!("{}{path}", base(config)), &[], &body)
+            .post_json(&format!("{}{path}", checkout_base(config)), &[], &body)
             .await?;
         let response = http.ensure(response, error_fields)?;
         let answer = match &response.body {
@@ -368,7 +379,7 @@ impl Gateway for Fawry {
             (
                 format!(
                     "{}/atfawry/plugin/?payment-id={answer}&locale={}&mode=SEPARATED",
-                    base(config),
+                    checkout_base(config),
                     request.language.code()
                 ),
                 Some(answer),
@@ -625,6 +636,44 @@ mod tests {
             ),
             Err(Error::MissingSignature { .. })
         ));
+    }
+
+    #[test]
+    fn the_hosted_checkout_uses_the_documented_hosts() {
+        let sandbox = DriverConfig::new("fawry");
+        assert_eq!(checkout_base(&sandbox), "https://atfawry.fawrystaging.com");
+        let mut live = DriverConfig::new("fawry");
+        live.mode = crate::config::Mode::Live;
+        assert_eq!(checkout_base(&live), "https://atfawry.com");
+        assert_eq!(base(&live), "https://www.atfawry.com");
+        let custom = live.option("checkout_base_url", "https://example.test/");
+        assert_eq!(checkout_base(&custom), "https://example.test");
+    }
+
+    /// Signatures computed by running the PHP lines of Fawry's own documentation samples
+    /// (create-payment-refno-apis, get-payment-status-v2, refund-issue-api,
+    /// cancel-payment-api) with the made-up secure key `TEST_SECURE_KEY`.
+    #[test]
+    fn documentation_sample_code_vectors() {
+        let key = "TEST_SECURE_KEY";
+        assert_eq!(
+            sign(&["MC123", "pay_1", "", "PAYATFAWRY", "100.50"], key),
+            "3e8992470214bf6b696652d5a0f6b6fcab78e8b3eaec86c71b8e1759327bdcb3"
+        );
+        assert_eq!(
+            sign(&["MC123", "pay_1"], key),
+            "0364fa08ec6d0a0a4dc0f283ace9c238f032a486d9444c8f39366074f9c94e40"
+        );
+        assert_eq!(
+            sign(&["MC123", "963455678", "25.00", "dup"], key),
+            "f35f6caea9bcbea8238bcb601600d83c433de59924ff01c8428e2673f5ebc6c8"
+        );
+        // Cancel: the PHP and Python samples' order (merchantAccount, orderRefNo, lang), which
+        // egypay follows; the table and the JS sample put orderRefNo first.
+        assert_eq!(
+            sign(&["MC123", "963455678", "ar-eg"], key),
+            "513ea258974d8a1a7923f59b15b1ba2a8a348cbbb529d62a7205396fc8978581"
+        );
     }
 
     #[test]

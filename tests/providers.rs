@@ -7,7 +7,7 @@
 
 use egypay::drivers::{
     fawaterak::Fawaterak, fawry::Fawry, geidea::Geidea, kashier::Kashier, opay::OPay,
-    paymob::Paymob, paymob::PaymobLegacy, paysky::PaySky, paytabs::PayTabs,
+    paymob::Paymob, paymob::PaymobLegacy, paysky::PaySky, paytabs::PayTabs, xpay::XPay,
 };
 use egypay::testing::{self, fake_provider, fixture, signed_webhook, test_config};
 use egypay::{
@@ -129,6 +129,7 @@ fn every_fixture_parses_and_every_driver_has_a_webhook_fixture() {
         "opay",
         "fawaterak",
         "paytabs",
+        "xpay",
     ] {
         assert!(
             fixture(&format!("{name}/webhook_paid.json")).is_some(),
@@ -334,18 +335,38 @@ async fn kashier_session_inquiry_refund_void_and_webhook() {
                 .unwrap();
             assert_eq!(inquiry.status, PaymentStatus::Paid);
             assert_eq!(inquiry.amount, Some(Money::egp(10_000)));
-            let transaction = "9ad06b17-755b-4e21-9774-aff3e2726ac9:TX-249893963";
-            assert_eq!(inquiry.transaction_id.as_deref(), Some(transaction));
+            // The documented session payment has Kashier's order id but no transaction id.
+            let order = "9ad06b17-755b-4e21-9774-aff3e2726ac9";
+            assert_eq!(inquiry.transaction_id.as_deref(), Some(order));
 
-            let paid = payment().transaction_id(transaction);
+            // Without a transaction id Kashier refunds the order's pay transaction.
             let refund = Kashier
-                .refund(&config, &paid, &RefundRequest::new(Money::egp(2_500)))
+                .refund(
+                    &config,
+                    &payment().transaction_id(order),
+                    &RefundRequest::new(Money::egp(2_500)),
+                )
                 .await
                 .unwrap();
             assert_eq!(refund.status, OperationStatus::Succeeded);
             assert_eq!(refund.provider_id.as_deref(), Some("TX-249894000"));
+            http.assert_sent(|r| {
+                r.json::<serde_json::Value>().is_ok_and(|body| {
+                    body["apiOperation"] == "REFUND"
+                        && body["transaction"]["amount"] == serde_json::json!(25.0)
+                        && body["transaction"].get("targetTransactionId").is_none()
+                })
+            });
+            // A webhook's `order:transaction` id targets that transaction.
+            let paid = payment().transaction_id(format!("{order}:TX-249893963"));
             let void = Kashier.void(&config, &paid).await.unwrap();
             assert_eq!(void.status, OperationStatus::Succeeded);
+            http.assert_sent(|r| {
+                r.json::<serde_json::Value>().is_ok_and(|body| {
+                    body["apiOperation"] == "VOID"
+                        && body["transaction"]["targetTransactionId"] == "TX-249893963"
+                })
+            });
             http.assert_sent(|r| {
                 r.url()
                     .ends_with("/v3/orders/9ad06b17-755b-4e21-9774-aff3e2726ac9")
@@ -478,6 +499,14 @@ async fn opay_cashier_status_refund_and_callback() {
                 .unwrap();
             assert_eq!(refund.status, OperationStatus::Succeeded);
             assert_eq!(refund.provider_id.as_deref(), Some("211004140885529999"));
+            // The documented refund request carries one amount, the refund's, and is signed
+            // over its alphabetically sorted JSON.
+            http.assert_sent(|r| {
+                r.url().ends_with("/payment/refund/create")
+                    && r.body().starts_with(
+                        br#"{"amount":{"currency":"EGP","total":2500},"country":"EG","originalReference":"pay_fixture","reference":"ref_"#,
+                    )
+            });
             http.assert_sent(|r| r.header("authorization").is_some_and(|v| v.starts_with("Bearer ")));
             assert_all_sent_to(&http, "https://sandboxapi.opaycheckout.com/");
 
@@ -530,7 +559,8 @@ async fn paytabs_page_query_and_ipn() {
     app()
         .scope(async || {
             let http = fake_provider("paytabs");
-            let config = test_config("paytabs");
+            // The IPN fixture belongs to profile 12345.
+            let config = test_config("paytabs").option("profile_id", "12345");
 
             let checkout = PayTabs.checkout(&config, &request()).await.unwrap();
             assert_eq!(
@@ -591,6 +621,89 @@ async fn stray_requests_fail() {
             let _http = fake_provider("paymob");
             let result = Fawry.inquire(&test_config("fawry"), &payment()).await;
             assert!(result.is_err());
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn xpay_session_inquiry_refund_void_and_webhook() {
+    app()
+        .scope(async || {
+            let http = fake_provider("xpay");
+            let config = test_config("xpay");
+
+            let checkout = XPay
+                .checkout(
+                    &config,
+                    &request()
+                        .method(PaymentMethod::Card)
+                        .method(PaymentMethod::FawryReference),
+                )
+                .await
+                .unwrap();
+            assert_eq!(
+                checkout.provider_reference.as_deref(),
+                Some("cs_test_a1b2c3d4e5f6")
+            );
+            assert!(matches!(
+                &checkout.action,
+                CheckoutAction::Redirect { url } if url == "https://checkout.xpay.app/c/cs_test_a1b2c3d4e5f6"
+            ));
+            http.assert_sent(|r| {
+                r.url() == "https://api.xpay.app/checkout/sessions"
+                    && r.header("authorization") == Some("Bearer test-secret_key")
+                    && r.header("x-api-version") == Some("2026-12-10")
+                    && r.json::<serde_json::Value>().is_ok_and(|body| {
+                        body["mode"] == "payment"
+                            && body["uiMode"] == "hosted"
+                            && body["currency"] == "EGP"
+                            && body["lineItems"][0]["priceData"]["unitAmount"] == 10_000
+                            && body["lineItems"][0]["quantity"] == 1
+                            && body["paymentMethodTypes"] == serde_json::json!(["card", "fawry"])
+                            && body["metadata"]["reference"] == REFERENCE
+                            && body["afterCompletion"]["redirect"]["url"]
+                                == "https://shop.test/egypay/return/x?session_id={CHECKOUT_SESSION_ID}"
+                    })
+            });
+
+            let inquiry = XPay
+                .inquire(&config, &payment().provider_reference("cs_test_a1b2c3d4e5f6"))
+                .await
+                .unwrap();
+            assert_eq!(inquiry.status, PaymentStatus::Paid);
+            assert_eq!(inquiry.amount, Some(Money::egp(10_000)));
+            assert_eq!(inquiry.transaction_id.as_deref(), Some("pi_test_9f8e7d6c5b4a"));
+            assert_eq!(inquiry.method, Some(PaymentMethod::Card));
+            assert_eq!(inquiry.reference.as_deref(), Some(REFERENCE));
+
+            let paid = payment().transaction_id("pi_test_9f8e7d6c5b4a");
+            let refund = XPay
+                .refund(&config, &paid, &RefundRequest::new(Money::egp(2_500)))
+                .await
+                .unwrap();
+            assert_eq!(refund.status, OperationStatus::Succeeded);
+            assert_eq!(refund.provider_id.as_deref(), Some("re_test_3c4d5e6f"));
+            http.assert_sent(|r| {
+                r.url() == "https://api.xpay.app/refunds"
+                    && r.header("idempotency-key").is_some()
+                    && r.json::<serde_json::Value>().is_ok_and(|body| {
+                        body["paymentIntentId"] == "pi_test_9f8e7d6c5b4a" && body["amount"] == 2_500
+                    })
+            });
+            let void = XPay.void(&config, &paid).await.unwrap();
+            assert_eq!(void.status, OperationStatus::Succeeded);
+            http.assert_sent(|r| {
+                r.url() == "https://api.xpay.app/payment-intents/pi_test_9f8e7d6c5b4a/cancel"
+            });
+            assert_all_sent_to(&http, "https://api.xpay.app/");
+
+            assert_webhook(
+                &XPay,
+                &config,
+                "xpay",
+                Some(Money::egp(10_000)),
+                ("\"amountTotal\":10000", "\"amountTotal\":100"),
+            );
         })
         .await;
 }

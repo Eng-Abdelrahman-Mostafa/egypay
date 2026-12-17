@@ -1,0 +1,16 @@
+{
+  "id": "pi_test_9f8e7d6c5b4a",
+  "object": "payment_intent",
+  "checkoutSessionId": "cs_test_a1b2c3d4e5f6",
+  "amount": 10000,
+  "amountCapturable": 0,
+  "amountReceived": 0,
+  "currency": "EGP",
+  "status": "canceled",
+  "captureMethod": "manual",
+  "canceledAt": "2026-12-17T11:00:00.000Z",
+  "cancellationReason": "requested_by_customer",
+  "metadata": {
+    "reference": "pay_fixture"
+  }
+}

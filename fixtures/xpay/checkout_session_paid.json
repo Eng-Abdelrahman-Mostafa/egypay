@@ -1,0 +1,58 @@
+{
+  "id": "cs_test_a1b2c3d4e5f6",
+  "object": "checkout.session",
+  "createdAt": "2026-12-17T10:00:00.000Z",
+  "mode": "payment",
+  "uiMode": "hosted",
+  "submitType": "pay",
+  "customerCreation": "if_required",
+  "status": "complete",
+  "paymentStatus": "paid",
+  "currency": "EGP",
+  "amountSubtotal": 10000,
+  "amountTotal": 10000,
+  "totalDetails": {
+    "amountDiscount": 0,
+    "amountTax": 0,
+    "amountPlatformFee": 0
+  },
+  "url": null,
+  "isExpired": false,
+  "paymentIntentId": "pi_test_9f8e7d6c5b4a",
+  "paymentIntent": {
+    "id": "pi_test_9f8e7d6c5b4a",
+    "object": "payment_intent",
+    "checkoutSessionId": "cs_test_a1b2c3d4e5f6",
+    "amount": 10000,
+    "amountReceived": 10000,
+    "currency": "EGP",
+    "status": "succeeded",
+    "captureMethod": "automatic",
+    "latestCharge": {
+      "id": "ch_test_1a2b3c4d",
+      "object": "charge",
+      "amount": 10000,
+      "amountCaptured": 10000,
+      "amountRefunded": 0,
+      "currency": "EGP",
+      "status": "succeeded",
+      "paid": true,
+      "refunded": false,
+      "captured": true,
+      "paymentIntentId": "pi_test_9f8e7d6c5b4a",
+      "paymentMethodDetails": {
+        "type": "card"
+      }
+    },
+    "paymentMethod": {
+      "id": "pm_test_5e6f7a8b",
+      "type": "card"
+    },
+    "metadata": {
+      "reference": "pay_fixture"
+    }
+  },
+  "metadata": {
+    "reference": "pay_fixture"
+  }
+}
