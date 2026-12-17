@@ -86,7 +86,10 @@ pub fn return_hmac_string(query: &std::collections::BTreeMap<String, String>) ->
 
 fn hmac_of(config: &DriverConfig, message: &str) -> Result<String> {
     let secret = config.secret("hmac_secret")?;
-    Ok(hmac_sha512_hex(secret.expose().as_bytes(), message.as_bytes()))
+    Ok(hmac_sha512_hex(
+        secret.expose().as_bytes(),
+        message.as_bytes(),
+    ))
 }
 
 fn flag(value: &Value, pointer: &str) -> bool {
@@ -115,7 +118,10 @@ pub fn transaction_status(obj: &Value) -> (PaymentStatus, String) {
     }
     if flag(obj, "/is_refunded") {
         return if refunded > 0 && refunded < amount {
-            (PaymentStatus::PartiallyRefunded, "partially_refunded".into())
+            (
+                PaymentStatus::PartiallyRefunded,
+                "partially_refunded".into(),
+            )
         } else {
             (PaymentStatus::Refunded, "refunded".into())
         };
@@ -184,7 +190,9 @@ pub fn integration_ids(config: &DriverConfig, methods: &[PaymentMethod]) -> Resu
     let mut by_kind: Vec<(String, String)> = Vec::new();
     for entry in raw.split(',').map(str::trim).filter(|e| !e.is_empty()) {
         match entry.split_once('=') {
-            Some((kind, id)) => by_kind.push((kind.trim().to_ascii_lowercase(), id.trim().to_owned())),
+            Some((kind, id)) => {
+                by_kind.push((kind.trim().to_ascii_lowercase(), id.trim().to_owned()))
+            }
             None => bare.push(entry.to_owned()),
         }
     }
@@ -250,7 +258,12 @@ pub fn integration_ids(config: &DriverConfig, methods: &[PaymentMethod]) -> Resu
 
 fn billing_data(request: &CheckoutRequest) -> Value {
     let customer = &request.customer;
-    let na = |value: &Option<String>| value.clone().filter(|v| !v.is_empty()).unwrap_or_else(|| "NA".into());
+    let na = |value: &Option<String>| {
+        value
+            .clone()
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| "NA".into())
+    };
     json!({
         "first_name": customer.first_name_or_na(),
         "last_name": customer.last_name_or_na(),
@@ -299,7 +312,8 @@ async fn auth_token(http: &Http<'_>, config: &DriverConfig) -> Result<String> {
         )
         .await?;
     let response = http.ensure(response, error_fields)?;
-    text(&response.body, "/token").ok_or_else(|| Error::decode(&config.name, "the auth response has no token"))
+    text(&response.body, "/token")
+        .ok_or_else(|| Error::decode(&config.name, "the auth response has no token"))
 }
 
 async fn inquire_order(config: &DriverConfig, payment: &PaymentRef) -> Result<Inquiry> {
@@ -332,13 +346,19 @@ async fn inquire_order(config: &DriverConfig, payment: &PaymentRef) -> Result<In
 fn inquiry_from_transaction(http: &Http<'_>, obj: &Value, payment: &PaymentRef) -> Inquiry {
     let (status, raw_status) = transaction_status(obj);
     let mut inquiry = Inquiry::new(status, raw_status);
-    inquiry.reference =
-        first_text(obj, &["/order/merchant_order_id", "/merchant_order_id"]).or_else(|| Some(payment.reference.clone()));
+    inquiry.reference = first_text(obj, &["/order/merchant_order_id", "/merchant_order_id"])
+        .or_else(|| Some(payment.reference.clone()));
     inquiry.provider_reference = first_text(obj, &["/order/id", "/order"]);
     inquiry.transaction_id = text(obj, "/id");
     inquiry.amount = money_of(obj);
     inquiry.refunded = int(obj, "/refunded_amount_cents").map(|minor| {
-        Money::new(minor, inquiry.amount.as_ref().map_or(Currency::EGP, |m| m.currency.clone()))
+        Money::new(
+            minor,
+            inquiry
+                .amount
+                .as_ref()
+                .map_or(Currency::EGP, |m| m.currency.clone()),
+        )
     });
     inquiry.method = method_of(obj);
     inquiry.raw = http.redact(obj);
@@ -362,7 +382,10 @@ fn operation_result(http: &Http<'_>, response: &HttpResponse, amount: Money) -> 
     }
 }
 
-fn parse_transaction_callback(config: &DriverConfig, request: &IncomingRequest) -> Result<WebhookEvent> {
+fn parse_transaction_callback(
+    config: &DriverConfig,
+    request: &IncomingRequest,
+) -> Result<WebhookEvent> {
     let received = request
         .query_value("hmac")
         .or_else(|| request.header_value("hmac"))
@@ -374,10 +397,19 @@ fn parse_transaction_callback(config: &DriverConfig, request: &IncomingRequest) 
         .get("obj")
         .ok_or_else(|| Error::decode(&config.name, "the callback has no `obj`"))?;
     let message = if kind.eq_ignore_ascii_case("TOKEN") {
-        ["card_subtype", "created_at", "email", "id", "masked_pan", "merchant_id", "order_id", "token"]
-            .iter()
-            .map(|key| obj.get(*key).map(value_text).unwrap_or_default())
-            .collect::<String>()
+        [
+            "card_subtype",
+            "created_at",
+            "email",
+            "id",
+            "masked_pan",
+            "merchant_id",
+            "order_id",
+            "token",
+        ]
+        .iter()
+        .map(|key| obj.get(*key).map(value_text).unwrap_or_default())
+        .collect::<String>()
     } else {
         transaction_hmac_string(obj)
     };
@@ -423,7 +455,10 @@ fn parse_return(config: &DriverConfig, request: &IncomingRequest) -> Result<Retu
         return Err(Error::invalid_signature(&config.name));
     }
     Ok(ReturnOutcome {
-        reference: fields.get("merchant_order_id").cloned().filter(|r| !r.is_empty()),
+        reference: fields
+            .get("merchant_order_id")
+            .cloned()
+            .filter(|r| !r.is_empty()),
         provider_reference: fields
             .get("order")
             .or_else(|| fields.get("order_id"))
@@ -458,7 +493,11 @@ async fn refund_transaction(
     Ok(operation_result(&http, &response, request.amount.clone()))
 }
 
-async fn void_transaction(config: &DriverConfig, payment: &PaymentRef, auth_in_body: bool) -> Result<OperationResult> {
+async fn void_transaction(
+    config: &DriverConfig,
+    payment: &PaymentRef,
+    auth_in_body: bool,
+) -> Result<OperationResult> {
     let http = Http::new(config);
     let transaction = payment.require_transaction_id(&config.name)?;
     let mut body = json!({"transaction_id": transaction});
@@ -562,9 +601,10 @@ impl Gateway for Paymob {
         let response = http.ensure(response, error_fields)?;
         let client_secret = text(&response.body, "/client_secret")
             .ok_or_else(|| Error::decode(&config.name, "the intention has no client_secret"))?;
-        let checkout_base = config
-            .get("checkout_url")
-            .map_or_else(|| format!("{}/unifiedcheckout/", base(config)), str::to_owned);
+        let checkout_base = config.get("checkout_url").map_or_else(
+            || format!("{}/unifiedcheckout/", base(config)),
+            str::to_owned,
+        );
         let url = format!(
             "{checkout_base}?publicKey={}&clientSecret={}",
             crate::signature::rfc3986(&public_key),
@@ -591,7 +631,12 @@ impl Gateway for Paymob {
         inquire_order(config, payment).await
     }
 
-    async fn refund(&self, config: &DriverConfig, payment: &PaymentRef, request: &RefundRequest) -> Result<OperationResult> {
+    async fn refund(
+        &self,
+        config: &DriverConfig,
+        payment: &PaymentRef,
+        request: &RefundRequest,
+    ) -> Result<OperationResult> {
         refund_transaction(config, payment, request, false).await
     }
 
@@ -599,11 +644,19 @@ impl Gateway for Paymob {
         void_transaction(config, payment, false).await
     }
 
-    fn parse_webhook(&self, config: &DriverConfig, request: &IncomingRequest) -> Result<WebhookEvent> {
+    fn parse_webhook(
+        &self,
+        config: &DriverConfig,
+        request: &IncomingRequest,
+    ) -> Result<WebhookEvent> {
         parse_transaction_callback(config, request)
     }
 
-    fn verify_return(&self, config: &DriverConfig, request: &IncomingRequest) -> Result<ReturnOutcome> {
+    fn verify_return(
+        &self,
+        config: &DriverConfig,
+        request: &IncomingRequest,
+    ) -> Result<ReturnOutcome> {
         parse_return(config, request)
     }
 }
@@ -632,7 +685,10 @@ impl Gateway for PaymobLegacy {
 
     async fn checkout(&self, config: &DriverConfig, request: &CheckoutRequest) -> Result<Checkout> {
         let http = Http::new(config);
-        let method = request.primary_method().cloned().unwrap_or(PaymentMethod::Card);
+        let method = request
+            .primary_method()
+            .cloned()
+            .unwrap_or(PaymentMethod::Card);
         let integration = integration_ids(config, std::slice::from_ref(&method))?
             .into_iter()
             .next()
@@ -652,7 +708,11 @@ impl Gateway for PaymobLegacy {
             "items": paymob_items(&request.items_or_total(), true),
         });
         let order = http
-            .post_json(&format!("{}/api/ecommerce/orders", base(config)), &bearer, &order_body)
+            .post_json(
+                &format!("{}/api/ecommerce/orders", base(config)),
+                &bearer,
+                &order_body,
+            )
             .await?;
         let order = http.ensure(order, error_fields)?;
         let order_id = text(&order.body, "/id")
@@ -669,7 +729,11 @@ impl Gateway for PaymobLegacy {
             "lock_order_when_paid": true,
         });
         let key = http
-            .post_json(&format!("{}/api/acceptance/payment_keys", base(config)), &bearer, &key_body)
+            .post_json(
+                &format!("{}/api/acceptance/payment_keys", base(config)),
+                &bearer,
+                &key_body,
+            )
             .await?;
         let key = http.ensure(key, error_fields)?;
         let payment_token = text(&key.body, "/token")
@@ -687,18 +751,36 @@ impl Gateway for PaymobLegacy {
                     ));
                 }
                 let pay = self
-                    .pay(&http, config, json!({"identifier": phone, "subtype": "WALLET"}), &payment_token)
+                    .pay(
+                        &http,
+                        config,
+                        json!({"identifier": phone, "subtype": "WALLET"}),
+                        &payment_token,
+                    )
                     .await?;
                 let url = first_text(&pay.body, &["/redirect_url", "/iframe_redirection_url"])
-                    .ok_or_else(|| Error::decode(&config.name, "the wallet response has no redirect_url"))?;
-                (CheckoutAction::Redirect { url }, PaymentStatus::RequiresAction, pay.body)
+                    .ok_or_else(|| {
+                        Error::decode(&config.name, "the wallet response has no redirect_url")
+                    })?;
+                (
+                    CheckoutAction::Redirect { url },
+                    PaymentStatus::RequiresAction,
+                    pay.body,
+                )
             }
             PaymentMethod::Kiosk { .. } | PaymentMethod::FawryReference => {
                 let pay = self
-                    .pay(&http, config, json!({"identifier": "AGGREGATOR", "subtype": "AGGREGATOR"}), &payment_token)
+                    .pay(
+                        &http,
+                        config,
+                        json!({"identifier": "AGGREGATOR", "subtype": "AGGREGATOR"}),
+                        &payment_token,
+                    )
                     .await?;
                 let code = first_text(&pay.body, &["/data/bill_reference", "/bill_reference"])
-                    .ok_or_else(|| Error::decode(&config.name, "the kiosk response has no bill_reference"))?;
+                    .ok_or_else(|| {
+                        Error::decode(&config.name, "the kiosk response has no bill_reference")
+                    })?;
                 (
                     CheckoutAction::ReferenceCode {
                         code,
@@ -740,7 +822,12 @@ impl Gateway for PaymobLegacy {
         inquire_order(config, payment).await
     }
 
-    async fn refund(&self, config: &DriverConfig, payment: &PaymentRef, request: &RefundRequest) -> Result<OperationResult> {
+    async fn refund(
+        &self,
+        config: &DriverConfig,
+        payment: &PaymentRef,
+        request: &RefundRequest,
+    ) -> Result<OperationResult> {
         refund_transaction(config, payment, request, true).await
     }
 
@@ -748,17 +835,31 @@ impl Gateway for PaymobLegacy {
         void_transaction(config, payment, true).await
     }
 
-    fn parse_webhook(&self, config: &DriverConfig, request: &IncomingRequest) -> Result<WebhookEvent> {
+    fn parse_webhook(
+        &self,
+        config: &DriverConfig,
+        request: &IncomingRequest,
+    ) -> Result<WebhookEvent> {
         parse_transaction_callback(config, request)
     }
 
-    fn verify_return(&self, config: &DriverConfig, request: &IncomingRequest) -> Result<ReturnOutcome> {
+    fn verify_return(
+        &self,
+        config: &DriverConfig,
+        request: &IncomingRequest,
+    ) -> Result<ReturnOutcome> {
         parse_return(config, request)
     }
 }
 
 impl PaymobLegacy {
-    async fn pay(&self, http: &Http<'_>, config: &DriverConfig, source: Value, payment_token: &str) -> Result<HttpResponse> {
+    async fn pay(
+        &self,
+        http: &Http<'_>,
+        config: &DriverConfig,
+        source: Value,
+        payment_token: &str,
+    ) -> Result<HttpResponse> {
         let response = http
             .post_json(
                 &format!("{}/api/acceptance/payments/pay", base(config)),
@@ -829,7 +930,10 @@ mod tests {
         .into_iter()
         .map(|(k, v)| (k.to_owned(), v.to_owned()))
         .collect();
-        assert_eq!(return_hmac_string(&query), transaction_hmac_string(&documented_obj()));
+        assert_eq!(
+            return_hmac_string(&query),
+            transaction_hmac_string(&documented_obj())
+        );
     }
 
     #[test]
@@ -854,10 +958,15 @@ mod tests {
 
     #[test]
     fn integration_ids_map_methods() {
-        let config = DriverConfig::new("paymob").option("integration_ids", "card=11, wallet=22,kiosk=33,valu=44,99");
+        let config = DriverConfig::new("paymob")
+            .option("integration_ids", "card=11, wallet=22,kiosk=33,valu=44,99");
         assert_eq!(integration_ids(&config, &[]).unwrap(), vec![json!(99)]);
         assert_eq!(
-            integration_ids(&config, &[PaymentMethod::VODAFONE_CASH, PaymentMethod::VALU]).unwrap(),
+            integration_ids(
+                &config,
+                &[PaymentMethod::VODAFONE_CASH, PaymentMethod::VALU]
+            )
+            .unwrap(),
             vec![json!(22), json!(44)]
         );
         assert_eq!(
@@ -866,7 +975,10 @@ mod tests {
         );
         assert!(integration_ids(&config, &[PaymentMethod::ApplePay]).is_err());
         let only_kinds = DriverConfig::new("paymob").option("integration_ids", "card=11,wallet=22");
-        assert_eq!(integration_ids(&only_kinds, &[]).unwrap(), vec![json!(11), json!(22)]);
+        assert_eq!(
+            integration_ids(&only_kinds, &[]).unwrap(),
+            vec![json!(11), json!(22)]
+        );
         assert!(integration_ids(&DriverConfig::new("paymob"), &[]).is_err());
     }
 
@@ -876,7 +988,8 @@ mod tests {
         let obj = documented_obj();
         let hmac = hmac_sha512_hex(b"hmac-secret", transaction_hmac_string(&obj).as_bytes());
         let body = json!({"type": "TRANSACTION", "obj": obj}).to_string();
-        let request = IncomingRequest::post(body.clone().into_bytes()).query_param("hmac", hmac.clone());
+        let request =
+            IncomingRequest::post(body.clone().into_bytes()).query_param("hmac", hmac.clone());
         let event = Paymob.parse_webhook(&config, &request).unwrap();
         assert_eq!(event.status, PaymentStatus::Paid);
         assert_eq!(event.reference.as_deref(), Some("pay_doc"));
@@ -887,11 +1000,21 @@ mod tests {
 
         // The legacy trap: `success: true` with no hmac, or a tampered amount.
         let unsigned = IncomingRequest::post(body.clone().into_bytes());
-        assert!(matches!(Paymob.parse_webhook(&config, &unsigned), Err(Error::MissingSignature { .. })));
+        assert!(matches!(
+            Paymob.parse_webhook(&config, &unsigned),
+            Err(Error::MissingSignature { .. })
+        ));
         let tampered = body.replace("100000", "1");
-        let tampered = IncomingRequest::post(tampered.into_bytes()).query_param("hmac", hmac.clone());
-        assert!(matches!(Paymob.parse_webhook(&config, &tampered), Err(Error::InvalidSignature { .. })));
+        let tampered =
+            IncomingRequest::post(tampered.into_bytes()).query_param("hmac", hmac.clone());
+        assert!(matches!(
+            Paymob.parse_webhook(&config, &tampered),
+            Err(Error::InvalidSignature { .. })
+        ));
         let no_secret = DriverConfig::new("paymob");
-        assert!(matches!(Paymob.parse_webhook(&no_secret, &request), Err(Error::NotConfigured { .. })));
+        assert!(matches!(
+            Paymob.parse_webhook(&no_secret, &request),
+            Err(Error::NotConfigured { .. })
+        ));
     }
 }

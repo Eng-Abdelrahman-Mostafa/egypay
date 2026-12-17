@@ -52,7 +52,7 @@ impl fmt::Display for Operation {
 ///
 /// Messages never contain credentials. Provider error messages are copied as the provider sent
 /// them, after redaction.
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum Error {
     /// No driver is registered under this name.
@@ -193,7 +193,9 @@ impl Error {
     pub const fn is_signature_failure(&self) -> bool {
         matches!(
             self,
-            Self::MissingSignature { .. } | Self::InvalidSignature { .. } | Self::StaleCallback { .. }
+            Self::MissingSignature { .. }
+                | Self::InvalidSignature { .. }
+                | Self::StaleCallback { .. }
         )
     }
 
@@ -225,8 +227,13 @@ impl Error {
 }
 
 impl From<laravel::Error> for Error {
+    /// An egypay error that travelled through the framework (a transaction callback, a job)
+    /// comes back as itself; anything else becomes [`Error::Framework`].
     fn from(error: laravel::Error) -> Self {
-        Self::Framework(error.to_string())
+        error
+            .downcast_ref::<Self>()
+            .cloned()
+            .unwrap_or_else(|| Self::Framework(format!("{error:#}")))
     }
 }
 

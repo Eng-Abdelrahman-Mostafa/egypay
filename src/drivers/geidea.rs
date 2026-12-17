@@ -34,7 +34,8 @@ fn api(config: &DriverConfig) -> String {
 /// The timestamp format Geidea's samples send (`2/21/2024 5:16:48 AM`, UTC).
 #[must_use]
 pub fn timestamp() -> String {
-    crate::now().timestamp()
+    crate::now()
+        .timestamp()
         .strftime("%-m/%-d/%Y %-I:%M:%S %p")
         .to_string()
 }
@@ -49,7 +50,14 @@ fn two_dp(value: &Value) -> String {
 /// The session request's signature:
 /// `base64(HMAC_SHA256(api_password, public_key + amount + currency + reference + timestamp))`.
 #[must_use]
-pub fn session_signature(api_password: &str, public_key: &str, amount: &str, currency: &str, reference: &str, timestamp: &str) -> String {
+pub fn session_signature(
+    api_password: &str,
+    public_key: &str,
+    amount: &str,
+    currency: &str,
+    reference: &str,
+    timestamp: &str,
+) -> String {
     hmac_sha256_base64(
         api_password.as_bytes(),
         format!("{public_key}{amount}{currency}{reference}{timestamp}").as_bytes(),
@@ -75,7 +83,11 @@ pub fn callback_string(public_key: &str, order: &Value, timestamp: &str) -> Stri
 pub fn status_of(order: &Value) -> (PaymentStatus, String) {
     let status = text(order, "/status").unwrap_or_default();
     let detailed = text(order, "/detailedStatus").unwrap_or_default();
-    let raw = if detailed.is_empty() { status.clone() } else { format!("{status}/{detailed}") };
+    let raw = if detailed.is_empty() {
+        status.clone()
+    } else {
+        format!("{status}/{detailed}")
+    };
     let normalised = match detailed.to_ascii_lowercase().as_str() {
         "paid" | "captured" => {
             if status.eq_ignore_ascii_case("success") {
@@ -102,7 +114,11 @@ pub fn status_of(order: &Value) -> (PaymentStatus, String) {
 fn method_of(order: &Value) -> Option<PaymentMethod> {
     let kind = first_text(
         order,
-        &["/paymentMethod/type", "/transactions/0/paymentMethod/type", "/paymentMethod/brand"],
+        &[
+            "/paymentMethod/type",
+            "/transactions/0/paymentMethod/type",
+            "/paymentMethod/brand",
+        ],
     )?
     .to_ascii_lowercase();
     Some(match kind.as_str() {
@@ -127,7 +143,10 @@ fn money_of(order: &Value) -> Option<Money> {
 fn error_fields(body: &Value) -> (Option<String>, Option<String>) {
     (
         first_text(body, &["/detailedResponseCode", "/responseCode"]),
-        first_text(body, &["/detailedResponseMessage", "/responseMessage", "/title"]),
+        first_text(
+            body,
+            &["/detailedResponseMessage", "/responseMessage", "/title"],
+        ),
     )
 }
 
@@ -135,7 +154,8 @@ fn basic(config: &DriverConfig) -> Result<Vec<(&'static str, String)>> {
     use base64::Engine as _;
     let public_key = config.require("public_key")?;
     let password = config.secret("api_password")?;
-    let token = base64::engine::general_purpose::STANDARD.encode(format!("{public_key}:{}", password.expose()));
+    let token = base64::engine::general_purpose::STANDARD
+        .encode(format!("{public_key}:{}", password.expose()));
     Ok(vec![("Authorization", format!("Basic {token}"))])
 }
 
@@ -160,7 +180,13 @@ impl Gateway for Geidea {
     fn config_keys(&self) -> ConfigKeys {
         ConfigKeys::new(
             &["api_password"],
-            &["public_key", "base_url", "checkout_url", "script_url", "refund_path"],
+            &[
+                "public_key",
+                "base_url",
+                "checkout_url",
+                "script_url",
+                "refund_path",
+            ],
             &["api_password", "public_key"],
         )
     }
@@ -190,8 +216,16 @@ impl Gateway for Geidea {
         let amount = request.amount.to_decimal_string();
         let currency = request.amount.currency.code().to_owned();
         let timestamp = timestamp();
-        let signature = session_signature(&password, &public_key, &amount, &currency, &request.reference, &timestamp);
-        let amount_value: Value = serde_json::from_str(&amount).map_err(|error| Error::InvalidRequest(error.to_string()))?;
+        let signature = session_signature(
+            &password,
+            &public_key,
+            &amount,
+            &currency,
+            &request.reference,
+            &timestamp,
+        );
+        let amount_value: Value = serde_json::from_str(&amount)
+            .map_err(|error| Error::InvalidRequest(error.to_string()))?;
         let mut body = json!({
             "amount": amount_value,
             "currency": currency,
@@ -212,11 +246,16 @@ impl Gateway for Geidea {
             body["customer"] = json!({"email": customer.email, "phoneNumber": customer.phone});
         }
         if !request.metadata.is_empty() {
-            body["metadata"] = json!({"custom": Value::Object(request.metadata.clone()).to_string()});
+            body["metadata"] =
+                json!({"custom": Value::Object(request.metadata.clone()).to_string()});
         }
         let http = Http::new(config);
         let response = http
-            .post_json(&format!("{}/payment-intent/api/v2/direct/session", api(config)), &headers, &body)
+            .post_json(
+                &format!("{}/payment-intent/api/v2/direct/session", api(config)),
+                &headers,
+                &body,
+            )
             .await?;
         let response = ensure_ok(&http, response)?;
         let session = text(&response.body, "/session/id")
@@ -251,13 +290,18 @@ impl Gateway for Geidea {
         let order_id = payment.require_transaction_id(&config.name)?;
         let http = Http::new(config);
         let response = http
-            .get(&format!("{}/pgw/api/v1/direct/order/{order_id}", api(config)), &basic(config)?, &[])
+            .get(
+                &format!("{}/pgw/api/v1/direct/order/{order_id}", api(config)),
+                &basic(config)?,
+                &[],
+            )
             .await?;
         let response = ensure_ok(&http, response)?;
         let order = response.body.get("order").cloned().unwrap_or(Value::Null);
         let (status, raw_status) = status_of(&order);
         let mut inquiry = Inquiry::new(status, raw_status);
-        inquiry.reference = text(&order, "/merchantReferenceId").or_else(|| Some(payment.reference.clone()));
+        inquiry.reference =
+            text(&order, "/merchantReferenceId").or_else(|| Some(payment.reference.clone()));
         inquiry.provider_reference = payment.provider_reference.clone();
         inquiry.transaction_id = text(&order, "/orderId");
         inquiry.amount = money_of(&order);
@@ -270,7 +314,12 @@ impl Gateway for Geidea {
         Ok(inquiry)
     }
 
-    async fn refund(&self, config: &DriverConfig, payment: &PaymentRef, request: &RefundRequest) -> Result<OperationResult> {
+    async fn refund(
+        &self,
+        config: &DriverConfig,
+        payment: &PaymentRef,
+        request: &RefundRequest,
+    ) -> Result<OperationResult> {
         let order_id = payment.require_transaction_id(&config.name)?.to_owned();
         let public_key = config.require("public_key")?.to_owned();
         let password = config.secret("api_password")?.expose().to_owned();
@@ -280,34 +329,55 @@ impl Gateway for Geidea {
             password.as_bytes(),
             format!("{timestamp}{public_key}{amount}{order_id}").as_bytes(),
         );
-        let amount_value: Value = serde_json::from_str(&amount).map_err(|error| Error::InvalidRequest(error.to_string()))?;
+        let amount_value: Value = serde_json::from_str(&amount)
+            .map_err(|error| Error::InvalidRequest(error.to_string()))?;
         let body = json!({
             "orderId": order_id,
             "refundAmount": amount_value,
             "timestamp": timestamp,
             "signature": signature,
         });
-        let path = config.get("refund_path").unwrap_or("/pgw/api/v2/direct/refund");
-        self.operate(config, path, &body, request.amount.clone()).await
+        let path = config
+            .get("refund_path")
+            .unwrap_or("/pgw/api/v2/direct/refund");
+        self.operate(config, path, &body, request.amount.clone())
+            .await
     }
 
     async fn void(&self, config: &DriverConfig, payment: &PaymentRef) -> Result<OperationResult> {
         let order_id = payment.require_transaction_id(&config.name)?;
         let body = json!({"orderId": order_id, "reason": "Void"});
-        self.operate(config, "/pgw/api/v3/direct/void", &body, payment.amount.clone()).await
+        self.operate(
+            config,
+            "/pgw/api/v3/direct/void",
+            &body,
+            payment.amount.clone(),
+        )
+        .await
     }
 
     async fn cancel(&self, config: &DriverConfig, payment: &PaymentRef) -> Result<OperationResult> {
         let order_id = payment.require_transaction_id(&config.name)?;
         let body = json!({"orderId": order_id, "reason": "CancelledByMerchant"});
-        self.operate(config, "/pgw/api/v1/direct/cancel", &body, payment.amount.clone()).await
+        self.operate(
+            config,
+            "/pgw/api/v1/direct/cancel",
+            &body,
+            payment.amount.clone(),
+        )
+        .await
     }
 
-    fn parse_webhook(&self, config: &DriverConfig, request: &IncomingRequest) -> Result<WebhookEvent> {
+    fn parse_webhook(
+        &self,
+        config: &DriverConfig,
+        request: &IncomingRequest,
+    ) -> Result<WebhookEvent> {
         let password = config.secret("api_password")?;
         let public_key = config.require("public_key")?;
         let payload = request.json(&config.name)?;
-        let received = text(&payload, "/signature").ok_or_else(|| Error::missing_signature(&config.name))?;
+        let received =
+            text(&payload, "/signature").ok_or_else(|| Error::missing_signature(&config.name))?;
         let order = payload
             .get("order")
             .ok_or_else(|| Error::decode(&config.name, "the callback has no `order`"))?;
@@ -321,7 +391,12 @@ impl Gateway for Geidea {
         }
         let (status, raw_status) = status_of(order);
         let order_id = text(order, "/orderId").unwrap_or_default();
-        let mut event = WebhookEvent::new(&config.name, status, raw_status.clone(), format!("{order_id}:{raw_status}"));
+        let mut event = WebhookEvent::new(
+            &config.name,
+            status,
+            raw_status.clone(),
+            format!("{order_id}:{raw_status}"),
+        );
         event.kind = match status {
             PaymentStatus::Refunded | PaymentStatus::PartiallyRefunded => WebhookKind::Refund,
             PaymentStatus::Voided => WebhookKind::Void,
@@ -332,7 +407,10 @@ impl Gateway for Geidea {
         event.amount = if event.kind == WebhookKind::Refund {
             order
                 .get("totalRefundedAmount")
-                .and_then(|v| Money::from_json_major(v, money_of(order).map_or(Currency::EGP, |m| m.currency)).ok())
+                .and_then(|v| {
+                    Money::from_json_major(v, money_of(order).map_or(Currency::EGP, |m| m.currency))
+                        .ok()
+                })
                 .filter(|money| money.minor > 0)
                 .or_else(|| money_of(order))
         } else {
@@ -345,9 +423,17 @@ impl Gateway for Geidea {
 }
 
 impl Geidea {
-    async fn operate(&self, config: &DriverConfig, path: &str, body: &Value, amount: Money) -> Result<OperationResult> {
+    async fn operate(
+        &self,
+        config: &DriverConfig,
+        path: &str,
+        body: &Value,
+        amount: Money,
+    ) -> Result<OperationResult> {
         let http = Http::new(config);
-        let response = http.post_json(&format!("{}{path}", api(config)), &basic(config)?, body).await?;
+        let response = http
+            .post_json(&format!("{}{path}", api(config)), &basic(config)?, body)
+            .await?;
         let response = ensure_ok(&http, response)?;
         Ok(OperationResult {
             status: OperationStatus::Succeeded,
@@ -390,10 +476,17 @@ mod tests {
 
     #[test]
     fn callbacks_verify_and_fail_closed() {
-        let config = DriverConfig::new("geidea").credential("api_password", "pw").option("public_key", "pk");
+        let config = DriverConfig::new("geidea")
+            .credential("api_password", "pw")
+            .option("public_key", "pk");
         let signature = hmac_sha256_base64(b"pw", callback_string("pk", &order(), "ts").as_bytes());
         let body = json!({"order": order(), "signature": signature, "timeStamp": "ts"});
-        let event = Geidea.parse_webhook(&config, &IncomingRequest::post(body.to_string().into_bytes())).unwrap();
+        let event = Geidea
+            .parse_webhook(
+                &config,
+                &IncomingRequest::post(body.to_string().into_bytes()),
+            )
+            .unwrap();
         assert_eq!(event.status, PaymentStatus::Paid);
         assert_eq!(event.reference.as_deref(), Some("pay_g1"));
         assert_eq!(event.transaction_id.as_deref(), Some("ord-1"));
@@ -403,12 +496,18 @@ mod tests {
         let mut forged = body.clone();
         forged["order"]["amount"] = json!(1);
         assert!(matches!(
-            Geidea.parse_webhook(&config, &IncomingRequest::post(forged.to_string().into_bytes())),
+            Geidea.parse_webhook(
+                &config,
+                &IncomingRequest::post(forged.to_string().into_bytes())
+            ),
             Err(Error::InvalidSignature { .. })
         ));
         let unsigned = json!({"order": order(), "timeStamp": "ts"});
         assert!(matches!(
-            Geidea.parse_webhook(&config, &IncomingRequest::post(unsigned.to_string().into_bytes())),
+            Geidea.parse_webhook(
+                &config,
+                &IncomingRequest::post(unsigned.to_string().into_bytes())
+            ),
             Err(Error::MissingSignature { .. })
         ));
     }

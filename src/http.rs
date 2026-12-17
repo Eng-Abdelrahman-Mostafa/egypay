@@ -107,7 +107,12 @@ impl<'a> Http<'a> {
     /// # Errors
     ///
     /// [`Error::Http`] when the provider can't be reached.
-    pub async fn post_json(&self, url: &str, headers: &[(&str, String)], body: &Value) -> Result<HttpResponse> {
+    pub async fn post_json(
+        &self,
+        url: &str,
+        headers: &[(&str, String)],
+        body: &Value,
+    ) -> Result<HttpResponse> {
         self.send(self.prepare(client::post(url), headers).json(body), false)
             .await
     }
@@ -137,7 +142,12 @@ impl<'a> Http<'a> {
     /// # Errors
     ///
     /// [`Error::Http`] when the provider can't be reached.
-    pub async fn put_json(&self, url: &str, headers: &[(&str, String)], body: &Value) -> Result<HttpResponse> {
+    pub async fn put_json(
+        &self,
+        url: &str,
+        headers: &[(&str, String)],
+        body: &Value,
+    ) -> Result<HttpResponse> {
         self.send(self.prepare(client::put(url), headers).json(body), false)
             .await
     }
@@ -147,7 +157,12 @@ impl<'a> Http<'a> {
     /// # Errors
     ///
     /// [`Error::Http`] when the provider can't be reached.
-    pub async fn get(&self, url: &str, headers: &[(&str, String)], query: &[(&str, String)]) -> Result<HttpResponse> {
+    pub async fn get(
+        &self,
+        url: &str,
+        headers: &[(&str, String)],
+        query: &[(&str, String)],
+    ) -> Result<HttpResponse> {
         let mut request = self.prepare(client::get(url), headers);
         if !query.is_empty() {
             request = request.query(query);
@@ -175,7 +190,11 @@ impl<'a> Http<'a> {
     /// # Errors
     ///
     /// [`Error::Provider`] for a non-2xx response.
-    pub fn ensure(&self, response: HttpResponse, extract: impl Fn(&Value) -> (Option<String>, Option<String>)) -> Result<HttpResponse> {
+    pub fn ensure(
+        &self,
+        response: HttpResponse,
+        extract: impl Fn(&Value) -> (Option<String>, Option<String>),
+    ) -> Result<HttpResponse> {
         if response.successful() {
             return Ok(response);
         }

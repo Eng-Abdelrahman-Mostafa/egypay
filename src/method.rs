@@ -196,7 +196,8 @@ mod tests {
             serde_json::json!({"type": "card"})
         );
         let parsed: PaymentMethod =
-            serde_json::from_value(serde_json::json!({"type": "kiosk", "network": "aman"})).unwrap();
+            serde_json::from_value(serde_json::json!({"type": "kiosk", "network": "aman"}))
+                .unwrap();
         assert_eq!(parsed, PaymentMethod::AMAN);
         assert_eq!(PaymentMethod::VALU.to_string(), "bnpl:valu");
         assert_eq!(PaymentMethod::MASARY.to_string(), "kiosk:masary");

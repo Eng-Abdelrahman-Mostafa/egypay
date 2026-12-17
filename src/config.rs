@@ -18,6 +18,7 @@
 //! | `EGYPAY_RETURN_SUCCESS_URL`, `_FAILURE_URL`, `_PENDING_URL` | where the return route sends the browser | `/` |
 //! | `EGYPAY_HTTP_TIMEOUT` | seconds per provider call | `30` |
 //! | `EGYPAY_RECONCILE_AFTER` | minutes before `egypay:reconcile` inquires a pending payment | `15` |
+//! | `EGYPAY_DB_CONNECTION` | database connection of the payment tables | the default connection |
 //! | `APP_URL` | base of the webhook URLs sent to providers | `http://localhost` |
 
 use std::collections::BTreeMap;
@@ -72,7 +73,9 @@ impl FromStr for Mode {
         match value.trim().to_ascii_lowercase().as_str() {
             "sandbox" | "test" | "staging" => Ok(Self::Sandbox),
             "live" | "production" | "prod" => Ok(Self::Live),
-            other => Err(Error::Config(format!("`{other}` is not a mode (sandbox or live)"))),
+            other => Err(Error::Config(format!(
+                "`{other}` is not a mode (sandbox or live)"
+            ))),
         }
     }
 }
@@ -208,12 +211,15 @@ impl DriverConfig {
     pub fn read_env(&mut self, env: &Env, secrets: &[&str], options: &[&str]) {
         let prefix = format!("EGYPAY_{}_", env_name(&self.name));
         for key in secrets {
-            if let Some(value) = env.get::<String>(&format!("{prefix}{}", key.to_ascii_uppercase())) {
-                self.credentials.insert((*key).to_owned(), Secret::new(value));
+            if let Some(value) = env.get::<String>(&format!("{prefix}{}", key.to_ascii_uppercase()))
+            {
+                self.credentials
+                    .insert((*key).to_owned(), Secret::new(value));
             }
         }
         for key in options {
-            if let Some(value) = env.get::<String>(&format!("{prefix}{}", key.to_ascii_uppercase())) {
+            if let Some(value) = env.get::<String>(&format!("{prefix}{}", key.to_ascii_uppercase()))
+            {
                 self.options.insert((*key).to_owned(), value);
             }
         }
@@ -315,6 +321,9 @@ pub struct EgypayConfig {
     pub http_timeout_seconds: u64,
     /// Minutes before `egypay:reconcile` inquires a pending payment.
     pub reconcile_after_minutes: u64,
+    /// The database connection of the payment tables (`None`: the default connection, which a
+    /// tenancy bootstrapper may switch to the tenant's database).
+    pub connection: Option<String>,
 }
 
 impl Default for EgypayConfig {
@@ -331,6 +340,7 @@ impl Default for EgypayConfig {
             returns: ReturnConfig::default(),
             http_timeout_seconds: 30,
             reconcile_after_minutes: 15,
+            connection: None,
         }
     }
 }
@@ -344,7 +354,10 @@ impl EgypayConfig {
         if let Some(default) = env.get::<String>("EGYPAY_DEFAULT") {
             config.default = default;
         }
-        if let Some(mode) = env.get::<String>("EGYPAY_MODE").and_then(|m| m.parse().ok()) {
+        if let Some(mode) = env
+            .get::<String>("EGYPAY_MODE")
+            .and_then(|m| m.parse().ok())
+        {
             config.mode = mode;
         }
         if let Some(prefix) = env.get::<String>("EGYPAY_PREFIX") {
@@ -379,6 +392,12 @@ impl EgypayConfig {
         }
         if let Some(timeout) = env.get::<u64>("EGYPAY_HTTP_TIMEOUT") {
             config.http_timeout_seconds = timeout.max(1);
+        }
+        if let Some(connection) = env
+            .get::<String>("EGYPAY_DB_CONNECTION")
+            .filter(|c| !c.is_empty())
+        {
+            config.connection = Some(connection);
         }
         if let Some(minutes) = env.get::<u64>("EGYPAY_RECONCILE_AFTER") {
             config.reconcile_after_minutes = minutes;

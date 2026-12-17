@@ -28,7 +28,11 @@ pub mod paysky;
 pub mod paytabs;
 
 /// The names of the built-in drivers.
-pub const BUILT_IN: &[&str] = &["paymob", "paymob_legacy", "fawry", "kashier",
+pub const BUILT_IN: &[&str] = &[
+    "paymob",
+    "paymob_legacy",
+    "fawry",
+    "kashier",
     "geidea",
     "paysky",
     "opay",

@@ -141,7 +141,10 @@ mod tests {
 
     #[test]
     fn encodings() {
-        assert_eq!(rfc3986("online | e-commerce~"), "online%20%7C%20e-commerce~");
+        assert_eq!(
+            rfc3986("online | e-commerce~"),
+            "online%20%7C%20e-commerce~"
+        );
         assert_eq!(php_urlencode("a b~c@"), "a+b%7Ec%40");
     }
 }

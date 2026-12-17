@@ -76,7 +76,10 @@ fn method_of(info: &Value) -> Option<PaymentMethod> {
         PaymentMethod::Wallet {
             provider: WalletProvider::Any,
         }
-    } else if ["visa", "mastercard", "card", "mada", "amex"].iter().any(|m| method.contains(m)) {
+    } else if ["visa", "mastercard", "card", "mada", "amex"]
+        .iter()
+        .any(|m| method.contains(m))
+    {
         PaymentMethod::Card
     } else {
         PaymentMethod::other(method)
@@ -104,7 +107,11 @@ fn money_of(body: &Value) -> Option<Money> {
     let currency = first_text(body, &["/cart_currency", "/tran_currency"])
         .and_then(|code| Currency::new(&code).ok())
         .unwrap_or(Currency::EGP);
-    Money::from_json_major(body.get("cart_amount").or_else(|| body.get("tran_total"))?, currency).ok()
+    Money::from_json_major(
+        body.get("cart_amount").or_else(|| body.get("tran_total"))?,
+        currency,
+    )
+    .ok()
 }
 
 fn error_fields(body: &Value) -> (Option<String>, Option<String>) {
@@ -115,12 +122,17 @@ fn error_fields(body: &Value) -> (Option<String>, Option<String>) {
 }
 
 fn auth(config: &DriverConfig) -> Result<Vec<(&'static str, String)>> {
-    Ok(vec![("Authorization", config.secret("server_key")?.expose().to_owned())])
+    Ok(vec![(
+        "Authorization",
+        config.secret("server_key")?.expose().to_owned(),
+    )])
 }
 
 fn profile(config: &DriverConfig) -> Result<Value> {
     let id = config.require("profile_id")?;
-    Ok(id.parse::<i64>().map_or_else(|_| Value::String(id.to_owned()), Value::from))
+    Ok(id
+        .parse::<i64>()
+        .map_or_else(|_| Value::String(id.to_owned()), Value::from))
 }
 
 /// PayTabs.
@@ -134,7 +146,11 @@ impl Gateway for PayTabs {
     }
 
     fn config_keys(&self) -> ConfigKeys {
-        ConfigKeys::new(&["server_key"], &["profile_id", "base_url"], &["server_key", "profile_id"])
+        ConfigKeys::new(
+            &["server_key"],
+            &["profile_id", "base_url"],
+            &["server_key", "profile_id"],
+        )
     }
 
     fn capabilities(&self) -> Capabilities {
@@ -157,8 +173,8 @@ impl Gateway for PayTabs {
 
     async fn checkout(&self, config: &DriverConfig, request: &CheckoutRequest) -> Result<Checkout> {
         let headers = auth(config)?;
-        let amount: Value =
-            serde_json::from_str(&request.amount.to_decimal_string()).map_err(|error| Error::InvalidRequest(error.to_string()))?;
+        let amount: Value = serde_json::from_str(&request.amount.to_decimal_string())
+            .map_err(|error| Error::InvalidRequest(error.to_string()))?;
         let customer = &request.customer;
         let mut body = json!({
             "profile_id": profile(config)?,
@@ -191,7 +207,13 @@ impl Gateway for PayTabs {
             body["payment_methods"] = json!(methods);
         }
         let http = Http::new(config);
-        let response = http.post_json(&format!("{}/payment/request", base(config)), &headers, &body).await?;
+        let response = http
+            .post_json(
+                &format!("{}/payment/request", base(config)),
+                &headers,
+                &body,
+            )
+            .await?;
         let response = http.ensure(response, error_fields)?;
         let url = text(&response.body, "/redirect_url")
             .ok_or_else(|| Error::decode(&config.name, "the response has no redirect_url"))?;
@@ -215,7 +237,11 @@ impl Gateway for PayTabs {
         }
         let http = Http::new(config);
         let response = http
-            .post_json_read_only(&format!("{}/payment/query", base(config)), &auth(config)?, &body)
+            .post_json_read_only(
+                &format!("{}/payment/query", base(config)),
+                &auth(config)?,
+                &body,
+            )
             .await?;
         let response = http.ensure(response, error_fields)?;
         // A cart_id query answers with a list; take the latest transaction.
@@ -223,13 +249,19 @@ impl Gateway for PayTabs {
             Value::Array(list) => list.last().cloned().unwrap_or(Value::Null),
             other => other.clone(),
         };
-        let response_status = text(&transaction, "/payment_result/response_status").unwrap_or_default();
+        let response_status =
+            text(&transaction, "/payment_result/response_status").unwrap_or_default();
         let tran_type = text(&transaction, "/tran_type").unwrap_or_else(|| "sale".into());
         let mut inquiry = Inquiry::new(
-            if response_status.is_empty() { PaymentStatus::Pending } else { status_of(&response_status, &tran_type) },
+            if response_status.is_empty() {
+                PaymentStatus::Pending
+            } else {
+                status_of(&response_status, &tran_type)
+            },
             format!("{tran_type}:{response_status}"),
         );
-        inquiry.reference = text(&transaction, "/cart_id").or_else(|| Some(payment.reference.clone()));
+        inquiry.reference =
+            text(&transaction, "/cart_id").or_else(|| Some(payment.reference.clone()));
         inquiry.provider_reference = text(&transaction, "/tran_ref");
         inquiry.transaction_id = text(&transaction, "/tran_ref");
         inquiry.amount = money_of(&transaction);
@@ -238,25 +270,58 @@ impl Gateway for PayTabs {
         Ok(inquiry)
     }
 
-    async fn refund(&self, config: &DriverConfig, payment: &PaymentRef, request: &RefundRequest) -> Result<OperationResult> {
-        self.follow_up(config, payment, "refund", &request.amount, request.reason.as_deref(), &request.refund_reference)
-            .await
+    async fn refund(
+        &self,
+        config: &DriverConfig,
+        payment: &PaymentRef,
+        request: &RefundRequest,
+    ) -> Result<OperationResult> {
+        self.follow_up(
+            config,
+            payment,
+            "refund",
+            &request.amount,
+            request.reason.as_deref(),
+            &request.refund_reference,
+        )
+        .await
     }
 
     async fn void(&self, config: &DriverConfig, payment: &PaymentRef) -> Result<OperationResult> {
-        self.follow_up(config, payment, "void", &payment.amount, None, &payment.reference).await
+        self.follow_up(
+            config,
+            payment,
+            "void",
+            &payment.amount,
+            None,
+            &payment.reference,
+        )
+        .await
     }
 
-    async fn capture(&self, config: &DriverConfig, payment: &PaymentRef, amount: &Money) -> Result<OperationResult> {
-        self.follow_up(config, payment, "capture", amount, None, &payment.reference).await
+    async fn capture(
+        &self,
+        config: &DriverConfig,
+        payment: &PaymentRef,
+        amount: &Money,
+    ) -> Result<OperationResult> {
+        self.follow_up(config, payment, "capture", amount, None, &payment.reference)
+            .await
     }
 
-    fn parse_webhook(&self, config: &DriverConfig, request: &IncomingRequest) -> Result<WebhookEvent> {
+    fn parse_webhook(
+        &self,
+        config: &DriverConfig,
+        request: &IncomingRequest,
+    ) -> Result<WebhookEvent> {
         let key = config.secret("server_key")?;
         let received = request
             .header_value(SIGNATURE_HEADER)
             .ok_or_else(|| Error::missing_signature(&config.name))?;
-        if !hex_eq(&hmac_sha256_hex(key.expose().as_bytes(), &request.body), received) {
+        if !hex_eq(
+            &hmac_sha256_hex(key.expose().as_bytes(), &request.body),
+            received,
+        ) {
             return Err(Error::invalid_signature(&config.name));
         }
         let body = request.json(&config.name)?;
@@ -268,14 +333,35 @@ impl Gateway for PayTabs {
         let succeeded = response_status.eq_ignore_ascii_case("A");
         // A declined refund or void says nothing new about the payment.
         let (kind, status) = match lower.as_str() {
-            "refund" => (WebhookKind::Refund, if succeeded { status } else { PaymentStatus::Paid }),
-            "void" | "release" => (WebhookKind::Void, if succeeded { status } else { PaymentStatus::Paid }),
+            "refund" => (
+                WebhookKind::Refund,
+                if succeeded {
+                    status
+                } else {
+                    PaymentStatus::Paid
+                },
+            ),
+            "void" | "release" => (
+                WebhookKind::Void,
+                if succeeded {
+                    status
+                } else {
+                    PaymentStatus::Paid
+                },
+            ),
             _ => (WebhookKind::Payment, status),
         };
-        let mut event = WebhookEvent::new(&config.name, status, format!("{tran_type}:{response_status}"), format!("{tran_ref}:{response_status}"));
+        let mut event = WebhookEvent::new(
+            &config.name,
+            status,
+            format!("{tran_type}:{response_status}"),
+            format!("{tran_ref}:{response_status}"),
+        );
         event.kind = kind;
         event.reference = text(&body, "/cart_id");
-        event.provider_reference = text(&body, "/previous_tran_ref").filter(|_| kind != WebhookKind::Payment).or_else(|| Some(tran_ref.clone()));
+        event.provider_reference = text(&body, "/previous_tran_ref")
+            .filter(|_| kind != WebhookKind::Payment)
+            .or_else(|| Some(tran_ref.clone()));
         event.transaction_id = Some(tran_ref).filter(|t| !t.is_empty());
         event.amount = money_of(&body);
         event.method = body.get("payment_info").and_then(method_of);
@@ -283,11 +369,21 @@ impl Gateway for PayTabs {
         Ok(event)
     }
 
-    fn verify_return(&self, config: &DriverConfig, request: &IncomingRequest) -> Result<ReturnOutcome> {
+    fn verify_return(
+        &self,
+        config: &DriverConfig,
+        request: &IncomingRequest,
+    ) -> Result<ReturnOutcome> {
         let key = config.secret("server_key")?;
         let fields = request.fields();
-        let received = fields.get("signature").cloned().ok_or_else(|| Error::missing_signature(&config.name))?;
-        if !hex_eq(&hmac_sha256_hex(key.expose().as_bytes(), return_string(&fields).as_bytes()), &received) {
+        let received = fields
+            .get("signature")
+            .cloned()
+            .ok_or_else(|| Error::missing_signature(&config.name))?;
+        if !hex_eq(
+            &hmac_sha256_hex(key.expose().as_bytes(), return_string(&fields).as_bytes()),
+            &received,
+        ) {
             return Err(Error::invalid_signature(&config.name));
         }
         Ok(ReturnOutcome {
@@ -312,9 +408,11 @@ impl PayTabs {
             .transaction_id
             .clone()
             .or_else(|| payment.provider_reference.clone())
-            .ok_or_else(|| Error::InvalidRequest(format!("a PayTabs {tran_type} needs the original tran_ref")))?;
-        let cart_amount: Value =
-            serde_json::from_str(&amount.to_decimal_string()).map_err(|error| Error::InvalidRequest(error.to_string()))?;
+            .ok_or_else(|| {
+                Error::InvalidRequest(format!("a PayTabs {tran_type} needs the original tran_ref"))
+            })?;
+        let cart_amount: Value = serde_json::from_str(&amount.to_decimal_string())
+            .map_err(|error| Error::InvalidRequest(error.to_string()))?;
         let body = json!({
             "profile_id": profile(config)?,
             "tran_type": tran_type,
@@ -326,9 +424,18 @@ impl PayTabs {
             "tran_ref": tran_ref,
         });
         let http = Http::new(config);
-        let response: HttpResponse = http.post_json(&format!("{}/payment/request", base(config)), &auth(config)?, &body).await?;
+        let response: HttpResponse = http
+            .post_json(
+                &format!("{}/payment/request", base(config)),
+                &auth(config)?,
+                &body,
+            )
+            .await?;
         let response = http.ensure(response, error_fields)?;
-        let status = match text(&response.body, "/payment_result/response_status").unwrap_or_default().as_str() {
+        let status = match text(&response.body, "/payment_result/response_status")
+            .unwrap_or_default()
+            .as_str()
+        {
             "A" => OperationStatus::Succeeded,
             "H" | "P" => OperationStatus::Pending,
             _ => OperationStatus::Failed,
@@ -363,7 +470,8 @@ mod tests {
         let config = DriverConfig::new("paytabs").credential("server_key", "SK");
         let body = ipn().to_string();
         let signature = hmac_sha256_hex(b"SK", body.as_bytes());
-        let request = IncomingRequest::post(body.clone().into_bytes()).header(SIGNATURE_HEADER, signature.clone());
+        let request = IncomingRequest::post(body.clone().into_bytes())
+            .header(SIGNATURE_HEADER, signature.clone());
         let event = PayTabs.parse_webhook(&config, &request).unwrap();
         assert_eq!(event.status, PaymentStatus::Paid);
         assert_eq!(event.amount, Some(Money::egp(12_050)));
@@ -372,8 +480,12 @@ mod tests {
 
         // Re-serialising the same JSON differently must not verify: the bytes are signed.
         let pretty = serde_json::to_string_pretty(&ipn()).unwrap();
-        let request = IncomingRequest::post(pretty.into_bytes()).header(SIGNATURE_HEADER, signature);
-        assert!(matches!(PayTabs.parse_webhook(&config, &request), Err(Error::InvalidSignature { .. })));
+        let request =
+            IncomingRequest::post(pretty.into_bytes()).header(SIGNATURE_HEADER, signature);
+        assert!(matches!(
+            PayTabs.parse_webhook(&config, &request),
+            Err(Error::InvalidSignature { .. })
+        ));
         assert!(matches!(
             PayTabs.parse_webhook(&config, &IncomingRequest::post(body.into_bytes())),
             Err(Error::MissingSignature { .. })
@@ -393,15 +505,22 @@ mod tests {
         .into_iter()
         .map(|(k, v)| (k.to_owned(), v.to_owned()))
         .collect();
-        assert_eq!(return_string(&fields), "cartId=pay_pt1&respMessage=Authorised+ok&respStatus=A&tranRef=TST1");
+        assert_eq!(
+            return_string(&fields),
+            "cartId=pay_pt1&respMessage=Authorised+ok&respStatus=A&tranRef=TST1"
+        );
         let signature = hmac_sha256_hex(b"SK", return_string(&fields).as_bytes());
-        let body = format!("tranRef=TST1&respMessage=Authorised+ok&cartId=pay_pt1&respStatus=A&token=&signature={signature}");
-        let request = IncomingRequest::post(body.clone().into_bytes()).header("content-type", "application/x-www-form-urlencoded");
+        let body = format!(
+            "tranRef=TST1&respMessage=Authorised+ok&cartId=pay_pt1&respStatus=A&token=&signature={signature}"
+        );
+        let request = IncomingRequest::post(body.clone().into_bytes())
+            .header("content-type", "application/x-www-form-urlencoded");
         let outcome = PayTabs.verify_return(&config, &request).unwrap();
         assert!(outcome.verified);
         assert_eq!(outcome.reference.as_deref(), Some("pay_pt1"));
         let forged = body.replace("respStatus=A", "respStatus=D");
-        let request = IncomingRequest::post(forged.into_bytes()).header("content-type", "application/x-www-form-urlencoded");
+        let request = IncomingRequest::post(forged.into_bytes())
+            .header("content-type", "application/x-www-form-urlencoded");
         assert!(PayTabs.verify_return(&config, &request).is_err());
     }
 

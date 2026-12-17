@@ -76,13 +76,19 @@ impl PaymentStatus {
     /// Whether the payment is still open (may still be paid).
     #[must_use]
     pub const fn is_open(self) -> bool {
-        matches!(self, Self::Pending | Self::RequiresAction | Self::Authorized)
+        matches!(
+            self,
+            Self::Pending | Self::RequiresAction | Self::Authorized
+        )
     }
 
     /// Whether the payment ended without money received.
     #[must_use]
     pub const fn is_unsuccessful(self) -> bool {
-        matches!(self, Self::Failed | Self::Expired | Self::Cancelled | Self::Voided)
+        matches!(
+            self,
+            Self::Failed | Self::Expired | Self::Cancelled | Self::Voided
+        )
     }
 
     fn rank(self) -> u8 {
@@ -116,7 +122,10 @@ impl PaymentStatus {
                 matches!(next, Self::Authorized | Self::Paid)
             }
             Self::Paid | Self::PartiallyRefunded => {
-                matches!(next, Self::PartiallyRefunded | Self::Refunded | Self::Voided)
+                matches!(
+                    next,
+                    Self::PartiallyRefunded | Self::Refunded | Self::Voided
+                )
             }
             Self::Authorized => !matches!(next, Self::Pending | Self::RequiresAction),
             Self::Pending | Self::RequiresAction => next.rank() > self.rank(),
@@ -160,7 +169,14 @@ mod tests {
 
     #[test]
     fn paid_never_goes_back() {
-        for next in [Pending, RequiresAction, Authorized, Failed, Expired, Cancelled] {
+        for next in [
+            Pending,
+            RequiresAction,
+            Authorized,
+            Failed,
+            Expired,
+            Cancelled,
+        ] {
             assert!(!Paid.can_transition_to(next), "paid -> {next}");
         }
         assert!(Paid.can_transition_to(PartiallyRefunded));

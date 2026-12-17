@@ -21,7 +21,10 @@ use crate::signature::{hex_eq, hmac_sha3_512_hex, hmac_sha512_hex};
 use crate::status::PaymentStatus;
 
 fn base(config: &DriverConfig) -> String {
-    config.base_url("https://sandboxapi.opaycheckout.com", "https://api.opaycheckout.com")
+    config.base_url(
+        "https://sandboxapi.opaycheckout.com",
+        "https://api.opaycheckout.com",
+    )
 }
 
 fn country(config: &DriverConfig) -> String {
@@ -65,9 +68,15 @@ fn pay_method(method: &PaymentMethod) -> Option<&'static str> {
     Some(match method {
         PaymentMethod::Card | PaymentMethod::Meeza => "BankCard",
         PaymentMethod::FawryReference | PaymentMethod::Kiosk { .. } => "ReferenceCode",
-        PaymentMethod::Bnpl { provider: BnplProvider::Valu } => "VALU",
-        PaymentMethod::Bnpl { provider: BnplProvider::Shahry } => "Shahry",
-        PaymentMethod::Wallet { provider: WalletProvider::VodafoneCash } => "VodafoneCash",
+        PaymentMethod::Bnpl {
+            provider: BnplProvider::Valu,
+        } => "VALU",
+        PaymentMethod::Bnpl {
+            provider: BnplProvider::Shahry,
+        } => "Shahry",
+        PaymentMethod::Wallet {
+            provider: WalletProvider::VodafoneCash,
+        } => "VodafoneCash",
         PaymentMethod::Wallet { .. } => "MWALLET",
         PaymentMethod::BankInstallments => "BankInstallment",
         _ => return None,
@@ -94,7 +103,10 @@ fn method_of(instrument: &str) -> PaymentMethod {
 }
 
 fn error_fields(body: &Value) -> (Option<String>, Option<String>) {
-    (first_text(body, &["/code"]), first_text(body, &["/message"]))
+    (
+        first_text(body, &["/code"]),
+        first_text(body, &["/message"]),
+    )
 }
 
 fn ensure_ok(http: &Http<'_>, response: HttpResponse) -> Result<HttpResponse> {
@@ -117,10 +129,16 @@ fn amount_of(value: &Value) -> Option<Money> {
     Some(Money::new(total, currency))
 }
 
-async fn signed_post<'a>(config: &'a DriverConfig, path: &str, body: &Value, read_only: bool) -> Result<(Http<'a>, HttpResponse)> {
+async fn signed_post<'a>(
+    config: &'a DriverConfig,
+    path: &str,
+    body: &Value,
+    read_only: bool,
+) -> Result<(Http<'a>, HttpResponse)> {
     let secret = config.secret("secret_key")?;
     let merchant = config.require("merchant_id")?;
-    let raw = serde_json::to_string(body).map_err(|error| Error::InvalidRequest(error.to_string()))?;
+    let raw =
+        serde_json::to_string(body).map_err(|error| Error::InvalidRequest(error.to_string()))?;
     let signature = hmac_sha512_hex(secret.expose().as_bytes(), raw.as_bytes());
     let http = Http::new(config);
     let response = http
@@ -150,14 +168,25 @@ impl Gateway for OPay {
     fn config_keys(&self) -> ConfigKeys {
         ConfigKeys::new(
             &["secret_key"],
-            &["public_key", "merchant_id", "base_url", "refund_path", "country"],
+            &[
+                "public_key",
+                "merchant_id",
+                "base_url",
+                "refund_path",
+                "country",
+            ],
             &["secret_key", "public_key", "merchant_id"],
         )
     }
 
     fn capabilities(&self) -> Capabilities {
         Capabilities {
-            operations: vec![Operation::Checkout, Operation::Inquire, Operation::Refund, Operation::Webhook],
+            operations: vec![
+                Operation::Checkout,
+                Operation::Inquire,
+                Operation::Refund,
+                Operation::Webhook,
+            ],
             methods: vec!["card", "wallet", "kiosk", "bnpl", "bank_installments"],
             signature_covers_outcome: true,
             signed_timestamp: false,
@@ -212,7 +241,10 @@ impl Gateway for OPay {
         let response = http
             .post_json(
                 &format!("{}/api/v1/international/cashier/create", base(config)),
-                &[("Authorization", format!("Bearer {public_key}")), ("MerchantId", merchant)],
+                &[
+                    ("Authorization", format!("Bearer {public_key}")),
+                    ("MerchantId", merchant),
+                ],
                 &body,
             )
             .await?;
@@ -233,7 +265,8 @@ impl Gateway for OPay {
 
     async fn inquire(&self, config: &DriverConfig, payment: &PaymentRef) -> Result<Inquiry> {
         let body = json!({"country": country(config), "reference": payment.reference});
-        let (http, response) = signed_post(config, "/api/v1/international/cashier/status", &body, true).await?;
+        let (http, response) =
+            signed_post(config, "/api/v1/international/cashier/status", &body, true).await?;
         let response = ensure_ok(&http, response)?;
         let data = response.body.get("data").cloned().unwrap_or(Value::Null);
         let raw_status = text(&data, "/status").unwrap_or_else(|| "UNKNOWN".into());
@@ -246,7 +279,12 @@ impl Gateway for OPay {
         Ok(inquiry)
     }
 
-    async fn refund(&self, config: &DriverConfig, payment: &PaymentRef, request: &RefundRequest) -> Result<OperationResult> {
+    async fn refund(
+        &self,
+        config: &DriverConfig,
+        payment: &PaymentRef,
+        request: &RefundRequest,
+    ) -> Result<OperationResult> {
         let mut body = json!({
             "country": country(config),
             "reference": request.refund_reference,
@@ -257,10 +295,17 @@ impl Gateway for OPay {
         if let Some(reason) = &request.reason {
             body["refundReason"] = Value::String(reason.clone());
         }
-        let path = config.get("refund_path").unwrap_or("/api/v1/international/payment/refund/create").to_owned();
+        let path = config
+            .get("refund_path")
+            .unwrap_or("/api/v1/international/payment/refund/create")
+            .to_owned();
         let (http, response) = signed_post(config, &path, &body, false).await?;
         let response = ensure_ok(&http, response)?;
-        let status = match text(&response.body, "/data/orderStatus").unwrap_or_default().to_ascii_uppercase().as_str() {
+        let status = match text(&response.body, "/data/orderStatus")
+            .unwrap_or_default()
+            .to_ascii_uppercase()
+            .as_str()
+        {
             "SUCCESS" => OperationStatus::Succeeded,
             "FAIL" | "FAILED" | "CLOSE" => OperationStatus::Failed,
             _ => OperationStatus::Pending,
@@ -273,14 +318,22 @@ impl Gateway for OPay {
         })
     }
 
-    fn parse_webhook(&self, config: &DriverConfig, request: &IncomingRequest) -> Result<WebhookEvent> {
+    fn parse_webhook(
+        &self,
+        config: &DriverConfig,
+        request: &IncomingRequest,
+    ) -> Result<WebhookEvent> {
         let secret = config.secret("secret_key")?;
         let body = request.json(&config.name)?;
-        let received = text(&body, "/sha512").ok_or_else(|| Error::missing_signature(&config.name))?;
+        let received =
+            text(&body, "/sha512").ok_or_else(|| Error::missing_signature(&config.name))?;
         let payload = body
             .get("payload")
             .ok_or_else(|| Error::decode(&config.name, "the callback has no `payload`"))?;
-        let expected = hmac_sha3_512_hex(secret.expose().as_bytes(), callback_string(payload).as_bytes());
+        let expected = hmac_sha3_512_hex(
+            secret.expose().as_bytes(),
+            callback_string(payload).as_bytes(),
+        );
         if !hex_eq(&expected, &received) {
             return Err(Error::invalid_signature(&config.name));
         }
@@ -296,9 +349,16 @@ impl Gateway for OPay {
             &config.name,
             status,
             raw_status.clone(),
-            format!("{transaction}:{raw_status}:{}", if refunded { "refund" } else { "pay" }),
+            format!(
+                "{transaction}:{raw_status}:{}",
+                if refunded { "refund" } else { "pay" }
+            ),
         );
-        event.kind = if refunded { WebhookKind::Refund } else { WebhookKind::Payment };
+        event.kind = if refunded {
+            WebhookKind::Refund
+        } else {
+            WebhookKind::Payment
+        };
         event.reference = text(payload, "/reference");
         event.transaction_id = Some(transaction).filter(|t| !t.is_empty());
         let currency = text(payload, "/currency")
@@ -348,7 +408,12 @@ mod tests {
         let config = DriverConfig::new("opay").credential("secret_key", "opay-secret");
         let sha = hmac_sha3_512_hex(b"opay-secret", callback_string(&payload()).as_bytes());
         let body = json!({"payload": payload(), "sha512": sha, "type": "transaction-status"});
-        let event = OPay.parse_webhook(&config, &IncomingRequest::post(body.to_string().into_bytes())).unwrap();
+        let event = OPay
+            .parse_webhook(
+                &config,
+                &IncomingRequest::post(body.to_string().into_bytes()),
+            )
+            .unwrap();
         assert_eq!(event.status, PaymentStatus::Paid);
         assert_eq!(event.amount, Some(Money::egp(400)));
         assert_eq!(event.method, Some(PaymentMethod::Card));
@@ -357,19 +422,30 @@ mod tests {
         refunded["refunded"] = json!(true);
         let sha = hmac_sha3_512_hex(b"opay-secret", callback_string(&refunded).as_bytes());
         let body2 = json!({"payload": refunded, "sha512": sha});
-        let event = OPay.parse_webhook(&config, &IncomingRequest::post(body2.to_string().into_bytes())).unwrap();
+        let event = OPay
+            .parse_webhook(
+                &config,
+                &IncomingRequest::post(body2.to_string().into_bytes()),
+            )
+            .unwrap();
         assert_eq!(event.kind, WebhookKind::Refund);
         assert_eq!(event.status, PaymentStatus::Refunded);
 
         let mut forged = body.clone();
         forged["payload"]["amount"] = json!("1");
         assert!(matches!(
-            OPay.parse_webhook(&config, &IncomingRequest::post(forged.to_string().into_bytes())),
+            OPay.parse_webhook(
+                &config,
+                &IncomingRequest::post(forged.to_string().into_bytes())
+            ),
             Err(Error::InvalidSignature { .. })
         ));
         let unsigned = json!({"payload": payload()});
         assert!(matches!(
-            OPay.parse_webhook(&config, &IncomingRequest::post(unsigned.to_string().into_bytes())),
+            OPay.parse_webhook(
+                &config,
+                &IncomingRequest::post(unsigned.to_string().into_bytes())
+            ),
             Err(Error::MissingSignature { .. })
         ));
     }
@@ -379,7 +455,10 @@ mod tests {
         assert_eq!(status_of("CLOSE"), PaymentStatus::Expired);
         assert_eq!(status_of("INITIAL"), PaymentStatus::Pending);
         assert_eq!(pay_method(&PaymentMethod::VALU), Some("VALU"));
-        assert_eq!(pay_method(&PaymentMethod::VODAFONE_CASH), Some("VodafoneCash"));
+        assert_eq!(
+            pay_method(&PaymentMethod::VODAFONE_CASH),
+            Some("VodafoneCash")
+        );
         assert_eq!(pay_method(&PaymentMethod::ApplePay), None);
     }
 }

@@ -65,8 +65,8 @@ impl Currency {
     pub fn exponent(&self) -> u32 {
         match self.code() {
             "BHD" | "IQD" | "JOD" | "KWD" | "LYD" | "OMR" | "TND" => 3,
-            "BIF" | "CLP" | "DJF" | "GNF" | "ISK" | "JPY" | "KMF" | "KRW" | "PYG" | "RWF" | "UGX"
-            | "VND" | "VUV" | "XAF" | "XOF" | "XPF" => 0,
+            "BIF" | "CLP" | "DJF" | "GNF" | "ISK" | "JPY" | "KMF" | "KRW" | "PYG" | "RWF"
+            | "UGX" | "VND" | "VUV" | "XAF" | "XOF" | "XPF" => 0,
             _ => 2,
         }
     }
@@ -222,9 +222,7 @@ impl Money {
         match value {
             serde_json::Value::String(text) => Self::from_decimal(text, currency),
             serde_json::Value::Number(number) => Self::from_decimal(&number.to_string(), currency),
-            other => Err(Error::InvalidRequest(format!(
-                "`{other}` is not an amount"
-            ))),
+            other => Err(Error::InvalidRequest(format!("`{other}` is not an amount"))),
         }
     }
 
@@ -304,7 +302,10 @@ mod tests {
     fn decimal_round_trip_respects_the_exponent() {
         assert_eq!(Money::egp(15_050).to_decimal_string(), "150.50");
         assert_eq!(Money::egp(5).to_decimal_string(), "0.05");
-        assert_eq!(Money::new(1_234, Currency::KWD).to_decimal_string(), "1.234");
+        assert_eq!(
+            Money::new(1_234, Currency::KWD).to_decimal_string(),
+            "1.234"
+        );
         assert_eq!(
             Money::new(500, Currency::new("JPY").unwrap()).to_decimal_string(),
             "500"

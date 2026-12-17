@@ -18,8 +18,8 @@ use crate::checkout::{Checkout, CheckoutAction, CheckoutRequest};
 use crate::config::DriverConfig;
 use crate::error::{Error, Operation, Result};
 use crate::gateway::{
-    Capabilities, ConfigKeys, Gateway, IncomingRequest, Inquiry, PaymentRef, WebhookAck, WebhookEvent,
-    WebhookKind, value_text,
+    Capabilities, ConfigKeys, Gateway, IncomingRequest, Inquiry, PaymentRef, WebhookAck,
+    WebhookEvent, WebhookKind, value_text,
 };
 use crate::http::{Http, first_text, text};
 use crate::method::{PaymentMethod, WalletProvider};
@@ -28,7 +28,13 @@ use crate::signature::{hex_eq, hmac_sha256};
 use crate::status::PaymentStatus;
 
 /// The fields a server notification's `SecureHash` covers.
-pub const NOTIFICATION_FIELDS: [&str; 5] = ["Amount", "Currency", "DateTimeLocalTrxn", "MerchantId", "TerminalId"];
+pub const NOTIFICATION_FIELDS: [&str; 5] = [
+    "Amount",
+    "Currency",
+    "DateTimeLocalTrxn",
+    "MerchantId",
+    "TerminalId",
+];
 
 /// `UPPER(hex(HMAC_SHA256(hex_decode(secret), "k1=v1&k2=v2…")))` with the fields sorted by name.
 ///
@@ -146,7 +152,10 @@ impl Gateway for PaySky {
         params.insert("MID".into(), Value::String(merchant));
         params.insert("TID".into(), Value::String(terminal));
         params.insert("AmountTrxn".into(), Value::String(amount));
-        params.insert("MerchantReference".into(), Value::String(request.reference.clone()));
+        params.insert(
+            "MerchantReference".into(),
+            Value::String(request.reference.clone()),
+        );
         params.insert("TrxDateTime".into(), Value::String(when));
         params.insert("SecureHash".into(), Value::String(hash));
         let raw = Value::Object(params.clone());
@@ -188,10 +197,14 @@ impl Gateway for PaySky {
             "SecureHash": secure_hash(secret.expose(), &fields)?,
         });
         let http = Http::new(config);
-        let response = http.post_json_read_only(&inquiry_url(config), &[], &body).await?;
+        let response = http
+            .post_json_read_only(&inquiry_url(config), &[], &body)
+            .await?;
         let response = http.ensure(response, |body| (None, first_text(body, &["/Message"])))?;
         if response.body.get("Success").and_then(Value::as_bool) == Some(false) {
-            return Err(http.provider_error(&response, |body| (None, first_text(body, &["/Message"]))));
+            return Err(
+                http.provider_error(&response, |body| (None, first_text(body, &["/Message"])))
+            );
         }
         let transactions: Vec<&Value> = response
             .body
@@ -204,7 +217,10 @@ impl Gateway for PaySky {
                     .and_then(Value::as_array)
                     .map_or_else(|| vec![day], |list| list.iter().collect())
             })
-            .filter(|transaction| text(transaction, "/MerchantReference").as_deref() == Some(payment.reference.as_str()))
+            .filter(|transaction| {
+                text(transaction, "/MerchantReference").as_deref()
+                    == Some(payment.reference.as_str())
+            })
             .collect();
         let approved = transactions
             .iter()
@@ -212,7 +228,9 @@ impl Gateway for PaySky {
         let mut inquiry = match approved.or(transactions.first()) {
             Some(transaction) => {
                 let status_text = text(transaction, "/Status").unwrap_or_default();
-                let kind = text(transaction, "/TransType").unwrap_or_default().to_ascii_lowercase();
+                let kind = text(transaction, "/TransType")
+                    .unwrap_or_default()
+                    .to_ascii_lowercase();
                 let status = if !status_text.eq_ignore_ascii_case("approved") {
                     PaymentStatus::Failed
                 } else if kind.contains("refund") {
@@ -236,7 +254,11 @@ impl Gateway for PaySky {
         Ok(inquiry)
     }
 
-    fn parse_webhook(&self, config: &DriverConfig, request: &IncomingRequest) -> Result<WebhookEvent> {
+    fn parse_webhook(
+        &self,
+        config: &DriverConfig,
+        request: &IncomingRequest,
+    ) -> Result<WebhookEvent> {
         let secret = config.secret("secret_key")?;
         let fields = request.fields();
         let received = fields
@@ -246,14 +268,23 @@ impl Gateway for PaySky {
             .ok_or_else(|| Error::missing_signature(&config.name))?;
         let signed: BTreeMap<String, String> = NOTIFICATION_FIELDS
             .iter()
-            .map(|key| ((*key).to_owned(), fields.get(*key).cloned().unwrap_or_default()))
+            .map(|key| {
+                (
+                    (*key).to_owned(),
+                    fields.get(*key).cloned().unwrap_or_default(),
+                )
+            })
             .collect();
         if !hex_eq(&secure_hash(secret.expose(), &signed)?, &received) {
             return Err(Error::invalid_signature(&config.name));
         }
         // A valid notification for another merchant or terminal is not ours.
-        if config.get("merchant_id").is_some_and(|mid| fields.get("MerchantId").is_some_and(|got| got != mid))
-            || config.get("terminal_id").is_some_and(|tid| fields.get("TerminalId").is_some_and(|got| got != tid))
+        if config
+            .get("merchant_id")
+            .is_some_and(|mid| fields.get("MerchantId").is_some_and(|got| got != mid))
+            || config
+                .get("terminal_id")
+                .is_some_and(|tid| fields.get("TerminalId").is_some_and(|got| got != tid))
         {
             return Err(Error::invalid_signature(&config.name));
         }
@@ -266,12 +297,16 @@ impl Gateway for PaySky {
             ("00", _) => (WebhookKind::Payment, PaymentStatus::Paid),
             _ => (WebhookKind::Payment, PaymentStatus::Failed),
         };
-        let system = first_nonempty(&fields, &["SystemReference", "NetworkReference"]).unwrap_or_default();
+        let system =
+            first_nonempty(&fields, &["SystemReference", "NetworkReference"]).unwrap_or_default();
         let mut event = WebhookEvent::new(
             &config.name,
             status,
             format!("{action}:{txn_type}"),
-            format!("{system}:{}:{txn_type}:{action}", fields.get("DateTimeLocalTrxn").cloned().unwrap_or_default()),
+            format!(
+                "{system}:{}:{txn_type}:{action}",
+                fields.get("DateTimeLocalTrxn").cloned().unwrap_or_default()
+            ),
         );
         event.kind = kind;
         event.reference = first_nonempty(&fields, &["MerchantReference"]);
@@ -281,7 +316,10 @@ impl Gateway for PaySky {
             .and_then(|amount| amount.parse::<i64>().ok())
             .map(|minor| Money::new(minor, currency_of(fields.get("Currency").cloned())));
         event.method = fields.get("PaidThrough").map(|m| method_of(m));
-        let raw: Map<String, Value> = fields.into_iter().map(|(k, v)| (k, Value::String(v))).collect();
+        let raw: Map<String, Value> = fields
+            .into_iter()
+            .map(|(k, v)| (k, Value::String(v)))
+            .collect();
         event.raw = crate::secret::redacted(&Value::Object(raw), &config.secret_values());
         Ok(event)
     }
@@ -314,9 +352,17 @@ pub fn signed_notification(secret_hex: &str, fields: &[(&str, &str)]) -> Result<
         .collect();
     let signed: BTreeMap<String, String> = NOTIFICATION_FIELDS
         .iter()
-        .map(|key| ((*key).to_owned(), map.get(*key).map(value_text).unwrap_or_default()))
+        .map(|key| {
+            (
+                (*key).to_owned(),
+                map.get(*key).map(value_text).unwrap_or_default(),
+            )
+        })
         .collect();
-    map.insert("SecureHash".into(), Value::String(secure_hash(secret_hex, &signed)?));
+    map.insert(
+        "SecureHash".into(),
+        Value::String(secure_hash(secret_hex, &signed)?),
+    );
     Ok(Value::Object(map))
 }
 
@@ -324,7 +370,8 @@ pub fn signed_notification(secret_hex: &str, fields: &[(&str, &str)]) -> Result<
 mod tests {
     use super::*;
 
-    const DOC_KEY: &str = "34376635346431302D353564662D346334652D623965302D656239653030306637323161";
+    const DOC_KEY: &str =
+        "34376635346431302D353564662D346334652D623965302D656239653030306637323161";
 
     #[test]
     fn documented_notification_vector() {
@@ -367,7 +414,12 @@ mod tests {
             ],
         )
         .unwrap();
-        let event = PaySky.parse_webhook(&config, &IncomingRequest::post(body.to_string().into_bytes())).unwrap();
+        let event = PaySky
+            .parse_webhook(
+                &config,
+                &IncomingRequest::post(body.to_string().into_bytes()),
+            )
+            .unwrap();
         assert_eq!(event.status, PaymentStatus::Paid);
         assert_eq!(event.amount, Some(Money::egp(10_000)));
         assert_eq!(event.reference.as_deref(), Some("pay_ps1"));
@@ -375,16 +427,36 @@ mod tests {
 
         let mut forged = body.clone();
         forged["Amount"] = json!("1");
-        assert!(PaySky.parse_webhook(&config, &IncomingRequest::post(forged.to_string().into_bytes())).is_err());
+        assert!(
+            PaySky
+                .parse_webhook(
+                    &config,
+                    &IncomingRequest::post(forged.to_string().into_bytes())
+                )
+                .is_err()
+        );
         let mut unsigned = body.clone();
         unsigned.as_object_mut().unwrap().remove("SecureHash");
         assert!(matches!(
-            PaySky.parse_webhook(&config, &IncomingRequest::post(unsigned.to_string().into_bytes())),
+            PaySky.parse_webhook(
+                &config,
+                &IncomingRequest::post(unsigned.to_string().into_bytes())
+            ),
             Err(Error::MissingSignature { .. })
         ));
         let other_terminal = config.clone().option("terminal_id", "11111111");
-        assert!(PaySky.parse_webhook(&other_terminal, &IncomingRequest::post(body.to_string().into_bytes())).is_err());
-        assert_eq!(PaySky.webhook_ack().body, r#"{"Message":"Success","Success":true}"#);
+        assert!(
+            PaySky
+                .parse_webhook(
+                    &other_terminal,
+                    &IncomingRequest::post(body.to_string().into_bytes())
+                )
+                .is_err()
+        );
+        assert_eq!(
+            PaySky.webhook_ack().body,
+            r#"{"Message":"Success","Success":true}"#
+        );
     }
 
     #[tokio::test]
@@ -394,7 +466,10 @@ mod tests {
             .option("merchant_id", "45374")
             .option("terminal_id", "84949616");
         let checkout = PaySky
-            .checkout(&config, &CheckoutRequest::new(Money::egp(2_500)).reference("pay_ps2"))
+            .checkout(
+                &config,
+                &CheckoutRequest::new(Money::egp(2_500)).reference("pay_ps2"),
+            )
             .await
             .unwrap();
         let CheckoutAction::Lightbox { params, script_url } = &checkout.action else {
@@ -411,7 +486,10 @@ mod tests {
         .into_iter()
         .map(|(k, v)| (k.to_owned(), v.to_owned()))
         .collect();
-        assert_eq!(params["SecureHash"], json!(secure_hash(DOC_KEY, &fields).unwrap()));
+        assert_eq!(
+            params["SecureHash"],
+            json!(secure_hash(DOC_KEY, &fields).unwrap())
+        );
         assert_eq!(params["AmountTrxn"], json!("2500"));
     }
 }

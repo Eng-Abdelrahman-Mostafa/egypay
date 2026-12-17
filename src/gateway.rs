@@ -223,6 +223,14 @@ impl RefundRequest {
         self.reason = Some(reason.into());
         self
     }
+
+    /// Use your own refund reference. It is the refund's idempotency key: refunding again with
+    /// the same reference returns the first refund (or a conflict when the amount differs).
+    #[must_use]
+    pub fn refund_reference(mut self, reference: impl Into<String>) -> Self {
+        self.refund_reference = reference.into();
+        self
+    }
 }
 
 /// The outcome of a refund, void or capture call.
@@ -339,8 +347,9 @@ impl IncomingRequest {
     ///
     /// [`Error::Decode`] when it isn't JSON.
     pub fn json(&self, driver: &str) -> Result<Value> {
-        serde_json::from_slice(&self.body)
-            .map_err(|error| Error::decode(driver, format!("the callback body is not JSON: {error}")))
+        serde_json::from_slice(&self.body).map_err(|error| {
+            Error::decode(driver, format!("the callback body is not JSON: {error}"))
+        })
     }
 
     /// The body parsed as a URL-encoded form, in order.
@@ -530,7 +539,11 @@ pub trait Gateway: Send + Sync + 'static {
     }
 
     /// Cancel an unpaid reference code or order.
-    async fn cancel(&self, _config: &DriverConfig, _payment: &PaymentRef) -> Result<OperationResult> {
+    async fn cancel(
+        &self,
+        _config: &DriverConfig,
+        _payment: &PaymentRef,
+    ) -> Result<OperationResult> {
         Err(Error::unsupported(self.name(), Operation::Cancel))
     }
 
@@ -539,18 +552,31 @@ pub trait Gateway: Send + Sync + 'static {
     /// Implementations must fail closed: [`Error::MissingSignature`] when there is no signature,
     /// [`Error::InvalidSignature`] when it doesn't match, [`Error::NotConfigured`] when the
     /// secret is missing. Never return an event that wasn't verified.
-    fn parse_webhook(&self, config: &DriverConfig, request: &IncomingRequest) -> Result<WebhookEvent>;
+    fn parse_webhook(
+        &self,
+        config: &DriverConfig,
+        request: &IncomingRequest,
+    ) -> Result<WebhookEvent>;
 
     /// Read a browser return. Verifies the signature where the provider signs returns (a
     /// signed return with a bad signature is an error); otherwise only extracts the reference.
-    fn verify_return(&self, config: &DriverConfig, request: &IncomingRequest) -> Result<ReturnOutcome> {
+    fn verify_return(
+        &self,
+        config: &DriverConfig,
+        request: &IncomingRequest,
+    ) -> Result<ReturnOutcome> {
         let _ = config;
         let fields = request.fields();
         Ok(ReturnOutcome {
-            reference: ["reference", "merchantOrderId", "merchantRefNumber", "merchant_order_id"]
-                .iter()
-                .find_map(|key| fields.get(*key).cloned())
-                .filter(|value| !value.is_empty()),
+            reference: [
+                "reference",
+                "merchantOrderId",
+                "merchantRefNumber",
+                "merchant_order_id",
+            ]
+            .iter()
+            .find_map(|key| fields.get(*key).cloned())
+            .filter(|value| !value.is_empty()),
             provider_reference: None,
             verified: false,
         })
@@ -587,7 +613,11 @@ mod tests {
 
     #[test]
     fn config_keys_report_missing_required_values() {
-        let keys = ConfigKeys::new(&["secret_key"], &["public_key"], &["secret_key", "public_key"]);
+        let keys = ConfigKeys::new(
+            &["secret_key"],
+            &["public_key"],
+            &["secret_key", "public_key"],
+        );
         let config = DriverConfig::new("x").credential("secret_key", "s");
         assert_eq!(keys.missing(&config), vec!["public_key"]);
     }

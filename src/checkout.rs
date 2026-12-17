@@ -121,7 +121,12 @@ pub struct Item {
 impl Item {
     /// An item.
     #[must_use]
-    pub fn new(id: impl Into<String>, name: impl Into<String>, unit_price: Money, quantity: u32) -> Self {
+    pub fn new(
+        id: impl Into<String>,
+        name: impl Into<String>,
+        unit_price: Money,
+        quantity: u32,
+    ) -> Self {
         Self {
             id: id.into(),
             name: name.into(),
@@ -134,7 +139,9 @@ impl Item {
     /// Unit price × quantity, in minor units.
     #[must_use]
     pub fn total_minor(&self) -> i64 {
-        self.unit_price.minor.saturating_mul(i64::from(self.quantity))
+        self.unit_price
+            .minor
+            .saturating_mul(i64::from(self.quantity))
     }
 }
 
@@ -485,13 +492,17 @@ mod tests {
         assert_ne!(a, b);
         assert_eq!(a.len(), 28);
         assert!(a.starts_with("pay_"));
-        assert!(a[4..].bytes().all(|c| c.is_ascii_lowercase() || (b'2'..=b'7').contains(&c)));
+        assert!(
+            a[4..]
+                .bytes()
+                .all(|c| c.is_ascii_lowercase() || (b'2'..=b'7').contains(&c))
+        );
     }
 
     #[test]
     fn validation_checks_amounts_and_items() {
-        let ok = CheckoutRequest::new(Money::egp(1_000))
-            .item(Item::new("a", "A", Money::egp(250), 4));
+        let ok =
+            CheckoutRequest::new(Money::egp(1_000)).item(Item::new("a", "A", Money::egp(250), 4));
         assert!(ok.validate().is_ok());
         assert!(CheckoutRequest::new(Money::egp(0)).validate().is_err());
         assert!(
@@ -502,7 +513,12 @@ mod tests {
         );
         assert!(
             CheckoutRequest::new(Money::egp(1_000))
-                .item(Item::new("a", "A", Money::new(1_000, crate::Currency::USD), 1))
+                .item(Item::new(
+                    "a",
+                    "A",
+                    Money::new(1_000, crate::Currency::USD),
+                    1
+                ))
                 .validate()
                 .is_err()
         );
@@ -512,7 +528,9 @@ mod tests {
                 .validate()
                 .is_err()
         );
-        let items = CheckoutRequest::new(Money::egp(500)).description("Course").items_or_total();
+        let items = CheckoutRequest::new(Money::egp(500))
+            .description("Course")
+            .items_or_total();
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].name, "Course");
         assert_eq!(items[0].total_minor(), 500);
@@ -545,6 +563,9 @@ mod tests {
             qr_code: None,
         };
         assert_eq!(code.link(), None);
-        assert_eq!(serde_json::to_value(&code).unwrap()["type"], "reference_code");
+        assert_eq!(
+            serde_json::to_value(&code).unwrap()["type"],
+            "reference_code"
+        );
     }
 }

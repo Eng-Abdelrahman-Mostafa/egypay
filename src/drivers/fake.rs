@@ -106,7 +106,11 @@ impl FakeGateway {
     /// # Errors
     ///
     /// As [`Gateway::checkout`].
-    pub async fn checkout_with(&self, config: &DriverConfig, request: &CheckoutRequest) -> Result<Checkout> {
+    pub async fn checkout_with(
+        &self,
+        config: &DriverConfig,
+        request: &CheckoutRequest,
+    ) -> Result<Checkout> {
         self.checkout(config, request).await
     }
 
@@ -142,7 +146,10 @@ impl FakeGateway {
     #[track_caller]
     pub fn assert_checkout_count(&self, expected: usize) {
         let actual = self.state().checkouts.len();
-        assert_eq!(actual, expected, "expected {expected} fake checkouts, got {actual}");
+        assert_eq!(
+            actual, expected,
+            "expected {expected} fake checkouts, got {actual}"
+        );
     }
 
     /// Assert that a refund of `amount` was sent for `reference`.
@@ -208,7 +215,14 @@ impl Gateway for FakeGateway {
                 Operation::Webhook,
                 Operation::Return,
             ],
-            methods: vec!["card", "wallet", "fawry_reference", "kiosk", "bnpl", "meeza"],
+            methods: vec![
+                "card",
+                "wallet",
+                "fawry_reference",
+                "kiosk",
+                "bnpl",
+                "meeza",
+            ],
             signature_covers_outcome: true,
             signed_timestamp: false,
             partial_refunds: true,
@@ -276,7 +290,12 @@ impl Gateway for FakeGateway {
         Ok(inquiry)
     }
 
-    async fn refund(&self, _config: &DriverConfig, payment: &PaymentRef, request: &RefundRequest) -> Result<OperationResult> {
+    async fn refund(
+        &self,
+        _config: &DriverConfig,
+        payment: &PaymentRef,
+        request: &RefundRequest,
+    ) -> Result<OperationResult> {
         self.take_failure()?;
         self.state()
             .refunds
@@ -300,7 +319,12 @@ impl Gateway for FakeGateway {
         })
     }
 
-    async fn capture(&self, _config: &DriverConfig, payment: &PaymentRef, amount: &Money) -> Result<OperationResult> {
+    async fn capture(
+        &self,
+        _config: &DriverConfig,
+        payment: &PaymentRef,
+        amount: &Money,
+    ) -> Result<OperationResult> {
         self.take_failure()?;
         Ok(OperationResult {
             status: OperationStatus::Succeeded,
@@ -310,7 +334,11 @@ impl Gateway for FakeGateway {
         })
     }
 
-    async fn cancel(&self, _config: &DriverConfig, payment: &PaymentRef) -> Result<OperationResult> {
+    async fn cancel(
+        &self,
+        _config: &DriverConfig,
+        payment: &PaymentRef,
+    ) -> Result<OperationResult> {
         self.take_failure()?;
         self.set_status(&payment.reference, PaymentStatus::Cancelled);
         Ok(OperationResult {
@@ -321,7 +349,11 @@ impl Gateway for FakeGateway {
         })
     }
 
-    fn parse_webhook(&self, config: &DriverConfig, request: &IncomingRequest) -> Result<WebhookEvent> {
+    fn parse_webhook(
+        &self,
+        config: &DriverConfig,
+        request: &IncomingRequest,
+    ) -> Result<WebhookEvent> {
         let secret = config.secret("secret")?;
         let signature = request
             .header_value(SIGNATURE_HEADER)
@@ -356,7 +388,11 @@ impl Gateway for FakeGateway {
         Ok(event)
     }
 
-    fn verify_return(&self, _config: &DriverConfig, request: &IncomingRequest) -> Result<ReturnOutcome> {
+    fn verify_return(
+        &self,
+        _config: &DriverConfig,
+        request: &IncomingRequest,
+    ) -> Result<ReturnOutcome> {
         Ok(ReturnOutcome {
             reference: request.fields().get("reference").cloned(),
             provider_reference: None,
@@ -377,13 +413,22 @@ mod tests {
             .reference("pay_a")
             .method(PaymentMethod::FawryReference);
         let checkout = fake.checkout(&config, &request).await.unwrap();
-        assert!(matches!(checkout.action, CheckoutAction::ReferenceCode { .. }));
+        assert!(matches!(
+            checkout.action,
+            CheckoutAction::ReferenceCode { .. }
+        ));
         fake.assert_checkout_count(1);
 
         let payment = PaymentRef::new("pay_a", Money::egp(500));
-        assert_eq!(fake.inquire(&config, &payment).await.unwrap().status, PaymentStatus::Pending);
+        assert_eq!(
+            fake.inquire(&config, &payment).await.unwrap().status,
+            PaymentStatus::Pending
+        );
         fake.set_status("pay_a", PaymentStatus::Paid);
-        assert_eq!(fake.inquire(&config, &payment).await.unwrap().status, PaymentStatus::Paid);
+        assert_eq!(
+            fake.inquire(&config, &payment).await.unwrap().status,
+            PaymentStatus::Paid
+        );
 
         fake.fail_next(Error::Http {
             driver: "fake".into(),
@@ -394,7 +439,10 @@ mod tests {
         assert!(fake.inquire(&config, &payment).await.is_ok());
 
         let event = fake
-            .parse_webhook(&config, &FakeGateway::paid_webhook("pay_a", &Money::egp(500)))
+            .parse_webhook(
+                &config,
+                &FakeGateway::paid_webhook("pay_a", &Money::egp(500)),
+            )
             .unwrap();
         assert_eq!(event.status, PaymentStatus::Paid);
         assert_eq!(event.amount, Some(Money::egp(500)));
@@ -413,7 +461,10 @@ mod tests {
             Err(Error::MissingSignature { .. })
         ));
         assert!(matches!(
-            fake.parse_webhook(&DriverConfig::new("fake"), &FakeGateway::paid_webhook("pay_a", &Money::egp(1))),
+            fake.parse_webhook(
+                &DriverConfig::new("fake"),
+                &FakeGateway::paid_webhook("pay_a", &Money::egp(1))
+            ),
             Err(Error::NotConfigured { .. })
         ));
 

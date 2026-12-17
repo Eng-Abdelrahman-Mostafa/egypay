@@ -171,12 +171,16 @@ impl Egypay {
         Ok(Driver { gateway, config })
     }
 
-    /// The default driver (`EGYPAY_DEFAULT`).
+    /// The default driver (`EGYPAY_DEFAULT`; with the `tenancy` feature, the current tenant's
+    /// `egypay.default` first).
     ///
     /// # Errors
     ///
     /// As [`driver`](Self::driver).
     pub async fn default_driver(&self) -> Result<Driver> {
+        #[cfg(feature = "tenancy")]
+        let name = crate::tenancy::default_driver_name(&self.inner.config);
+        #[cfg(not(feature = "tenancy"))]
         let name = self.inner.config.default.clone();
         self.driver(&name).await
     }
@@ -265,7 +269,11 @@ impl Driver {
     /// # Errors
     ///
     /// The provider's error, or [`Error::Unsupported`].
-    pub async fn refund(&self, payment: &PaymentRef, request: &RefundRequest) -> Result<OperationResult> {
+    pub async fn refund(
+        &self,
+        payment: &PaymentRef,
+        request: &RefundRequest,
+    ) -> Result<OperationResult> {
         if request.amount.minor <= 0 || request.amount.currency != payment.amount.currency {
             return Err(Error::InvalidRequest(format!(
                 "cannot refund {} of a {} payment",
@@ -374,15 +382,21 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(checkout.status, PaymentStatus::Pending);
-        assert!(driver.checkout(&CheckoutRequest::new(Money::egp(0))).await.is_err());
+        assert!(
+            driver
+                .checkout(&CheckoutRequest::new(Money::egp(0)))
+                .await
+                .is_err()
+        );
         assert!(format!("{driver:?}").contains("fake"));
     }
 
     #[tokio::test]
     async fn fakes_replace_a_driver_and_resolvers_swap_credentials() {
-        let egypay = Egypay::new(EgypayConfig::default().with_driver(
-            DriverConfig::new("paymob").credential("secret_key", "real"),
-        ));
+        let egypay = Egypay::new(
+            EgypayConfig::default()
+                .with_driver(DriverConfig::new("paymob").credential("secret_key", "real")),
+        );
         let fake = egypay.fake("paymob");
         let driver = egypay.driver("paymob").await.unwrap();
         driver
@@ -391,15 +405,22 @@ mod tests {
             .unwrap();
         fake.assert_checkout_count(1);
 
-        egypay.resolve_credentials_with(crate::credentials::from_fn(|name, base: EgypayConfig| async move {
-            Ok(base.driver(&name).credential("secret_key", "tenant"))
-        }));
+        egypay.resolve_credentials_with(crate::credentials::from_fn(
+            |name, base: EgypayConfig| async move {
+                Ok(base.driver(&name).credential("secret_key", "tenant"))
+            },
+        ));
         let driver = egypay.driver("paymob").await.unwrap();
-        assert_eq!(driver.config().secret("secret_key").unwrap().expose(), "tenant");
+        assert_eq!(
+            driver.config().secret("secret_key").unwrap().expose(),
+            "tenant"
+        );
         let payment = PaymentRef::new("pay_1", Money::egp(100));
-        assert!(driver
-            .refund(&payment, &RefundRequest::new(Money::egp(0)))
-            .await
-            .is_err());
+        assert!(
+            driver
+                .refund(&payment, &RefundRequest::new(Money::egp(0)))
+                .await
+                .is_err()
+        );
     }
 }

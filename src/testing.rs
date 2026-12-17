@@ -1,0 +1,258 @@
+//! Testing utilities: signed webhooks for every driver, recorded provider responses replayed
+//! through the framework's HTTP fake, and the [`FakeGateway`](crate::drivers::fake::FakeGateway).
+//!
+//! ```no_run
+//! # async fn test() -> egypay::Result<()> {
+//! use egypay::testing;
+//! use egypay::DriverConfig;
+//! use serde_json::json;
+//!
+//! // Every request to Paymob answers with the recorded responses in `fixtures/paymob`.
+//! let _http = testing::fake_provider("paymob");
+//!
+//! // A Paymob webhook signed the way Paymob signs it.
+//! let config = DriverConfig::new("paymob").credential("hmac_secret", "test-hmac");
+//! let request = testing::signed_webhook(&config, &testing::fixture("paymob/webhook_paid.json").unwrap())?;
+//! # let _ = request; Ok(()) }
+//! ```
+
+use serde_json::Value;
+
+use crate::config::DriverConfig;
+use crate::drivers;
+use crate::error::{Error, Result};
+use crate::gateway::IncomingRequest;
+use crate::signature::{
+    hmac_sha3_512_hex, hmac_sha256_base64, hmac_sha256_hex, hmac_sha512_hex, sha256_hex,
+};
+
+macro_rules! fixtures {
+    ($($path:literal => $pattern:literal),* $(,)?) => {
+        /// Every recorded response: (fixture path, URL pattern it answers in [`fake_provider`]).
+        pub const FIXTURES: &[(&str, &str, &str)] = &[
+            $(($path, $pattern, include_str!(concat!("../fixtures/", $path)))),*
+        ];
+    };
+}
+
+fixtures! {
+    "paymob/auth_tokens.json" => "*/api/auth/tokens",
+    "paymob/intention.json" => "*/v1/intention/",
+    "paymob/transaction_inquiry.json" => "*/api/ecommerce/orders/transaction_inquiry",
+    "paymob/refund.json" => "*/api/acceptance/void_refund/refund",
+    "paymob/void.json" => "*/api/acceptance/void_refund/void",
+    "paymob/webhook_paid.json" => "",
+    "fawry/charge.json" => "*/ECommerceWeb/Fawry/payments/charge",
+    "fawry/status.json" => "*/ECommerceWeb/Fawry/payments/status/v2*",
+    "fawry/refund.json" => "*/ECommerceWeb/Fawry/payments/refund",
+    "fawry/webhook_paid.json" => "",
+    "kashier/session.json" => "*/v3/payment/sessions",
+    "kashier/session_payment.json" => "*/v3/payment/sessions/*/payment",
+    "kashier/refund.json" => "*/v3/orders/*",
+    "kashier/webhook_paid.json" => "",
+    "geidea/session.json" => "*/payment-intent/api/v2/direct/session",
+    "geidea/order.json" => "*/pgw/api/v1/direct/order/*",
+    "geidea/webhook_paid.json" => "",
+    "paysky/filter_transactions.json" => "*/FilterTransactions*",
+    "paysky/webhook_paid.json" => "",
+    "opay/create.json" => "*/api/v1/international/cashier/create",
+    "opay/status.json" => "*/api/v1/international/cashier/status",
+    "opay/webhook_paid.json" => "",
+    "fawaterak/invoice_init_pay.json" => "*/api/v2/invoiceInitPay",
+    "fawaterak/invoice_data.json" => "*/api/v2/getInvoiceData/*",
+    "fawaterak/webhook_paid.json" => "",
+    "paytabs/request.json" => "*/payment/request",
+    "paytabs/query.json" => "*/payment/query",
+    "paytabs/webhook_paid.json" => "",
+}
+
+/// A recorded fixture by path (`paymob/intention.json`), parsed.
+#[must_use]
+pub fn fixture(path: &str) -> Option<Value> {
+    FIXTURES
+        .iter()
+        .find(|(name, _, _)| *name == path)
+        .and_then(|(_, _, body)| serde_json::from_str(body).ok())
+}
+
+/// Answer the provider's API with its recorded fixtures through `laravel::http::client::fake()`.
+/// Keep the returned handle alive for the test (dropping it removes the fake); use it to assert
+/// what was sent. Requests that match no fixture fail (stray requests are prevented).
+///
+/// # Panics
+///
+/// Outside an application scope, as `laravel::http::client::fake` does.
+#[must_use]
+pub fn fake_provider(provider: &str) -> laravel::http::client::HttpFake {
+    let mut fake = laravel::http::client::fake().prevent_stray_requests();
+    let prefix = format!("{provider}/");
+    for (path, pattern, body) in FIXTURES {
+        if pattern.is_empty() || !path.starts_with(&prefix) {
+            continue;
+        }
+        let value: Value = serde_json::from_str(body).unwrap_or(Value::Null);
+        fake = fake.with(pattern, laravel::http::client::response().json(value));
+    }
+    fake
+}
+
+/// Sign `payload` the way the config's driver signs webhooks, and wrap it in the request the
+/// provider would send. The payload is the provider's own webhook body (see the
+/// `*/webhook_paid.json` fixtures); signature fields already in it are replaced.
+///
+/// # Errors
+///
+/// [`Error::NotConfigured`] when the config lacks the signing secret, [`Error::Config`] for a
+/// driver without a signing helper.
+pub fn signed_webhook(config: &DriverConfig, payload: &Value) -> Result<IncomingRequest> {
+    let secret = |key: &str| config.secret(key).map(|s| s.expose().to_owned());
+    let json_post = |body: &Value| {
+        IncomingRequest::post(body.to_string().into_bytes())
+            .header("content-type", "application/json")
+    };
+    match config.driver.as_str() {
+        "fake" => Ok(drivers::fake::FakeGateway::webhook(
+            &secret("secret")?,
+            payload,
+        )),
+        "paymob" | "paymob_legacy" => {
+            let obj = payload
+                .get("obj")
+                .ok_or_else(|| Error::InvalidRequest("a Paymob webhook needs `obj`".into()))?;
+            let hmac = hmac_sha512_hex(
+                secret("hmac_secret")?.as_bytes(),
+                drivers::paymob::transaction_hmac_string(obj).as_bytes(),
+            );
+            Ok(json_post(payload).query_param("hmac", hmac))
+        }
+        "fawry" => {
+            let mut body = payload.clone();
+            let signature = sha256_hex(
+                format!(
+                    "{}{}",
+                    drivers::fawry::notification_string(&body),
+                    secret("secure_key")?
+                )
+                .as_bytes(),
+            );
+            body["messageSignature"] = Value::String(signature);
+            Ok(json_post(&body))
+        }
+        "kashier" => {
+            let data = payload
+                .get("data")
+                .ok_or_else(|| Error::InvalidRequest("a Kashier webhook needs `data`".into()))?;
+            let signature = hmac_sha256_hex(
+                secret("api_key")?.as_bytes(),
+                drivers::kashier::webhook_signature_string(data).as_bytes(),
+            );
+            Ok(json_post(payload).header(drivers::kashier::SIGNATURE_HEADER, signature))
+        }
+        "geidea" => {
+            let mut body = payload.clone();
+            let order = body
+                .get("order")
+                .cloned()
+                .ok_or_else(|| Error::InvalidRequest("a Geidea callback needs `order`".into()))?;
+            let timestamp = body
+                .get("timeStamp")
+                .or_else(|| body.get("timestamp"))
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let public_key = config.require("public_key")?;
+            body["signature"] = Value::String(hmac_sha256_base64(
+                secret("api_password")?.as_bytes(),
+                drivers::geidea::callback_string(public_key, &order, &timestamp).as_bytes(),
+            ));
+            Ok(json_post(&body))
+        }
+        "paysky" => {
+            let fields: Vec<(String, String)> = payload
+                .as_object()
+                .map(|map| {
+                    map.iter()
+                        .filter(|(key, _)| key.as_str() != "SecureHash")
+                        .map(|(key, value)| (key.clone(), crate::gateway::value_text(value)))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let borrowed: Vec<(&str, &str)> = fields
+                .iter()
+                .map(|(k, v)| (k.as_str(), v.as_str()))
+                .collect();
+            let body = drivers::paysky::signed_notification(&secret("secret_key")?, &borrowed)?;
+            Ok(json_post(&body))
+        }
+        "opay" => {
+            let inner = payload
+                .get("payload")
+                .ok_or_else(|| Error::InvalidRequest("an OPay callback needs `payload`".into()))?;
+            let mut body = payload.clone();
+            body["sha512"] = Value::String(hmac_sha3_512_hex(
+                secret("secret_key")?.as_bytes(),
+                drivers::opay::callback_string(inner).as_bytes(),
+            ));
+            Ok(json_post(&body))
+        }
+        "fawaterak" => {
+            let mut body = payload.clone();
+            let field = |key: &str| {
+                body.get(key)
+                    .map(crate::gateway::value_text)
+                    .unwrap_or_default()
+            };
+            let message = if body.get("invoice_id").is_some() {
+                drivers::fawaterak::paid_hash_string(
+                    &field("invoice_id"),
+                    &field("invoice_key"),
+                    &field("payment_method"),
+                )
+            } else {
+                let method = if body.get("paymentMethod").is_some() {
+                    field("paymentMethod")
+                } else {
+                    field("payment_method")
+                };
+                drivers::fawaterak::expiry_hash_string(&field("referenceId"), &method)
+            };
+            body["hashKey"] = Value::String(hmac_sha256_hex(
+                secret("api_key")?.as_bytes(),
+                message.as_bytes(),
+            ));
+            Ok(json_post(&body))
+        }
+        "paytabs" => {
+            let body = payload.to_string();
+            let signature = hmac_sha256_hex(secret("server_key")?.as_bytes(), body.as_bytes());
+            Ok(IncomingRequest::post(body.into_bytes())
+                .header("content-type", "application/json")
+                .header(drivers::paytabs::SIGNATURE_HEADER, signature))
+        }
+        other => Err(Error::Config(format!(
+            "no webhook signing helper for driver `{other}`"
+        ))),
+    }
+}
+
+/// A test config for a built-in driver with placeholder credentials (sandbox mode).
+#[must_use]
+pub fn test_config(driver: &str) -> DriverConfig {
+    let mut config = DriverConfig::new(driver);
+    let keys = drivers::config_keys(driver);
+    for key in keys.secrets {
+        let value = match (driver, *key) {
+            // PaySky secrets are hex.
+            ("paysky", _) => "74657374".to_owned(),
+            ("fake", "secret") => drivers::fake::TEST_SECRET.to_owned(),
+            _ => format!("test-{key}"),
+        };
+        config = config.credential(key, value);
+    }
+    for key in keys.required {
+        if config.get(key).is_none() && config.secret(key).is_err() {
+            config = config.option(key, format!("test-{key}"));
+        }
+    }
+    config
+}

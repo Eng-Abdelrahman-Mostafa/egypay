@@ -4,18 +4,32 @@
 #![warn(missing_docs)]
 
 pub mod checkout;
+pub mod commands;
 pub mod config;
 pub mod credentials;
 pub mod drivers;
 pub mod error;
+pub mod events;
+pub mod fees;
 pub mod gateway;
 pub mod http;
+pub mod jobs;
 pub mod manager;
 pub mod method;
+pub mod migrations;
 pub mod money;
+pub mod payments;
+pub mod provider;
+pub mod routes;
+pub mod scope;
 pub mod secret;
 pub mod signature;
 pub mod status;
+pub mod store;
+#[cfg(feature = "tenancy")]
+pub mod tenancy;
+pub mod testing;
+pub mod webhook;
 
 pub use checkout::{Checkout, CheckoutAction, CheckoutRequest, Customer, Item, Language};
 pub use config::{DriverConfig, EgypayConfig, Mode};
@@ -26,9 +40,14 @@ pub use gateway::{
 };
 pub use manager::{Driver, Egypay, default_driver, driver};
 pub use method::{BnplProvider, KioskNetwork, PaymentMethod, WalletProvider};
+pub use migrations::migrations;
 pub use money::{Currency, Money};
+pub use payments::{Payments, StartedPayment};
+pub use provider::EgypayServiceProvider;
+pub use routes::routes;
 pub use secret::Secret;
 pub use status::PaymentStatus;
+pub use store::{PaymentRefund, PaymentTransaction};
 
 /// The current time: the application's clock (which tests can travel) inside the application,
 /// the system clock outside it.
