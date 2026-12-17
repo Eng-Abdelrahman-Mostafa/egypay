@@ -1,6 +1,6 @@
 [package]
 name = "egypay"
-version = "0.1.3"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.99"
 description = "Egyptian payment gateways behind one interface for Laravel Rust: Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs and XPay, with fail-closed signed webhooks, idempotent transactions, refunds, fees and multi-tenant credentials."
@@ -8,7 +8,6 @@ license = "MIT"
 authors = ["Eng-Abdelrahman-Mostafa"]
 readme = "README.md"
 repository = "https://github.com/Eng-Abdelrahman-Mostafa/egypay"
-homepage = "https://github.com/Eng-Abdelrahman-Mostafa/egypay"
 documentation = "https://docs.rs/egypay"
 keywords = ["laravel", "payments", "egypt", "paymob", "fawry"]
 categories = ["web-programming", "finance"]
@@ -48,5 +47,7 @@ tracing = "0.1"
 url = "2"
 
 [dev-dependencies]
+# The migrator, to build and upgrade test databases outside the test harness.
+laravel-database = { package = "laravel-rust-database", version = "=0.3.0", default-features = false }
 tempfile = "3"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "test-util"] }

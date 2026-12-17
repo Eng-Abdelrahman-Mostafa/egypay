@@ -6,6 +6,97 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
+Routing with safe failover, a payment picker, exactly-once webhooks, scopes (central, tenant, on
+behalf of a tenant) and settings-table credentials. Breaking; see
+[Upgrading from 0.1](#upgrading-from-01).
+
+### Added
+
+- **Routing**: `Payments::checkout_routed(request, route)` tries a primary gateway then ordered
+  fallbacks (`Route`, `EGYPAY_ROUTE`, or the owner's `route` setting). A gateway is skipped when
+  disabled, not configured, unavailable for the method, currency or amount
+  (`EGYPAY_<DRIVER>_ENABLED`, `_METHODS`, `_CURRENCIES`, `_MIN_MINOR`, `_MAX_MINOR`), or when its
+  circuit is open (`EGYPAY_CIRCUIT_THRESHOLD`, `EGYPAY_CIRCUIT_COOLDOWN`). Failover happens only
+  when the provider certainly holds nothing (connection refused, a 4xx refusal); never after a
+  timeout, a 5xx or an unreadable answer.
+- **Payment intents and the picker**: `create_intent`, `options` (every gateway × method with
+  label, logo key, surcharge, fee estimate, minimum and maximum, availability and reason),
+  `execute(intent, Selection)`, `intent`, `attempts`, `cancel_intent`. Each attempt is settled only
+  by the gateway that created it; a second paid attempt of one intent is flagged for review.
+- **Webhook hardening**: one callback URL for every gateway (`/egypay/callback/{tenant?}`,
+  `webhook::handle_any`) that identifies the provider by whose signature verifies; receipts are
+  claimed before processing (stale claims are retried); settlement is a conditional update under a
+  row lock; per-gateway amount policy (`exact` or `at_least`, recorded); `PaymentNeedsReview` for a
+  payment paid after it failed, expired or was cancelled.
+- **Event outbox**: every change writes its events in the same transaction; they are dispatched
+  after the commit in the owner's scope and retried by `egypay:outbox` (at-least-once delivery,
+  written exactly once).
+- **Scopes**: `Scope` (`Current`, `Central`, `Tenant`) and `Owner` on every API
+  (`Payments::scope`), the same shapes as the sibling laravel-rust crates; `EGYPAY_STORAGE`
+  (`central` or `scoped`); `--central` on the commands.
+- **On behalf of a tenant**: `CheckoutRequest::on_behalf_of(tenant)` from the central
+  application; the payment is mirrored read-only into the tenant's payments and kept in sync
+  through the outbox.
+- **Settings**: `EgypayServiceProvider::settings(provider)` layers per-owner settings (`default`,
+  `route`, `mode`, `gateways`) over the environment; `DatabaseSettings` reads a
+  `spatie/laravel-settings` table, central and per tenant; `SettingsCredentials` + `CredentialMap`
+  map settings groups to driver credentials with plaintext, encrypted or maybe-encrypted fields;
+  `LaravelCrypt` decrypts Laravel `Crypt` values (tested against values produced by PHP).
+- **Saved cards**: `CheckoutRequest::save_card`, `saved_cards`, `charge_saved_card`,
+  `delete_saved_card`; tokens are kept only from verified sources, encrypted, and charged only on
+  the saving gateway for the same customer. Real drivers return `Unsupported` for now.
+- **Payouts**: the `PayoutGateway` trait, `Payouts` (idempotent, destination encrypted, unknown
+  outcomes kept pending) and `FakePayouts`.
+- **Fees**: named fee rules, a breakdown of the rules applied, and customer surcharges
+  (`FeeSchedule::surcharge`) used by the picker.
+- `egypay:outbox` command and a queued `Reconcile` job; `Error::Database { retryable }`;
+  `Error::CircuitOpen`, `Error::Unavailable`.
+- Tests: failover, the picker, parallel identical and distinct webhooks, out-of-order and forged
+  webhooks, races on real connection pools (SQLite, MySQL, PostgreSQL), PHP-generated Crypt
+  values, settings-table credentials, on-behalf-of mirrors, saved cards, payouts, and a 0.1
+  database upgraded in place.
+
+### Changed
+
+- `tenant_key` is `tenant_id` everywhere (columns, fields, events). A migration renames the
+  column.
+- `CredentialsResolver::resolve(owner, name, base)` takes the owner.
+- `Error::Http` has a `connected` field: `false` means the request never reached the provider.
+- 425 and 429 answers count as "the provider may have acted" (like 408 and 409): money-moving
+  calls stay pending and routing doesn't fail over.
+- A checkout that fails ambiguously (timeout, 5xx, unreadable answer) stays `pending` for
+  reconciliation instead of `failed`, and the same idempotency key is refused (`InvalidState`)
+  until it settles, so a retry can't charge twice.
+- Events are delivered from the outbox after the commit, in the payment owner's scope.
+- Database transactions retry on deadlocks and serialization failures.
+
+### Removed
+
+- `EGYPAY_DB_CONNECTION` (a warning is logged when it is set). Use `EGYPAY_STORAGE`.
+
+## Upgrading from 0.1
+
+1. Bump the dependency to `0.2` and run `migrate` (and the tenant migrations if your tables are in
+   each tenant's database). The new migrations rename `tenant_key` to `tenant_id`, add the routing
+   columns, and create `payment_intents`, `payment_outbox`, `payment_saved_cards` and
+   `payment_payouts`. Existing rows keep working: open 0.1 payments settle normally.
+2. Replace `EGYPAY_DB_CONNECTION` with `EGYPAY_STORAGE`: `central` (default) keeps every owner's
+   rows in the central database; `scoped` keeps each tenant's rows in its own database. A provider
+   registered `without_migrations()` and no `EGYPAY_STORAGE` keeps 0.1's behaviour (`scoped`).
+3. Rename `tenant_key` to `tenant_id` in your code (`PaymentTransaction`, `WebhookReceived`,
+   `WebhookRejected`, receipts, refunds).
+4. A custom `CredentialsResolver` gains an `owner: &Owner` argument; `credentials::from_fn`
+   closures receive `(owner, name, base)`. Use `owner` instead of reading the current tenant.
+5. Code that builds `Error::Http` adds `connected` (or uses `Error::timed_out(driver)`).
+6. If you relied on a timed-out checkout becoming `failed` and retrying with the same idempotency
+   key, reconcile it first (`egypay:reconcile` or `payments.sync(reference)`): a retry is refused
+   while the first attempt may still be paid.
+7. Schedule `egypay:outbox` next to `egypay:reconcile`, and make listeners idempotent: an event
+   whose listener failed is delivered again.
+
+
 ## [0.1.3] - 2026-12-17
 
 ### Fixed

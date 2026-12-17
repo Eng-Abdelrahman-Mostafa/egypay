@@ -14,6 +14,8 @@
 
 #![allow(dead_code)]
 
+pub mod isolated;
+
 use egypay::drivers::fake::{FakeGateway, TEST_SECRET};
 use egypay::{Egypay, EgypayServiceProvider};
 use laravel::Application;
@@ -94,6 +96,12 @@ pub const ENV: &[(&str, &str)] = &[
     ("QUEUE_CONNECTION", "sync"),
     ("SESSION_DRIVER", "memory"),
     ("APP_URL", "https://shop.test"),
+    // The key of `fixtures/laravel-crypt.json` (saved card tokens and payout destinations are
+    // encrypted with the application key).
+    (
+        "APP_KEY",
+        "base64:KioqKioqKioqKioqKioqKhcXFxcXFxcXFxcXFxcXFxc=",
+    ),
     ("EGYPAY_DEFAULT", "fake"),
     ("EGYPAY_FAKE_SECRET", TEST_SECRET),
     ("EGYPAY_STATUS_ROUTE", "true"),

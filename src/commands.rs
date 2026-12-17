@@ -6,6 +6,7 @@ use laravel::time::SignedDuration;
 
 use crate::error::Result;
 use crate::payments::Payments;
+use crate::scope::{Owner, Scope};
 
 /// Register every command.
 pub fn register(app: &mut Registrar) {
@@ -13,6 +14,21 @@ pub fn register(app: &mut Registrar) {
     commands.add::<ListDrivers>();
     commands.add::<Reconcile>();
     commands.add::<RetryWebhooks>();
+    commands.add::<DeliverOutbox>();
+}
+
+/// Payments for the owner `key` (`""`: central), run inside that owner's scope.
+async fn in_owner<T, F>(key: &str, work: F) -> Result<T>
+where
+    F: AsyncFnOnce(Payments) -> Result<T>,
+{
+    let scope = Scope::from(Owner::from_key(key));
+    scope
+        .run(async {
+            let payments = Payments::current().await?.scope(scope.clone());
+            work(payments).await
+        })
+        .await?
 }
 
 /// Which scopes a command runs in.
@@ -24,6 +40,9 @@ pub struct ScopeSelection {
     /// Run for every tenant, then central. Needs the `tenancy` feature.
     #[arg(long = "all-tenants")]
     pub all_tenants: bool,
+    /// Also run for the central application (the default when no tenant is named).
+    #[arg(long = "central")]
+    pub central: bool,
 }
 
 impl ScopeSelection {
@@ -50,7 +69,11 @@ impl ScopeSelection {
         if self.tenant.is_empty() {
             Ok(vec![String::new()])
         } else {
-            Ok(self.tenant.clone())
+            let mut keys = self.tenant.clone();
+            if self.central {
+                keys.push(String::new());
+            }
+            Ok(keys)
         }
     }
 }
@@ -72,6 +95,7 @@ pub struct ListDrivers {}
 impl ListDrivers {
     async fn handle(self, console: &mut Console) -> laravel::Result<u8> {
         let payments = Payments::current().await?;
+        let owner = payments.owner();
         let egypay = payments.egypay();
         let mut rows = Vec::new();
         let mut names: Vec<String> = egypay.config().drivers.keys().cloned().collect();
@@ -82,7 +106,7 @@ impl ListDrivers {
         }
         names.sort();
         for name in names {
-            let Ok(driver) = egypay.driver(&name).await else {
+            let Ok(driver) = payments.driver_for(&owner, &name).await else {
                 continue;
             };
             let capabilities = driver.capabilities();
@@ -105,6 +129,11 @@ impl ListDrivers {
                 .iter()
                 .map(|operation| format!("{operation:?}").to_lowercase())
                 .collect();
+            let configured = if driver.config().is_enabled() {
+                configured
+            } else {
+                format!("{configured}, disabled")
+            };
             rows.push([
                 name.clone(),
                 driver.config().driver.clone(),
@@ -162,8 +191,7 @@ impl Reconcile {
         for key in self.scope.keys().await? {
             let older_than = self.older_than;
             let limit = self.limit;
-            let report = crate::scope::in_tenant(&key, async move {
-                let payments = Payments::current().await?;
+            let report = in_owner(&key, async move |payments| {
                 let minutes =
                     older_than.unwrap_or(payments.egypay().config().reconcile_after_minutes);
                 let minutes = clamp_minutes(minutes);
@@ -171,8 +199,7 @@ impl Reconcile {
                     .reconcile(SignedDuration::from_mins(minutes), limit)
                     .await
             })
-            .await
-            .and_then(|report| report);
+            .await;
             match report {
                 Ok(report) => {
                     console.line(format!(
@@ -221,8 +248,7 @@ impl RetryWebhooks {
         for key in self.scope.keys().await? {
             let older_than = clamp_minutes(self.older_than);
             let (limit, max_attempts) = (self.limit, self.max_attempts);
-            let result = crate::scope::in_tenant(&key, async move {
-                let payments = Payments::current().await?;
+            let result = in_owner(&key, async move |payments| {
                 crate::webhook::retry_failed(
                     &payments,
                     SignedDuration::from_mins(older_than),
@@ -231,8 +257,7 @@ impl RetryWebhooks {
                 )
                 .await
             })
-            .await
-            .and_then(|result| result);
+            .await;
             match result {
                 Ok((retried, succeeded)) => {
                     console.line(format!(
@@ -240,6 +265,51 @@ impl RetryWebhooks {
                         scope_label(&key)
                     ));
                     failures += retried - succeeded;
+                }
+                Err(error) => {
+                    console.error(format!("{}: {error}", scope_label(&key)));
+                    failures += 1;
+                }
+            }
+        }
+        Ok(u8::from(failures > 0))
+    }
+}
+
+/// Deliver payment events whose delivery failed (listener errors, a crash after the commit).
+#[derive(Debug, clap::Parser)]
+#[command(name = "egypay:outbox")]
+pub struct DeliverOutbox {
+    /// Only rows last touched at least this many minutes ago.
+    #[arg(long = "older-than", value_name = "MINUTES", default_value_t = 1)]
+    older_than: u64,
+    /// At most this many rows per scope.
+    #[arg(long, default_value_t = 500)]
+    limit: u64,
+    #[command(flatten)]
+    scope: ScopeSelection,
+}
+
+#[laravel::console::command]
+impl DeliverOutbox {
+    async fn handle(self, console: &mut Console) -> laravel::Result<u8> {
+        let mut failures = 0;
+        for key in self.scope.keys().await? {
+            let older_than = clamp_minutes(self.older_than);
+            let limit = self.limit;
+            let result = in_owner(&key, async move |payments| {
+                payments
+                    .deliver_outbox(SignedDuration::from_mins(older_than), limit)
+                    .await
+            })
+            .await;
+            match result {
+                Ok((tried, delivered)) => {
+                    console.line(format!(
+                        "{}: {tried} pending, {delivered} delivered",
+                        scope_label(&key)
+                    ));
+                    failures += tried - delivered;
                 }
                 Err(error) => {
                     console.error(format!("{}: {error}", scope_label(&key)));

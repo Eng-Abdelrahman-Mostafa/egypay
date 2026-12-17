@@ -19,17 +19,18 @@
 //! | `EGYPAY_HTTP_TIMEOUT` | seconds per provider call | `30` |
 //! | `EGYPAY_RECONCILE_AFTER` | minutes before `egypay:reconcile` inquires a pending payment | `15` |
 //! | `EGYPAY_RECONCILE_MAX_AGE_DAYS` | days after which `egypay:reconcile` stops inquiring an open payment | `14` |
-//! | `EGYPAY_DB_CONNECTION` | database connection of the payment tables | the central connection (see below) |
+//! | `EGYPAY_STORAGE` | `central` (every owner's rows in the central database) or `scoped` (each owner's rows on its own connection) | `central` |
+//! | `EGYPAY_ROUTE` | gateways tried in order for routed checkouts (primary first) | the default driver |
+//! | `EGYPAY_CIRCUIT_THRESHOLD` | consecutive outages that open a gateway's circuit, `0` = off | `5` |
+//! | `EGYPAY_CIRCUIT_COOLDOWN` | seconds a circuit stays open | `60` |
+//! | `EGYPAY_CALLBACK_GATEWAYS` | gateways the single callback URL tries | every configured one |
+//! | `EGYPAY_<DRIVER>_ENABLED`, `_METHODS`, `_CURRENCIES`, `_MIN_MINOR`, `_MAX_MINOR`, `_AMOUNT_POLICY`, `_LABEL`, `_LOGO` | per-gateway availability and display (see [`DriverConfig::is_enabled`]) | enabled, everything |
 //! | `APP_URL` | base of the webhook URLs sent to providers | `http://localhost` |
 //!
-//! Without `EGYPAY_DB_CONNECTION`, [`EgypayServiceProvider`](crate::EgypayServiceProvider) sets
-//! [`connection`](EgypayConfig::connection) to the central connection
-//! (`TENANCY_CENTRAL_CONNECTION`, or the application's default connection), where its migrations
-//! create the tables, so a tenant scope that switches the default connection to the tenant's
-//! database still reaches them. Registered with
-//! [`without_migrations`](crate::EgypayServiceProvider::without_migrations) it leaves the
-//! connection unset, and the tables are read on the current default connection (the tenant's
-//! inside a tenant scope).
+//! Where the tables are is the [`Storage`] choice: with `central` (the default) the payment tables
+//! exist only in the central database and every tenant's rows carry its `tenant_id`; with `scoped`
+//! a tenant's rows live on the tenant's connection (its own database with database-per-tenant
+//! isolation). See [`migrations`](crate::migrations).
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -88,6 +89,82 @@ impl FromStr for Mode {
             ))),
         }
     }
+}
+
+/// Where the payment tables live.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum Storage {
+    /// Every row in the central database, told apart by `tenant_id`, whatever the tenancy layout.
+    /// The tables exist only centrally. Default (and 0.1's behaviour).
+    #[default]
+    Central,
+    /// Each owner's rows on its own connection: a tenant's in its database (with
+    /// database-per-tenant isolation), the central application's centrally. The tables exist in
+    /// both places (`tenants:migrate` with [`migrations::tenant`](crate::migrations::tenant)).
+    Scoped,
+}
+
+impl Storage {
+    /// Parse `central` or `scoped`.
+    #[must_use]
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "central" => Some(Self::Central),
+            "scoped" | "tenant" => Some(Self::Scoped),
+            _ => None,
+        }
+    }
+}
+
+/// How the settlement treats the amount a provider reports.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum AmountPolicy {
+    /// The exact stored amount and currency (default).
+    #[default]
+    Exact,
+    /// At least the stored amount, in the same currency: for gateways that add their own fee on
+    /// the hosted page. The amount actually paid is recorded.
+    AtLeast,
+}
+
+impl AmountPolicy {
+    /// Parse `exact` or `at_least`.
+    #[must_use]
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "exact" => Some(Self::Exact),
+            "at_least" | "at-least" | "covers" => Some(Self::AtLeast),
+            _ => None,
+        }
+    }
+}
+
+/// The option keys every driver accepts on top of its own: availability and display.
+pub const COMMON_OPTIONS: &[&str] = &[
+    "enabled",
+    "methods",
+    "currencies",
+    "min_minor",
+    "max_minor",
+    "amount_policy",
+    "label",
+    "logo",
+];
+
+fn csv(value: Option<&str>) -> Vec<String> {
+    value
+        .map(|value| {
+            value
+                .split(',')
+                .map(|part| part.trim().to_ascii_lowercase())
+                .filter(|part| !part.is_empty())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// One driver's settings: which built-in driver it uses, the mode, its credentials (secrets) and
@@ -207,6 +284,66 @@ impl DriverConfig {
             .to_owned()
     }
 
+    /// Whether new checkouts may use this gateway (option `enabled`, default `true`). A disabled
+    /// gateway still verifies and settles the payments it created.
+    #[must_use]
+    pub fn is_enabled(&self) -> bool {
+        self.get("enabled").is_none_or(|value| {
+            !matches!(
+                value.to_ascii_lowercase().as_str(),
+                "false" | "0" | "no" | "off"
+            )
+        })
+    }
+
+    /// The method kinds this gateway is offered for (option `methods`, comma separated
+    /// [`PaymentMethod::kind`](crate::PaymentMethod::kind)s); empty: everything it supports.
+    #[must_use]
+    pub fn methods(&self) -> Vec<String> {
+        csv(self.get("methods"))
+    }
+
+    /// The currencies this gateway is offered for (option `currencies`); empty: any.
+    #[must_use]
+    pub fn currencies(&self) -> Vec<String> {
+        csv(self.get("currencies"))
+            .into_iter()
+            .map(|code| code.to_ascii_uppercase())
+            .collect()
+    }
+
+    /// The smallest amount, in minor units, offered through this gateway (option `min_minor`).
+    #[must_use]
+    pub fn min_minor(&self) -> Option<i64> {
+        self.get("min_minor").and_then(|value| value.parse().ok())
+    }
+
+    /// The largest amount, in minor units, offered through this gateway (option `max_minor`).
+    #[must_use]
+    pub fn max_minor(&self) -> Option<i64> {
+        self.get("max_minor").and_then(|value| value.parse().ok())
+    }
+
+    /// The amount policy (option `amount_policy`: `exact` or `at_least`).
+    #[must_use]
+    pub fn amount_policy(&self) -> AmountPolicy {
+        self.get("amount_policy")
+            .and_then(AmountPolicy::parse)
+            .unwrap_or_default()
+    }
+
+    /// The display name (option `label`), else the config name.
+    #[must_use]
+    pub fn label(&self) -> &str {
+        self.get("label").unwrap_or(&self.name)
+    }
+
+    /// The logo key a frontend maps to an image (option `logo`), else the driver name.
+    #[must_use]
+    pub fn logo(&self) -> &str {
+        self.get("logo").unwrap_or(&self.driver)
+    }
+
     /// Every credential value, for redaction.
     #[must_use]
     pub fn secret_values(&self) -> Vec<&str> {
@@ -243,6 +380,16 @@ impl DriverConfig {
             self.driver = driver;
         }
     }
+}
+
+/// A comma-separated list, trimmed, empty entries dropped.
+pub(crate) fn list(value: &str) -> Vec<String> {
+    value
+        .split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .map(str::to_owned)
+        .collect()
 }
 
 /// `paymob_ksa` → `PAYMOB_KSA`.
@@ -334,11 +481,34 @@ pub struct EgypayConfig {
     /// Days after which `egypay:reconcile` stops inquiring a payment that is still open (an
     /// abandoned checkout). It stays as it is; a late webhook still settles it.
     pub reconcile_max_age_days: u64,
-    /// The database connection of the payment tables. `None` is the current default
-    /// connection, which a tenancy bootstrapper switches to the tenant's database inside a tenant
-    /// scope; the service provider sets the central connection unless it was registered
-    /// [`without_migrations`](crate::EgypayServiceProvider::without_migrations).
-    pub connection: Option<String>,
+    /// Where the payment tables live.
+    pub storage: Storage,
+    /// Gateway routing.
+    pub routing: RoutingConfig,
+    /// The gateways the single callback URL tries (empty: every configured one).
+    pub callback_gateways: Vec<String>,
+}
+
+/// Gateway routing settings.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct RoutingConfig {
+    /// Gateways tried in order (primary first) by routed checkouts. Empty: the default driver.
+    pub route: Vec<String>,
+    /// Consecutive outages (transport failures, 5xx) that open a gateway's circuit; `0` = off.
+    pub circuit_threshold: u32,
+    /// Seconds an open circuit stays open.
+    pub circuit_cooldown_seconds: u64,
+}
+
+impl Default for RoutingConfig {
+    fn default() -> Self {
+        Self {
+            route: Vec::new(),
+            circuit_threshold: 5,
+            circuit_cooldown_seconds: 60,
+        }
+    }
 }
 
 impl Default for EgypayConfig {
@@ -356,7 +526,9 @@ impl Default for EgypayConfig {
             http_timeout_seconds: 30,
             reconcile_after_minutes: 15,
             reconcile_max_age_days: 14,
-            connection: None,
+            storage: Storage::Central,
+            routing: RoutingConfig::default(),
+            callback_gateways: Vec::new(),
         }
     }
 }
@@ -409,11 +581,23 @@ impl EgypayConfig {
         if let Some(timeout) = env.get::<u64>("EGYPAY_HTTP_TIMEOUT") {
             config.http_timeout_seconds = timeout.max(1);
         }
-        if let Some(connection) = env
-            .get::<String>("EGYPAY_DB_CONNECTION")
-            .filter(|c| !c.is_empty())
+        if let Some(storage) = env
+            .get::<String>("EGYPAY_STORAGE")
+            .and_then(|value| Storage::parse(&value))
         {
-            config.connection = Some(connection);
+            config.storage = storage;
+        }
+        if let Some(route) = env.get::<String>("EGYPAY_ROUTE") {
+            config.routing.route = list(&route);
+        }
+        if let Some(threshold) = env.get::<u32>("EGYPAY_CIRCUIT_THRESHOLD") {
+            config.routing.circuit_threshold = threshold;
+        }
+        if let Some(seconds) = env.get::<u64>("EGYPAY_CIRCUIT_COOLDOWN") {
+            config.routing.circuit_cooldown_seconds = seconds;
+        }
+        if let Some(gateways) = env.get::<String>("EGYPAY_CALLBACK_GATEWAYS") {
+            config.callback_gateways = list(&gateways);
         }
         if let Some(minutes) = env.get::<u64>("EGYPAY_RECONCILE_AFTER") {
             config.reconcile_after_minutes = minutes;
@@ -440,6 +624,7 @@ impl EgypayConfig {
             driver.read_env(env, &[], &[]);
             let keys = crate::drivers::config_keys(&driver.driver);
             driver.read_env(env, keys.secrets, keys.options);
+            driver.read_env(env, &[], COMMON_OPTIONS);
             config.drivers.insert(name, driver);
         }
         config
@@ -449,6 +634,20 @@ impl EgypayConfig {
     #[must_use]
     pub fn with_driver(mut self, driver: DriverConfig) -> Self {
         self.drivers.insert(driver.name.clone(), driver);
+        self
+    }
+
+    /// Set the storage.
+    #[must_use]
+    pub const fn with_storage(mut self, storage: Storage) -> Self {
+        self.storage = storage;
+        self
+    }
+
+    /// Set the routed checkout order (primary first).
+    #[must_use]
+    pub fn with_route<I: IntoIterator<Item = S>, S: Into<String>>(mut self, route: I) -> Self {
+        self.routing.route = route.into_iter().map(Into::into).collect();
         self
     }
 

@@ -3,8 +3,9 @@
 //! - Registered by the provider, the migrations run on the central connection, so checkout inside
 //!   a tenant scope (whose default connection is the tenant's database) still reads and writes
 //!   the central tables.
-//! - With `without_migrations()` and the migrations added to the tenant migrations, every tenant
-//!   has its own tables and egypay follows the tenant's connection.
+//! - With `without_migrations()` (or `EGYPAY_STORAGE=scoped`) and the migrations added to the
+//!   tenant migrations, every tenant has its own tables and egypay follows the tenant's
+//!   connection.
 
 // Amounts are written as pounds_piasters (`150_25` is 150.25 EGP).
 #![allow(clippy::inconsistent_digit_grouping)]
@@ -87,7 +88,7 @@ async fn checkout_in_a_tenant_uses_the_central_tables() {
             .unwrap();
         // The scope really ran on the tenant's own database.
         assert!(default.starts_with("tenancy_db_"), "{default}");
-        assert_eq!(started.payment.tenant_key, acme.id.to_string());
+        assert_eq!(started.payment.tenant_id, acme.id.to_string());
         assert!(found.is_some());
         // The row is in the central table.
         assert_eq!(count(None).await, 1);
@@ -110,7 +111,7 @@ async fn tables_in_each_tenant_database_follow_the_tenant_connection() {
         .create();
     app.scope(async || {
         let egypay = common::egypay().await;
-        assert_eq!(egypay.config().connection, None);
+        assert_eq!(egypay.config().storage, egypay::Storage::Scoped);
         let tenancy = Tenancy::current_instance().await.unwrap();
         let acme = tenant(&tenancy).await;
         common::fake().await;
@@ -132,22 +133,21 @@ async fn tables_in_each_tenant_database_follow_the_tenant_connection() {
 }
 
 #[tokio::test]
-async fn an_explicit_connection_wins() {
-    let app = common::configure(&[("EGYPAY_DB_CONNECTION", "reporting")]).create();
+async fn storage_comes_from_the_environment() {
+    let app = common::configure(&[("EGYPAY_STORAGE", "scoped")]).create();
     app.scope(async || {
         let egypay = common::egypay().await;
-        assert_eq!(egypay.config().connection.as_deref(), Some("reporting"));
+        assert_eq!(egypay.config().storage, egypay::Storage::Scoped);
     })
     .await;
 }
 
 #[tokio::test]
-async fn the_central_connection_is_pinned_by_default() {
+async fn central_storage_is_the_default() {
     let app: Application = common::app();
     app.scope(async || {
         let egypay = common::egypay().await;
-        let (default, _) = common::Backend::primary().database().unwrap();
-        assert_eq!(egypay.config().connection.as_deref(), Some(default));
+        assert_eq!(egypay.config().storage, egypay::Storage::Central);
     })
     .await;
 }

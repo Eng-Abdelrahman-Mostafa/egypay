@@ -23,6 +23,10 @@ pub enum Operation {
     Webhook,
     /// Verify a browser return (redirect) callback.
     Return,
+    /// Charge a card saved earlier (a token from a payment with `save_card`).
+    ChargeSavedCard,
+    /// Send money out (a payout).
+    Payout,
 }
 
 impl Operation {
@@ -38,6 +42,8 @@ impl Operation {
             Self::Cancel => "cancel",
             Self::Webhook => "webhook",
             Self::Return => "return",
+            Self::ChargeSavedCard => "charge_saved_card",
+            Self::Payout => "payout",
         }
     }
 }
@@ -103,6 +109,26 @@ pub enum Error {
         message: String,
         /// Whether it was a timeout (the outcome of a create call is then unknown).
         timeout: bool,
+        /// Whether a connection may have been established, so the provider may have received the
+        /// request. `false` only when it certainly wasn't (connection refused, DNS failure).
+        connected: bool,
+    },
+
+    /// The gateway's circuit is open after repeated failures: no request was sent.
+    #[error("payment driver `{driver}` is temporarily unavailable (circuit open)")]
+    CircuitOpen {
+        /// The driver config name.
+        driver: String,
+    },
+
+    /// The gateway can't take this checkout: disabled, or the method, currency or amount is outside
+    /// what it accepts. No request was sent.
+    #[error("payment driver `{driver}` is not available: {reason}")]
+    Unavailable {
+        /// The driver config name.
+        driver: String,
+        /// Why.
+        reason: String,
     },
 
     /// The provider's response or payload has an unexpected shape.
@@ -170,16 +196,72 @@ pub enum Error {
     /// A database, queue or other framework error.
     #[error("{0}")]
     Framework(String),
+
+    /// A database error. `retryable` marks the transient ones (a deadlock, a serialization
+    /// failure, a lock wait timeout, a busy SQLite database): egypay's transactions retry those.
+    #[error("{message}")]
+    Database {
+        /// The error, with its context.
+        message: String,
+        /// Whether running the transaction again may succeed.
+        retryable: bool,
+    },
 }
+
+/// 4xx statuses that don't prove the provider did nothing: a request timeout, a conflict (often a
+/// duplicate of something it did), "too early" and rate limiting.
+const IN_DOUBT_4XX: [u16; 4] = [408, 409, 425, 429];
 
 impl Error {
     /// Whether the provider may have carried out the request despite the error: a transport
-    /// failure, an unreadable answer, or a server error. Money-moving calls that fail this way
+    /// failure, an unreadable answer, a server error, or a 408, 409, 425 or 429. Money-moving calls that fail this way
     /// stay pending instead of being released.
     #[must_use]
     pub fn is_ambiguous(&self) -> bool {
         match self {
-            Self::Http { .. } | Self::Decode { .. } => true,
+            Self::Http {
+                connected, timeout, ..
+            } => *connected || *timeout,
+            Self::Decode { .. } => true,
+            Self::Provider { status, .. } => {
+                status.is_some_and(|status| status >= 500 || IN_DOUBT_4XX.contains(&status))
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether a checkout that failed with this error certainly created nothing at the provider,
+    /// so routing may try the next gateway: the driver is unknown, not configured, unavailable or
+    /// unsupported, its circuit is open, the request was invalid before it was sent, the
+    /// connection was never established, or the provider explicitly refused it (a 4xx other than
+    /// 408, 409, 425 and 429). A timeout, a server error, an unreadable answer or a connection that broke
+    /// after the request was sent never allows failover: the provider may hold the payment.
+    #[must_use]
+    pub fn allows_failover(&self) -> bool {
+        match self {
+            Self::UnknownDriver(_)
+            | Self::NotConfigured { .. }
+            | Self::Unsupported { .. }
+            | Self::InvalidRequest(_)
+            | Self::CircuitOpen { .. }
+            | Self::Unavailable { .. } => true,
+            Self::Http {
+                connected, timeout, ..
+            } => !*connected && !*timeout,
+            Self::Provider {
+                status: Some(status),
+                ..
+            } => (400..500).contains(status) && !IN_DOUBT_4XX.contains(status),
+            _ => false,
+        }
+    }
+
+    /// Whether this failure says the gateway is unhealthy (counted by the circuit breaker): a
+    /// transport failure or a server error.
+    #[must_use]
+    pub fn is_outage(&self) -> bool {
+        match self {
+            Self::Http { .. } => true,
             Self::Provider { status, .. } => status.is_some_and(|status| status >= 500),
             _ => false,
         }
@@ -194,7 +276,11 @@ impl Error {
             | Self::InvalidSignature { .. }
             | Self::StaleCallback { .. }
             | Self::NotConfigured { .. } => 401,
-            Self::InvalidRequest(_) | Self::Decode { .. } | Self::Unsupported { .. } => 400,
+            Self::InvalidRequest(_)
+            | Self::Decode { .. }
+            | Self::Unsupported { .. }
+            | Self::Unavailable { .. } => 400,
+            Self::CircuitOpen { .. } => 503,
             Self::IdempotencyConflict(_) | Self::InvalidState { .. } => 409,
             _ => 500,
         }
@@ -209,6 +295,30 @@ impl Error {
                 | Self::InvalidSignature { .. }
                 | Self::StaleCallback { .. }
         )
+    }
+
+    /// A connection to `driver`'s provider that was refused: nothing was sent (for tests and
+    /// custom drivers).
+    #[must_use]
+    pub fn connection_refused(driver: &str) -> Self {
+        Self::Http {
+            driver: driver.to_owned(),
+            message: "connection refused".into(),
+            timeout: false,
+            connected: false,
+        }
+    }
+
+    /// A call to `driver`'s provider that timed out after the request was sent: the outcome is
+    /// unknown (for tests and custom drivers).
+    #[must_use]
+    pub fn timed_out(driver: &str) -> Self {
+        Self::Http {
+            driver: driver.to_owned(),
+            message: "operation timed out".into(),
+            timeout: true,
+            connected: true,
+        }
     }
 
     pub(crate) fn decode(driver: &str, message: impl Into<String>) -> Self {
@@ -242,12 +352,60 @@ impl From<laravel::Error> for Error {
     /// An egypay error that travelled through the framework (a transaction callback, a job)
     /// comes back as itself; anything else becomes [`Error::Framework`].
     fn from(error: laravel::Error) -> Self {
-        error
-            .downcast_ref::<Self>()
-            .cloned()
-            .unwrap_or_else(|| Self::Framework(format!("{error:#}")))
+        if let Some(own) = error.downcast_ref::<Self>() {
+            return own.clone();
+        }
+        if let Some(database) = error.downcast_ref::<laravel::db::DatabaseError>() {
+            return Self::Database {
+                message: format!("{error:#}"),
+                retryable: transient(database),
+            };
+        }
+        Self::Framework(format!("{error:#}"))
     }
+}
+
+/// A deadlock, serialization failure, lock wait timeout or busy SQLite database.
+fn transient(error: &laravel::db::DatabaseError) -> bool {
+    use laravel::db::ErrorKind;
+    error.as_server_error().is_some_and(|server| {
+        matches!(
+            server.kind,
+            ErrorKind::Deadlock
+                | ErrorKind::SerializationFailure
+                | ErrorKind::Busy
+                | ErrorKind::Locked
+        ) || matches!(server.mysql_errno, Some(1020 | 1205 | 1213))
+    })
 }
 
 /// `Result` with [`Error`].
 pub type Result<T, E = Error> = std::result::Result<T, E>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn provider(status: u16) -> Error {
+        Error::Provider {
+            driver: "x".into(),
+            status: Some(status),
+            code: None,
+            message: String::new(),
+        }
+    }
+
+    #[test]
+    fn only_clear_refusals_fail_over() {
+        for status in [400, 401, 403, 404, 422] {
+            assert!(provider(status).allows_failover(), "{status}");
+            assert!(!provider(status).is_ambiguous(), "{status}");
+        }
+        for status in [408, 409, 425, 429, 500, 502, 503, 504] {
+            assert!(!provider(status).allows_failover(), "{status}");
+            assert!(provider(status).is_ambiguous(), "{status}");
+        }
+        assert!(Error::timed_out("x").is_ambiguous());
+        assert!(!Error::timed_out("x").allows_failover());
+    }
+}

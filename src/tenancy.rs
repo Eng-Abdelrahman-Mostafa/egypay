@@ -2,8 +2,8 @@
 //!
 //! - [`TenantCredentials`] reads each tenant's own merchant accounts from the tenant's data under
 //!   the `egypay` key, so every tenant is paid into its own account.
-//! - Every transaction, refund and webhook receipt carries the tenant id (`tenant_key`), and every
-//!   lookup is scoped to it.
+//! - Every payment row carries its owner (`tenant_id`, `''` for central), and every lookup is
+//!   scoped to it. Where the rows live is [`Storage`](crate::config::Storage).
 //! - Webhook and return URLs carry the tenant (`/egypay/webhooks/paymob/{tenant}`), and the
 //!   handler runs inside that tenant's scope: its credentials verify the signature, its
 //!   transactions are the only ones a webhook can reach.
@@ -21,7 +21,6 @@
 //! ```
 
 use std::future::Future;
-use std::sync::Arc;
 
 use async_trait::async_trait;
 use serde_json::{Map, Value};
@@ -29,6 +28,7 @@ use serde_json::{Map, Value};
 use crate::config::{DriverConfig, EgypayConfig, Mode};
 use crate::credentials::CredentialsResolver;
 use crate::error::{Error, Result};
+use crate::scope::Owner;
 
 /// The tenant data key egypay reads.
 pub const DATA_KEY: &str = "egypay";
@@ -97,14 +97,41 @@ pub fn merge(mut base: DriverConfig, settings: &Map<String, Value>) -> Result<Dr
     Ok(base)
 }
 
+/// The `egypay` data of tenant `id` (the current tenant's, or loaded from the tenant store).
+async fn tenant_data(id: &str) -> Result<Option<Map<String, Value>>> {
+    if let Some(current) = ::tenancy::current()
+        && current.id.to_string() == id
+    {
+        return Ok(current.get::<Map<String, Value>>(DATA_KEY));
+    }
+    let Ok(tenancy) = ::tenancy::Tenancy::current_instance().await else {
+        return Ok(None);
+    };
+    let Ok(tenant_id) = ::tenancy::TenantId::parse(tenancy.config().id_kind, id) else {
+        return Err(Error::NotFound(format!("tenant `{id}`")));
+    };
+    let tenant = tenancy
+        .store()
+        .find(&tenant_id)
+        .await
+        .map_err(|error| Error::Framework(error.to_string()))?
+        .ok_or_else(|| Error::NotFound(format!("tenant `{id}`")))?;
+    Ok(tenant.get::<Map<String, Value>>(DATA_KEY))
+}
+
 #[async_trait]
 impl CredentialsResolver for TenantCredentials {
-    async fn resolve(&self, name: &str, base: &EgypayConfig) -> Result<DriverConfig> {
-        let Some(tenant) = ::tenancy::current() else {
+    async fn resolve(
+        &self,
+        owner: &Owner,
+        name: &str,
+        base: &EgypayConfig,
+    ) -> Result<DriverConfig> {
+        let Owner::Tenant(id) = owner else {
             return Ok(base.driver(name));
         };
-        let settings = tenant
-            .get::<Map<String, Value>>(DATA_KEY)
+        let settings = tenant_data(id)
+            .await?
             .and_then(|data| data.get("drivers").and_then(Value::as_object).cloned())
             .and_then(|drivers| drivers.get(name).and_then(Value::as_object).cloned());
         match settings {
@@ -138,27 +165,15 @@ pub fn default_driver_name(base: &EgypayConfig) -> String {
         .unwrap_or_else(|| base.default.clone())
 }
 
-/// Run `future` inside the tenant with id `tenant_key`.
+/// Run `future` inside the tenant with id `tenant_id`.
 ///
 /// # Errors
 ///
 /// [`Error::NotFound`] when the id is invalid or unknown; tenancy errors.
-pub async fn run_in<F: Future>(tenant_key: &str, future: F) -> Result<F::Output> {
-    let tenancy = ::tenancy::Tenancy::current_instance()
+pub async fn run_in<F: Future>(tenant_id: &str, future: F) -> Result<F::Output> {
+    crate::scope::Scope::Tenant(tenant_id.to_owned())
+        .run(future)
         .await
-        .map_err(|error| Error::Framework(error.to_string()))?;
-    let id = ::tenancy::TenantId::parse(tenancy.config().id_kind, tenant_key)
-        .map_err(|_| Error::NotFound(format!("tenant `{tenant_key}`")))?;
-    let tenant = tenancy
-        .store()
-        .find(&id)
-        .await
-        .map_err(|error| Error::Framework(error.to_string()))?
-        .ok_or_else(|| Error::NotFound(format!("tenant `{tenant_key}`")))?;
-    tenancy
-        .run(Arc::new(tenant), future)
-        .await
-        .map_err(|error| Error::Framework(error.to_string()))
 }
 
 /// Every tenant's id, for commands that run per tenant.

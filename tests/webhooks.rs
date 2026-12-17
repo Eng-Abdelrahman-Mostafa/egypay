@@ -227,6 +227,7 @@ async fn queued_processing_and_failed_receipts_are_retried() {
 
         // A refund event needs an inquiry; the provider is down, so processing fails.
         fake.fail_next(egypay::Error::Http {
+            connected: true,
             driver: "fake".into(),
             message: "connection reset".into(),
             timeout: false,

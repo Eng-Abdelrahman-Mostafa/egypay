@@ -95,3 +95,130 @@ back to `pending`, `requires_action`, `authorized`, `failed`, `expired` or `canc
    history row, events after commit) → receipt `processed`. Errors → receipt `failed` with the error, retried by the job
    or `egypay:webhooks:retry`.
 7. Respond with `driver.webhook_ack()`.
+
+---
+
+# 0.2.0: routing, intents, scopes, settings, exactly-once settlement
+
+## New modules
+
+| Module | What |
+|---|---|
+| `scope` | `Scope` (`Current`, `Central`, `Tenant(id)`) and `Owner`, the shared idiom of the Laravel Rust packages; `scope.run(fut)` runs on the owner's connection. |
+| `overrides` | `SettingsProvider`, `SettingsProviders`, `StaticSettings`, `EnvSettings`, `TenantDataSettings`, `DatabaseSettings` (spatie table), `CachedSettings`: the shared per-owner settings layers. |
+| `settings` | `EgypaySettings::resolve(&Scope)`: the `egypay` group (default gateway, route, mode, currency, per-gateway `enabled`/methods/limits) layered over the config section. |
+| `crypt` | Laravel `Crypt` compatibility: the framework's `Encrypter` (AES-256-CBC envelope, MAC) plus PHP `serialize`/`unserialize` of scalars, several keys (current + previous). |
+| `settings_credentials` | `SettingsCredentials`: driver credentials from a spatie-compatible table through a `CredentialMap` ((group, name) → driver key, encrypted flag, mode field, enabled field), separately for central and tenant owners. |
+| `routing` | `Route` (primary + fallbacks), `GatewayOption` (picker rows), `Availability`, `CircuitBreaker`, and the failover predicate `Error::allows_failover`. |
+| `intents` | `PaymentIntent` and the two-step flow: `create_intent`, `options`, `execute`; `checkout_routed` (one intent, attempts per gateway). |
+| `outbox` | Events and mirror syncs written in the settlement transaction, delivered after commit, re-delivered by `DeliverOutbox` / `egypay:outbox`. |
+| `cards` | Saved cards: `tokenize`, `charge_saved_card`, list/delete; tokens encrypted with the application key. |
+| `payouts` | `PayoutGateway` trait, `Payouts` store (idempotent `send`, `sync`), the fake payout driver. |
+
+## Owners, storage and connections
+
+- Every table has `tenant_id` (`''` = central). 0.1's `tenant_key` columns are renamed by a migration
+  (`2026_12_18_000001`), which keeps the indexes (every engine renames indexed columns in place).
+- `Payments` carries a `Scope`. Each public operation computes `owner = scope.owner()` **first**, then runs
+  every statement inside `storage_scope(owner).run(..)`:
+  - `Storage::Central` (default, 0.1 behaviour): `Scope::Central`, so a tenant's rows live in the central
+    database with its `tenant_id`, in every tenancy layout;
+  - `Storage::Scoped`: `Scope::from(owner)`, so with one database per tenant a tenant's rows live in its
+    own database and the central application's centrally (`migrations::tenant()` in `tenants:migrate`).
+- This replaces 0.1's pinned `EGYPAY_DB_CONNECTION` (removed): no store names a connection; the scope makes
+  the right connection the default. It answers 0.1.3's open question explicitly with `EGYPAY_STORAGE`.
+- Events are dispatched in the **owner's** scope (`Scope::from(owner).run(dispatch)`), so a listener runs
+  in the tenant whose payment changed, whatever the storage.
+- Credentials are resolved for an explicit owner: `CredentialsResolver::resolve(&Owner, name, &config)`.
+
+| Layout | `Storage::Central` | `Storage::Scoped` |
+|---|---|---|
+| no tenancy / one database | `migrate`: `central()` | same |
+| database per tenant, tenant payments only | `migrate`: `central()` | `tenants:migrate`: `tenant()`, provider `without_migrations()` |
+| database per tenant, central + tenant | `migrate`: `central()` | `migrate`: `central()` and `tenants:migrate`: `tenant()` |
+
+## Intents and attempts
+
+```
+payment_intents (pi_…)  1 ──── n  payment_transactions (pay_…)  ── one per gateway attempt
+   amount, currency, idempotency key, customer, items        provider pinned, own reference
+   status open → paid | cancelled                            status machine below
+```
+
+- `checkout_routed(request, route)` creates (or, for a repeated idempotency key, finds) the intent and
+  walks the candidates. `execute(intent, selection)` runs one chosen gateway and method (two-step and
+  picker flows). Both lock the intent row and refuse a paid or cancelled intent.
+- An attempt's provider never changes, and only that provider's verified callbacks or inquiries reach it.
+- When an attempt is paid, the intent becomes `paid` (with `paid_transaction_id`); another attempt paid
+  later is recorded, flagged `needs_review` and reported (`PaymentNeedsReview`): the customer paid twice.
+
+## Routing and failover
+
+1. Candidates: the route's gateways (primary, then fallbacks; default: the scope's `route` setting, else
+   `EGYPAY_ROUTE`, else the default driver), each kept only if `Availability` holds: enabled, configured in
+   the owner's scope, circuit closed, method/currency/amount within its declared limits.
+2. Attempt the first candidate. On error:
+   - `Error::allows_failover()` — `UnknownDriver`, `NotConfigured`, `Unsupported`, `InvalidRequest` (before
+     sending), `CircuitOpen`, `Http { connected: false }` (refused, DNS: nothing was sent), `Provider` with
+     a 4xx other than 408/409 — the attempt is `failed` and the next candidate runs;
+   - anything else (timeout, reset after sending, 5xx, unreadable answer) — the attempt **stays pending**
+     with the error, no other gateway is tried, and reconciliation inquires it later. The caller gets the
+     error. Tested: an ambiguous failure of the primary leaves the fallback with zero checkouts.
+3. The circuit breaker counts transport failures and 5xx per (owner, gateway); `threshold` consecutive
+   ones open it for `cooldown`; a success closes it. It lives in the manager (per process).
+
+## Settlement, exactly once
+
+```
+webhook ─► verify raw bytes (driver secret of the scope in the URL) ─► receipt INSERT (unique
+           provider+tenant+event key) ─► claim: UPDATE receipts SET status='processing'
+           WHERE id=? AND status IN ('received','failed')  (1 row = this request processes)
+        ─► find payment by signed ids (tenant + provider + own payments only)
+        ─► [signature doesn't cover outcome] inquiry (outside any transaction)
+        ─► transaction: SELECT … FOR UPDATE; check amount policy; UPDATE … WHERE id=? AND
+           status=<read status> (0 rows = someone else won: no-op); history row; outbox rows
+        ─► commit ─► deliver outbox rows (claimed one by one) in the owner's scope
+```
+
+- Forward-only machine (0.1) plus: a transition from `failed`/`expired`/`cancelled` to `paid` sets
+  `needs_review`; a paid attempt of an already-paid intent sets `needs_review`.
+- Amount policy per gateway (`amount_policy=exact|at_least`): `at_least` accepts a larger paid amount in
+  the same currency (gateways that add their fee on the hosted page); `paid_minor` records what was paid.
+- `store::transaction` marks the task; `Driver` refuses provider calls made inside it
+  (`Error::Framework("… inside a database transaction")`).
+- Outbox rows: `(tenant_id, dedupe_key)` unique; `dedupe_key` is the history row id of the change, so a
+  change has exactly one outbox row. Delivery claims a row (`pending → delivering`), dispatches, marks it
+  `delivered`; a listener error leaves it `pending` with the error for `DeliverOutbox`
+  (tries + backoff) or `egypay:outbox`. Delivery is at-least-once; listeners should be idempotent on
+  `payment.reference`.
+
+## On behalf of a tenant
+
+- `Payments::scope(Scope::Central).checkout(..)` with `CheckoutRequest::on_behalf_of(tenant)`: the central
+  account's credentials create the attempt; the central row carries `beneficiary_id`.
+- Each change of such a row writes a `mirror` outbox entry. Delivering it enters the tenant
+  (`Scope::Tenant(id)`) and upserts a mirror row there (`tenant_id = id`, `collector = 'central'`,
+  `mirror_of = <central reference>`, same reference), applying the status forward-only, which raises the
+  tenant-side events in the tenant's scope. A failure stays pending and is retried; nothing spans two
+  databases in one transaction.
+- Webhooks for it arrive on the central URL and are verified with the central secret. Mirror rows are never
+  reachable by a webhook or an inquiry (`collector = ''` filter): they change only through the sync.
+
+## Settings and credentials
+
+- `EgypaySettings::resolve(&Scope)`: config section, then every provider's central values, then the
+  tenant's (except centrally locked keys). Keys: `default`, `route` (array or CSV), `mode`, `currency`,
+  `gateways` (object of per-gateway `enabled`, `methods`, `currencies`, `min_minor`, `max_minor`, `label`,
+  `logo`, `amount_policy`).
+- `SettingsCredentials` loads one group per driver for exactly the owner asked (a tenant never inherits the
+  central secrets unless `inherit_central` is set), maps names to driver keys, decrypts fields flagged
+  `encrypted` (`maybe_encrypted` tolerates plaintext during a migration), maps the mode field
+  (`test|sandbox → sandbox`, `live|production → live`, anything else is an error, never live), and reads the
+  enabled field. It wraps any `SettingsProvider`, normally `DatabaseSettings` (spatie table, central rows
+  centrally, tenant rows in the tenant database or under `tenant:{id}:{group}`).
+
+## Single webhook URL
+
+`ANY /{prefix}/callback/{tenant?}`: for each candidate gateway of the scope (`EGYPAY_CALLBACK_GATEWAYS`, else
+every configured one), resolve its credentials and run its `parse_webhook` on the raw request. Exactly one
+must verify; none → 401, several → 401 (ambiguous). The payload is never inspected to choose.

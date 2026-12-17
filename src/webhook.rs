@@ -1,27 +1,38 @@
 //! The webhook pipeline.
 //!
-//! 1. Resolve the driver and the current scope's credentials (unknown driver: 404; missing
-//!    credentials: 401).
+//! 1. Resolve the driver and the URL owner's credentials (unknown driver: 404; missing
+//!    credentials: 401). A gateway disabled for new checkouts still verifies: payments it
+//!    already created must settle.
 //! 2. Verify the signature over the raw bytes and normalise the event (missing or bad: 401).
-//!    Nothing is read from an unverified request.
+//!    Nothing is looked up or stored for an unverified request, and it is never queued or
+//!    replayed; a [`WebhookRejected`] event reports it.
 //! 3. Reject a signed timestamp older than the tolerance, when one is configured.
-//! 4. Store a receipt under the unique (provider, tenant, event key). A repeat of an event that
-//!    was already processed is acknowledged without processing it again.
-//! 5. Process now, or in [`ProcessWebhook`](crate::jobs::ProcessWebhook) when queued: find the
-//!    payment by the event's signed identifiers within the tenant **and** provider, confirm with an
-//!    inquiry when the driver's signature doesn't cover the outcome, then apply the status with
-//!    the amount check under a row lock.
-//! 6. Answer with the driver's acknowledgement (PaySky's JSON, `{"received":true}` elsewhere).
+//! 4. Store a receipt under the unique (provider, owner, event key): duplicate deliveries share
+//!    it. A repeat of an event already processed is acknowledged without processing it again.
+//! 5. Claim the receipt (`UPDATE … WHERE status IN ('received','failed')`): of concurrent
+//!    deliveries exactly one processes it; the others answer as duplicates.
+//! 6. Process now, or in [`ProcessWebhook`](crate::jobs::ProcessWebhook) when queued: find the
+//!    payment by the event's signed identifiers within the owner **and** provider (never a
+//!    mirror), confirm with an inquiry when the driver's signature doesn't cover the outcome,
+//!    then apply the status with the amount check under a row lock and a conditional update.
+//! 7. Answer with the driver's acknowledgement (PaySky's JSON, `{"received":true}` elsewhere).
 //!
 //! A processing failure answers 500 so the provider retries, and leaves the receipt `failed` for
 //! `egypay:webhooks:retry`.
+//!
+//! [`handle_any`] serves a single callback URL for every gateway: it identifies the provider by
+//! which gateway's signature verifies, never by the payload's shape.
 
 use crate::error::Operation;
 use crate::error::{Error, Result};
 use crate::events::{self, WebhookReceived, WebhookRejected};
 use crate::gateway::{IncomingRequest, WebhookEvent, WebhookKind};
-use crate::payments::{Payments, Update, tenant_key};
+use crate::payments::{Payments, Update};
+use crate::scope::{Owner, Scope};
 use crate::store::{self, WebhookReceipt};
+
+/// A receipt claimed this long ago without finishing is presumed abandoned.
+const STALE_CLAIM_SECONDS: i64 = 300;
 
 /// The HTTP answer to a webhook.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -85,25 +96,72 @@ fn reject(provider: &str, tenant: &str, error: &Error) -> (WebhookResponse, Webh
         },
         WebhookRejected {
             provider: provider.to_owned(),
-            tenant_key: tenant.to_owned(),
+            tenant_id: tenant.to_owned(),
             reason,
             status,
         },
     )
 }
 
-/// Run the pipeline for a webhook to `provider` in the current scope.
+async fn dispatch_in(owner: &Owner, event: impl Send + Sync + 'static) {
+    if let Err(error) = Scope::from(owner.clone())
+        .run(events::dispatch(event))
+        .await
+    {
+        tracing::error!(error = %error, "egypay could not enter the owner's scope for an event");
+    }
+}
+
+/// Run the pipeline for a webhook to `provider` for `payments`' owner.
 pub async fn handle(
     payments: &Payments,
     provider: &str,
     request: &IncomingRequest,
 ) -> WebhookResponse {
-    let tenant = tenant_key();
-    match verify(payments, provider, request).await {
-        Ok((ack, event)) => receive(payments, provider, &tenant, ack, event).await,
+    let owner = payments.owner();
+    match verify(payments, &owner, provider, request).await {
+        Ok((ack, event)) => receive(payments, &owner, provider, "route", ack, event).await,
         Err(error) => {
-            let (response, event) = reject(provider, &tenant, &error);
-            events::dispatch(event).await;
+            let (response, event) = reject(provider, owner.key(), &error);
+            dispatch_in(&owner, event).await;
+            response
+        }
+    }
+}
+
+/// Run the pipeline for a webhook to the single callback URL: every candidate gateway of the
+/// owner (`EGYPAY_CALLBACK_GATEWAYS`, else every configured one) tries to verify the raw
+/// request; exactly one must succeed. None (or more than one) is rejected with 401, and nothing
+/// is read from the payload to guess the provider.
+pub async fn handle_any(payments: &Payments, request: &IncomingRequest) -> WebhookResponse {
+    let owner = payments.owner();
+    let config = payments.egypay().config();
+    let candidates: Vec<String> = if config.callback_gateways.is_empty() {
+        config.drivers.keys().cloned().collect()
+    } else {
+        config.callback_gateways.clone()
+    };
+    let mut verified = Vec::new();
+    for name in &candidates {
+        if let Ok(found) = verify(payments, &owner, name, request).await {
+            verified.push((name.clone(), found));
+        }
+    }
+    let ambiguous = verified.len() > 1;
+    match verified.pop() {
+        Some((name, (ack, event))) if !ambiguous => {
+            receive(payments, &owner, &name, "callback", ack, event).await
+        }
+        _ => {
+            let error = Error::InvalidSignature {
+                driver: if ambiguous {
+                    "several gateways (ambiguous)".into()
+                } else {
+                    "no gateway".into()
+                },
+            };
+            let (response, event) = reject("", owner.key(), &error);
+            dispatch_in(&owner, event).await;
             response
         }
     }
@@ -111,10 +169,11 @@ pub async fn handle(
 
 async fn verify(
     payments: &Payments,
+    owner: &Owner,
     provider: &str,
     request: &IncomingRequest,
 ) -> Result<(crate::gateway::WebhookAck, WebhookEvent)> {
-    let driver = payments.egypay().driver(provider).await?;
+    let driver = payments.driver_for(owner, provider).await?;
     let event = driver.parse_webhook(request)?;
     let tolerance = payments.egypay().config().webhook.tolerance_seconds;
     if tolerance > 0
@@ -132,8 +191,9 @@ async fn verify(
 
 async fn receive(
     payments: &Payments,
+    owner: &Owner,
     provider: &str,
-    tenant: &str,
+    format: &str,
     ack: crate::gateway::WebhookAck,
     event: WebhookEvent,
 ) -> WebhookResponse {
@@ -150,14 +210,16 @@ async fn receive(
         outcome: WebhookOutcome::Failed(message),
     };
 
-    let stored = async {
-        let fresh = store::insert_receipt(tenant, provider, &event).await?;
-        let receipt = store::find_receipt(tenant, provider, &event.event_key)
-            .await?
-            .ok_or_else(|| Error::NotFound("webhook receipt".into()))?;
-        Ok::<_, Error>((fresh, receipt))
-    }
-    .await;
+    let tenant = owner.key().to_owned();
+    let stored = payments
+        .in_storage(owner, async {
+            let fresh = store::insert_receipt(&tenant, provider, &event, format).await?;
+            let receipt = store::find_receipt(&tenant, provider, &event.event_key)
+                .await?
+                .ok_or_else(|| Error::NotFound("webhook receipt".into()))?;
+            Ok::<_, Error>((fresh, receipt))
+        })
+        .await;
     let (fresh, receipt) = match stored {
         Ok(stored) => stored,
         Err(error) => {
@@ -165,12 +227,15 @@ async fn receive(
             return failed(error.to_string());
         }
     };
-    events::dispatch(WebhookReceived {
-        provider: provider.to_owned(),
-        tenant_key: tenant.to_owned(),
-        event: event.clone(),
-        duplicate: !fresh,
-    })
+    dispatch_in(
+        owner,
+        WebhookReceived {
+            provider: provider.to_owned(),
+            tenant_id: tenant.clone(),
+            event: event.clone(),
+            duplicate: !fresh,
+        },
+    )
     .await;
 
     if !fresh && matches!(receipt.status.as_str(), "processed" | "ignored") {
@@ -179,9 +244,10 @@ async fn receive(
 
     let config = payments.egypay().config();
     if config.webhook.queue {
+        // A repeat of an unprocessed event queues again: the job's claim lets one run.
         let queued = crate::jobs::ProcessWebhook {
             receipt_id: receipt.id,
-            tenant_key: tenant.to_owned(),
+            tenant_id: tenant,
         }
         .dispatch()
         .on_queue(config.webhook.queue_name.clone())
@@ -204,7 +270,9 @@ async fn receive(
 ///
 /// Driver, provider and database errors. The receipt is marked `failed` with the error.
 pub async fn process_receipt(payments: &Payments, receipt_id: i64) -> Result<WebhookOutcome> {
-    let receipt = store::find_receipt_id(receipt_id)
+    let owner = payments.owner();
+    let receipt = payments
+        .in_storage(&owner, store::find_receipt_id(receipt_id))
         .await?
         .ok_or_else(|| Error::NotFound(format!("webhook receipt #{receipt_id}")))?;
     if matches!(receipt.status.as_str(), "processed" | "ignored") {
@@ -214,24 +282,45 @@ pub async fn process_receipt(payments: &Payments, receipt_id: i64) -> Result<Web
 }
 
 async fn process(payments: &Payments, receipt: &WebhookReceipt) -> Result<WebhookOutcome> {
-    let result = process_inner(payments, receipt).await;
-    match &result {
+    let owner = Owner::from_key(&receipt.tenant_id);
+    let claimed = payments
+        .in_storage(
+            &owner,
+            store::claim_receipt(receipt.id, STALE_CLAIM_SECONDS),
+        )
+        .await?;
+    if !claimed {
+        // Another delivery (or worker) is processing it, or already did.
+        return Ok(WebhookOutcome::Duplicate);
+    }
+    let result = process_inner(payments, &owner, receipt).await;
+    let id = receipt.id;
+    let marked = match &result {
         Ok(WebhookOutcome::Processed { reference }) => {
-            store::mark_receipt(receipt.id, "processed", Some(reference), None).await?;
+            payments
+                .in_storage(
+                    &owner,
+                    store::mark_receipt(id, "processed", Some(reference), None),
+                )
+                .await
         }
         Ok(WebhookOutcome::AmountMismatch { reference }) => {
-            store::mark_receipt(
-                receipt.id,
-                "processed",
-                Some(reference),
-                Some("amount mismatch"),
-            )
-            .await?;
+            payments
+                .in_storage(
+                    &owner,
+                    store::mark_receipt(id, "processed", Some(reference), Some("amount mismatch")),
+                )
+                .await
         }
         Ok(WebhookOutcome::Ignored(reason)) => {
-            store::mark_receipt(receipt.id, "ignored", None, Some(reason)).await?;
+            payments
+                .in_storage(
+                    &owner,
+                    store::mark_receipt(id, "ignored", None, Some(reason)),
+                )
+                .await
         }
-        Ok(_) => {}
+        Ok(_) => Ok(()),
         Err(error) => {
             tracing::error!(
                 provider = %receipt.provider,
@@ -239,37 +328,51 @@ async fn process(payments: &Payments, receipt: &WebhookReceipt) -> Result<Webhoo
                 error = %error,
                 "egypay webhook processing failed"
             );
-            store::mark_receipt(receipt.id, "failed", None, Some(&error.to_string())).await?;
+            let message = error.to_string();
+            payments
+                .in_storage(
+                    &owner,
+                    store::mark_receipt(id, "failed", None, Some(&message)),
+                )
+                .await
         }
-    }
+    };
+    marked?;
     result
 }
 
-async fn process_inner(payments: &Payments, receipt: &WebhookReceipt) -> Result<WebhookOutcome> {
+async fn process_inner(
+    payments: &Payments,
+    owner: &Owner,
+    receipt: &WebhookReceipt,
+) -> Result<WebhookOutcome> {
     let event = receipt.event()?;
-    let payment = store::find_for_provider(
-        &receipt.tenant_key,
-        &receipt.provider,
-        event.reference.as_deref(),
-        event.provider_reference.as_deref(),
-        event.transaction_id.as_deref(),
-    )
-    .await?;
+    let payment = payments
+        .in_storage(
+            owner,
+            store::find_for_provider(
+                &receipt.tenant_id,
+                &receipt.provider,
+                event.reference.as_deref(),
+                event.provider_reference.as_deref(),
+                event.transaction_id.as_deref(),
+            ),
+        )
+        .await?;
     let Some(payment) = payment else {
         return Ok(WebhookOutcome::Ignored(
-            "no payment of this tenant and provider matches the webhook".into(),
+            "no payment of this owner and provider matches the webhook".into(),
         ));
     };
-    let driver = payments.egypay().driver(&receipt.provider).await?;
+    let driver = payments.driver_for(owner, &receipt.provider).await?;
     let capabilities = driver.capabilities();
     // A refund or void event carries the refund's amount, not the payment's totals: when the
     // provider can be asked, its inquiry settles the totals instead.
     let trust_payload = capabilities.signature_covers_outcome
         && (event.kind == WebhookKind::Payment || !capabilities.supports(Operation::Inquire));
     let applied = if trust_payload {
-        payments
-            .apply(payment.id, Update::from_webhook(&event))
-            .await?
+        let update = Update::from_webhook(&event).policy(driver.config().amount_policy());
+        payments.apply(owner, payment.id, update).await?
     } else {
         // The signature proves who sent it, not what happened: ask the provider, with the ids
         // the (verified) callback carries.
@@ -292,8 +395,8 @@ async fn process_inner(payments: &Payments, receipt: &WebhookReceipt) -> Result<
     })
 }
 
-/// Reprocess failed (or never processed) receipts last touched more than `older_than` ago.
-/// Returns (retried, succeeded).
+/// Reprocess failed (or never processed) receipts of `payments`' owner last touched more than
+/// `older_than` ago. Returns (retried, succeeded).
 ///
 /// # Errors
 ///
@@ -304,8 +407,14 @@ pub async fn retry_failed(
     limit: u64,
     max_attempts: i64,
 ) -> Result<(usize, usize)> {
+    let owner = payments.owner();
     let before = store::now() - older_than;
-    let receipts = store::retryable_receipts(&tenant_key(), before, limit, max_attempts).await?;
+    let receipts = payments
+        .in_storage(
+            &owner,
+            store::retryable_receipts(owner.key(), before, limit, max_attempts),
+        )
+        .await?;
     let mut succeeded = 0;
     let total = receipts.len();
     for receipt in receipts {

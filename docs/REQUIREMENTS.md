@@ -191,3 +191,88 @@ Frontends rarely poll; an optional status endpoint lets them.
   tracing fields never carry credentials.
 - **R42** HTTP behaviour: timeouts on every call, retries only for read-only inquiries, provider errors mapped to a typed
   `Error` with the provider's code/message.
+
+## 4. Requirements added in 0.2.0
+
+What a multi-tenant platform needs once it collects through several gateways at once, for itself and for
+its tenants: a platform selling plans to tenants, a tenant (a school, an academy, a shop) selling to its own
+customers, and a platform collecting on a tenant's behalf. Everything below is implemented and tested on
+SQLite, MySQL and PostgreSQL; `docs/DESIGN.md` maps each item to code.
+
+### Gateway routing
+
+- **R43 Availability.** A gateway is a candidate for a new checkout only when it is enabled, configured
+  (its required credentials resolve in the payer's scope), its circuit is closed, and it supports the
+  requested method, currency and amount (per-gateway `methods`, `currencies`, `min`/`max`).
+- **R44 Failover.** A routing policy names a primary and an ordered fallback list. The next candidate is
+  tried only when the previous attempt certainly did not reach the provider or was certainly refused:
+  disabled, not configured, unsupported, circuit open, a connection that was never established, or an
+  explicit 4xx refusal (except 408/409). A timeout, a 5xx, an unreadable answer or any error after the
+  request may have been accepted **never** fails over: that attempt stays open and is reconciled, so the
+  customer can't be charged twice.
+- **R45 Circuit breaker.** Consecutive failover-eligible failures of one gateway in one scope open its
+  circuit for a cool-down; a success closes it.
+- **R46 Picker.** List every active gateway × method for an amount (name, logo key, method, fee or
+  surcharge, min/max, whether it is embeddable) so the application shows a picker; checkout runs with the
+  chosen gateway and method.
+- **R47 Two-step checkout.** Create a payment intent (amount, customer, items, idempotency key), list the
+  options for it, then execute one (card, wallet with phone number, Fawry/Aman/Masary reference, Meeza QR,
+  valU, InstaPay, Apple Pay). Every execution is an attempt pinned to its gateway; each attempt is settled
+  only by the gateway that created it. A second paid attempt of a paid intent is flagged for review.
+
+### Webhook security
+
+- **R48 Verify, then look up.** The raw body is verified before anything is read; the payment is located
+  only from signed fields, or re-queried when the signature does not cover status and amount.
+- **R49 Amount policy.** Settlement needs the exact amount and currency, or (per gateway, for providers that
+  add a surcharge on their page) at least the expected amount; the paid amount is recorded either way.
+- **R50 Exactly-once settlement.** One receipt per provider event (unique index) makes duplicates no-ops;
+  settlement is a forward-only state machine applied under a row lock **and** a conditional update, so N
+  identical concurrent webhooks settle once. A paid payment never returns to pending, failed or cancelled;
+  refunded only follows paid. A payment reported paid after it failed, expired or was cancelled is recorded
+  (the money arrived) and flagged `needs_review`.
+- **R51 Events through an outbox.** Every status change writes its events into an outbox row inside the
+  settlement transaction (unique per change), delivered after commit and re-delivered by a job if delivery
+  failed: recorded exactly once, delivered at least once.
+- **R52 No provider calls inside a database transaction.** Enforced: a provider call made inside an egypay
+  transaction is refused with an error.
+- **R53 Rejections.** Forged, unsigned or stale callbacks are rejected, logged and reported
+  (`WebhookRejected`) but never stored as receipts and never replayed.
+- **R54 Disabled is not deaf.** Disabling a gateway stops new checkouts only; its credentials are still used
+  to verify and settle late webhooks, returns and reconciliation of payments it created.
+- **R55 Single webhook URL.** An optional route without the driver segment identifies the provider
+  signature-first: each candidate gateway verifies the raw request with its own secret, exactly one must
+  verify, and the payload is never used to guess.
+- **R56 Reconciliation everywhere.** `egypay:reconcile` re-queries open payments of every driver that can
+  inquire, in every scope (`--all-tenants`, `--central`).
+
+### Settings, credentials and scopes
+
+- **R57 Scopes.** Every API takes the shared `Scope` (`Current`, `Central`, `Tenant(id)`); every table has a
+  `tenant_id` column; `Storage::Central` (all rows in the central database) or `Storage::Scoped` (each
+  owner's rows on its own connection) is an explicit choice.
+- **R58 Settings providers.** egypay's own settings (`egypay` group: default gateway, routing, mode,
+  currency) come from the shared `SettingsProvider` layers: code, environment, tenant data, a
+  spatie/laravel-settings table, with central locks.
+- **R59 Credentials from a settings table.** An adapter reads driver credentials from a
+  spatie/laravel-settings–compatible table in the central and the tenant scope, with a configurable map from
+  (group, name) to driver keys, a per-field "encrypted" flag, values encrypted by Laravel's `Crypt`
+  (AES-256-CBC envelope over PHP-serialized strings, `APP_KEY` and previous keys), an environment field
+  mapped to sandbox/live that rejects unknown values, and an enabled flag.
+- **R60 On behalf of a tenant.** The platform can collect a tenant's payment with the central account:
+  the central payment carries the beneficiary tenant, a mirror payment appears in the tenant's scope, and
+  the mirror is kept in sync by a retried outbox entry rather than a cross-database transaction.
+- **R61 Migrations per layout.** `migrations::central()`, `migrations::tenant()`, `migrations::all()`,
+  `settings_table()`; the provider registers the central set unless `without_migrations()`.
+
+### More capabilities
+
+- **R62 Saved cards.** Tokenize (a save-card session), charge a saved token (a new attempt with its own
+  provider id), list and delete saved cards per customer; tokens stored encrypted.
+- **R63 Payouts.** A `PayoutGateway` interface (send with a caller-supplied idempotency key, status inquiry,
+  supported destinations: bank account, mobile wallet, InstaPay) with stored payouts and a fake driver; real
+  drivers only where the provider documents the API publicly.
+- **R64 Fee rules.** Named rules, a gateway scope, min/max, a named breakdown, and payer surcharges shown in
+  the picker.
+- **R65 New gateways** only where official public documentation and official signature code can be
+  verified (see `docs/PROVIDERS.md` for what was and wasn't possible).

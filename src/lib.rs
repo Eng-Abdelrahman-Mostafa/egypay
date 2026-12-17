@@ -5,26 +5,35 @@
 #![cfg_attr(test, allow(clippy::inconsistent_digit_grouping))]
 #![warn(missing_docs)]
 
+pub mod cards;
 pub mod checkout;
 pub mod commands;
 pub mod config;
 pub mod credentials;
+pub mod crypt;
 pub mod drivers;
 pub mod error;
 pub mod events;
 pub mod fees;
 pub mod gateway;
 pub mod http;
+pub mod intents;
 pub mod jobs;
 pub mod manager;
 pub mod method;
 pub mod migrations;
 pub mod money;
+pub mod outbox;
+pub mod overrides;
 pub mod payments;
+pub mod payouts;
 pub mod provider;
 pub mod routes;
+pub mod routing;
 pub mod scope;
 pub mod secret;
+pub mod settings;
+pub mod settings_credentials;
 pub mod signature;
 pub mod status;
 pub mod store;
@@ -33,8 +42,9 @@ pub mod tenancy;
 pub mod testing;
 pub mod webhook;
 
+pub use cards::SavedCard;
 pub use checkout::{Checkout, CheckoutAction, CheckoutRequest, Customer, Item, Language};
-pub use config::{DriverConfig, EgypayConfig, Mode};
+pub use config::{AmountPolicy, DriverConfig, EgypayConfig, Mode, Storage};
 pub use error::{Error, Operation, Result};
 pub use gateway::{
     Capabilities, Gateway, IncomingRequest, Inquiry, OperationResult, OperationStatus, PaymentRef,
@@ -47,9 +57,11 @@ pub use money::{Currency, Money};
 pub use payments::{Payments, StartedPayment};
 pub use provider::EgypayServiceProvider;
 pub use routes::routes;
+pub use routing::{GatewayOption, Route, Selection, SkippedGateway};
+pub use scope::{Owner, Scope};
 pub use secret::Secret;
 pub use status::PaymentStatus;
-pub use store::{PaymentRefund, PaymentTransaction};
+pub use store::{PaymentIntent, PaymentRefund, PaymentTransaction};
 
 /// The current time: the application's clock (which tests can travel) inside the application,
 /// the system clock outside it.
