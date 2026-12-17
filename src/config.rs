@@ -19,8 +19,17 @@
 //! | `EGYPAY_HTTP_TIMEOUT` | seconds per provider call | `30` |
 //! | `EGYPAY_RECONCILE_AFTER` | minutes before `egypay:reconcile` inquires a pending payment | `15` |
 //! | `EGYPAY_RECONCILE_MAX_AGE_DAYS` | days after which `egypay:reconcile` stops inquiring an open payment | `14` |
-//! | `EGYPAY_DB_CONNECTION` | database connection of the payment tables | the default connection |
+//! | `EGYPAY_DB_CONNECTION` | database connection of the payment tables | the central connection (see below) |
 //! | `APP_URL` | base of the webhook URLs sent to providers | `http://localhost` |
+//!
+//! Without `EGYPAY_DB_CONNECTION`, [`EgypayServiceProvider`](crate::EgypayServiceProvider) sets
+//! [`connection`](EgypayConfig::connection) to the central connection
+//! (`TENANCY_CENTRAL_CONNECTION`, or the application's default connection), where its migrations
+//! create the tables, so a tenant scope that switches the default connection to the tenant's
+//! database still reaches them. Registered with
+//! [`without_migrations`](crate::EgypayServiceProvider::without_migrations) it leaves the
+//! connection unset, and the tables are read on the current default connection (the tenant's
+//! inside a tenant scope).
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -325,8 +334,10 @@ pub struct EgypayConfig {
     /// Days after which `egypay:reconcile` stops inquiring a payment that is still open (an
     /// abandoned checkout). It stays as it is; a late webhook still settles it.
     pub reconcile_max_age_days: u64,
-    /// The database connection of the payment tables (`None`: the default connection, which a
-    /// tenancy bootstrapper may switch to the tenant's database).
+    /// The database connection of the payment tables. `None` is the current default
+    /// connection, which a tenancy bootstrapper switches to the tenant's database inside a tenant
+    /// scope; the service provider sets the central connection unless it was registered
+    /// [`without_migrations`](crate::EgypayServiceProvider::without_migrations).
     pub connection: Option<String>,
 }
 
