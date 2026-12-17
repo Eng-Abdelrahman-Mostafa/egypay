@@ -6,6 +6,7 @@ use laravel::foundation::ServiceProvider;
 
 use crate::config::EgypayConfig;
 use crate::manager::Egypay;
+use crate::overrides::{SettingsProvider, SettingsProviders};
 
 /// Registers egypay: the `egypay` config section (from the environment), the [`Egypay`]
 /// manager, the migrations, the `egypay:*` commands and (unless `EGYPAY_ROUTES=false`) the
@@ -31,6 +32,7 @@ pub struct EgypayServiceProvider {
     migrations: bool,
     routes: bool,
     configure: Option<fn(&Egypay)>,
+    settings: Option<SettingsProviders>,
 }
 
 impl Default for EgypayServiceProvider {
@@ -47,7 +49,18 @@ impl EgypayServiceProvider {
             migrations: true,
             routes: true,
             configure: None,
+            settings: None,
         }
+    }
+
+    /// Add a [settings provider](crate::overrides) for
+    /// [`EgypaySettings`](crate::settings::EgypaySettings) (group `egypay`: route, default,
+    /// per-gateway availability); later ones win. Without any, the defaults are used
+    /// ([`SettingsProviders::defaults`]: the tenant's `data.egypay` with the `tenancy` feature).
+    #[must_use]
+    pub fn settings(mut self, provider: impl SettingsProvider) -> Self {
+        self.settings = Some(self.settings.take().unwrap_or_default().with(provider));
+        self
     }
 
     /// Don't add the migrations to the central ones (with a database per tenant, when only
@@ -81,6 +94,15 @@ impl ServiceProvider for EgypayServiceProvider {
         if config.get::<EgypayConfig>().is_none() {
             config.set(EgypayConfig::from_env(env));
         }
+        if env
+            .get::<String>("EGYPAY_DB_CONNECTION")
+            .is_some_and(|value| !value.is_empty())
+        {
+            tracing::warn!(
+                "EGYPAY_DB_CONNECTION is no longer read (egypay 0.2): payment rows follow \
+                 EGYPAY_STORAGE (central or scoped); see the upgrade guide"
+            );
+        }
         // 0.1 compatibility: without the central migrations the tables were created per tenant
         // and egypay followed the tenant connection. Keep that unless EGYPAY_STORAGE says.
         if !self.migrations
@@ -103,6 +125,14 @@ impl ServiceProvider for EgypayServiceProvider {
                 configure(&egypay);
             }
             Ok(egypay)
+        });
+        let settings = self
+            .settings
+            .clone()
+            .unwrap_or_else(SettingsProviders::defaults);
+        app.singleton(move |_container: Container| {
+            let settings = settings.clone();
+            async move { Ok(settings) }
         });
         if self.migrations {
             app.migrations().add(crate::migrations::central());

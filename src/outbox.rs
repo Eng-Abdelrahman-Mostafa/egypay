@@ -85,6 +85,24 @@ impl Outbox {
         Ok(())
     }
 
+    /// A new payment collected on a tenant's behalf: show it to the tenant from the start.
+    pub(crate) async fn mirror(
+        &mut self,
+        payment: &PaymentTransaction,
+        history: i64,
+    ) -> Result<()> {
+        if payment.beneficiary_id.is_empty() || payment.is_mirror() {
+            return Ok(());
+        }
+        self.write(
+            payment,
+            "mirror",
+            format!("mirror:{history}"),
+            &json!({ "beneficiary_id": payment.beneficiary_id }),
+        )
+        .await
+    }
+
     /// An amount mismatch.
     pub(crate) async fn mismatch(
         &mut self,

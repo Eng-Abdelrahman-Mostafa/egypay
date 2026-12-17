@@ -224,6 +224,32 @@ async fn enter_tenant<F: Future>(_id: &str, future: F) -> Result<F::Output> {
     Ok(future.await)
 }
 
+/// Fail with [`Error::NotFound`] unless tenant `id` exists (always passes without the `tenancy`
+/// feature or a tenancy instance).
+#[cfg(feature = "tenancy")]
+pub(crate) async fn ensure_tenant(id: &str) -> Result<()> {
+    if tenancy::current_id().is_some_and(|current| current.to_string() == id) {
+        return Ok(());
+    }
+    let Some(tenancy) = tenancy_instance().await else {
+        return Ok(());
+    };
+    let tenant_id = tenancy::TenantId::parse(tenancy.config().id_kind, id)
+        .map_err(|_| Error::NotFound(format!("tenant `{id}`")))?;
+    tenancy
+        .store()
+        .find(&tenant_id)
+        .await
+        .map_err(|error| Error::Framework(error.to_string()))?
+        .map(|_| ())
+        .ok_or_else(|| Error::NotFound(format!("tenant `{id}`")))
+}
+
+#[cfg(not(feature = "tenancy"))]
+pub(crate) async fn ensure_tenant(_id: &str) -> Result<()> {
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -75,7 +75,10 @@ impl Payments {
         }
         let beneficiary = match (&request.on_behalf_of, owner) {
             (None, _) => String::new(),
-            (Some(tenant), Owner::Central) if !tenant.is_empty() => tenant.clone(),
+            (Some(tenant), Owner::Central) if !tenant.is_empty() => {
+                crate::scope::ensure_tenant(tenant).await?;
+                tenant.clone()
+            }
             (Some(_), _) => {
                 return Err(Error::InvalidRequest(
                     "only the central application collects on behalf of a tenant".into(),
@@ -203,6 +206,25 @@ impl Payments {
         method: Option<&str>,
     ) -> Result<Option<StartedPayment>> {
         let attempts = self.in_storage(owner, store::attempts(intent.id)).await?;
+        // An attempt still open without a page or code is being created, or its outcome is
+        // unknown (a timeout): the provider may hold a payment, so no other attempt starts until
+        // reconciliation settles it.
+        if let Some(in_doubt) = attempts.iter().find(|attempt| {
+            matches!(
+                attempt.status,
+                PaymentStatus::Pending | PaymentStatus::RequiresAction
+            ) && attempt.action.is_none()
+        }) {
+            return Err(Error::InvalidState {
+                reference: in_doubt.reference.clone(),
+                status: if in_doubt.last_error.is_some() {
+                    "awaiting the provider's confirmation".into()
+                } else {
+                    "being created".into()
+                },
+                operation: format!("followed by another attempt of {}", intent.reference),
+            });
+        }
         let reusable = attempts.into_iter().rev().find(|attempt| {
             matches!(
                 attempt.status,

@@ -108,7 +108,7 @@ impl FakeGateway {
         self.state().fail_checkouts = None;
     }
 
-    /// The saved-card charges received, as `(token, reference)`.
+    /// The saved-card charges received, as `(reference, token)`.
     #[must_use]
     pub fn saved_card_charges(&self) -> Vec<(String, String)> {
         self.state().saved_card_charges.clone()
@@ -378,7 +378,7 @@ impl Gateway for FakeGateway {
         let mut state = self.state();
         state
             .saved_card_charges
-            .push((token.to_owned(), request.reference.clone()));
+            .push((request.reference.clone(), token.to_owned()));
         state.checkouts.push(request.clone());
         state
             .amounts

@@ -61,15 +61,47 @@ pub fn in_transaction() -> bool {
 /// The callback's error (after rolling back) or a database error.
 pub async fn transaction<T, F>(callback: F) -> Result<T>
 where
-    F: AsyncFnOnce() -> Result<T>,
+    F: AsyncFnOnce() -> Result<T> + Clone,
 {
-    let run = async |_tx: &mut db::Transaction<'_>| -> laravel::Result<T> {
-        IN_TRANSACTION
-            .scope((), callback())
-            .await
-            .map_err(laravel::Error::from)
-    };
-    db::transaction(run).await.map_err(Error::from)
+    // Nested: one savepoint, the outermost transaction retries.
+    let attempts = if in_transaction() { 1 } else { ATTEMPTS };
+    let mut attempt = 0;
+    loop {
+        attempt += 1;
+        let callback = callback.clone();
+        let run = async |_tx: &mut db::Transaction<'_>| -> laravel::Result<T> {
+            IN_TRANSACTION
+                .scope((), callback())
+                .await
+                .map_err(laravel::Error::from)
+        };
+        match db::transaction(run).await.map_err(Error::from) {
+            Err(Error::Database {
+                retryable: true, ..
+            }) if attempt < attempts => {
+                // Another transaction won a lock or a snapshot: run again from the start (it
+                // re-reads everything under the lock).
+                tokio::time::sleep(std::time::Duration::from_millis(
+                    5 * u64::from(attempt) + rand_jitter(),
+                ))
+                .await;
+            }
+            result => return result,
+        }
+    }
+}
+
+/// How many times a transaction runs when the database cancels it (deadlock, busy, …).
+const ATTEMPTS: u32 = 8;
+
+fn rand_jitter() -> u64 {
+    u64::from(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .subsec_nanos()
+            % 7,
+    )
 }
 
 pub(crate) fn now() -> Timestamp {
@@ -1343,6 +1375,23 @@ pub(crate) async fn lock_intent(id: i64) -> Result<PaymentIntent> {
     first_intent(table(INTENTS).filter(col("id").eq(id)).lock_for_update())
         .await?
         .ok_or_else(|| Error::NotFound(format!("payment intent #{id}")))
+}
+
+/// Record `transaction_id` as the attempt that paid intent `id`, unless another attempt already
+/// did (a conditional update, so concurrent attempts can't both win). Whether this one won.
+pub(crate) async fn claim_intent_paid(id: i64, transaction_id: i64) -> Result<bool> {
+    let now = now();
+    let updated = table(INTENTS)
+        .filter(col("id").eq(id) & col("paid_transaction_id").is_null())
+        .update(
+            Values::new()
+                .set("status", "paid".to_owned())
+                .set("paid_transaction_id", transaction_id)
+                .set("paid_at", now)
+                .set("updated_at", now),
+        )
+        .await?;
+    Ok(updated > 0)
 }
 
 /// Update an intent row.

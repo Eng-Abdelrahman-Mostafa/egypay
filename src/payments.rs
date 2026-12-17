@@ -343,9 +343,13 @@ impl Payments {
         &self,
         owner: &Owner,
     ) -> Result<Option<crate::settings::EgypaySettings>> {
-        let Ok(providers) = laravel::resolve::<crate::overrides::SettingsProviders>().await else {
-            return Ok(None);
+        let providers = match laravel::resolve::<crate::overrides::SettingsProviders>().await {
+            Ok(providers) => crate::overrides::SettingsProviders::clone(&providers),
+            Err(_) => crate::overrides::SettingsProviders::defaults(),
         };
+        if providers.is_empty() {
+            return Ok(None);
+        }
         crate::settings::EgypaySettings::resolve_with(
             &Scope::from(owner.clone()),
             self.egypay.config(),
@@ -389,6 +393,18 @@ impl Payments {
         saved_card: Option<&str>,
     ) -> Result<StartedPayment> {
         request.validate()?;
+        let beneficiary = match (&request.on_behalf_of, owner) {
+            (None, _) => String::new(),
+            (Some(tenant), Owner::Central) if !tenant.is_empty() => {
+                crate::scope::ensure_tenant(tenant).await?;
+                tenant.clone()
+            }
+            (Some(_), _) => {
+                return Err(Error::InvalidRequest(
+                    "only the central application collects on behalf of a tenant".into(),
+                ));
+            }
+        };
         let driver = self.driver_for(owner, provider).await?;
         let kinds: Vec<&str> = request.methods.iter().map(PaymentMethod::kind).collect();
         crate::routing::availability(&driver, &request.amount, &kinds)?;
@@ -397,15 +413,6 @@ impl Payments {
                 driver: provider.to_owned(),
             });
         }
-        let beneficiary = match (&request.on_behalf_of, owner) {
-            (None, _) => String::new(),
-            (Some(tenant), Owner::Central) if !tenant.is_empty() => tenant.clone(),
-            (Some(_), _) => {
-                return Err(Error::InvalidRequest(
-                    "only the central application collects on behalf of a tenant".into(),
-                ));
-            }
-        };
         let tenant = owner.key().to_owned();
         let fingerprint = fingerprint(provider, &request);
 
@@ -499,17 +506,17 @@ impl Payments {
         let raw_request = store::json_text(&checkout.raw_request);
         let raw_response = store::json_text(&checkout.raw_response);
         let provider_reference = checkout.provider_reference.clone();
-        let pending = self
+        let outbox = self
             .in_storage(
                 owner,
                 store::transaction(async || {
                     store::update(
                         id,
                         Values::new()
-                            .set("provider_reference", provider_reference)
-                            .set("action", action)
-                            .set("raw_request", raw_request)
-                            .set("raw_response", raw_response),
+                            .set("provider_reference", provider_reference.clone())
+                            .set("action", action.clone())
+                            .set("raw_request", raw_request.clone())
+                            .set("raw_response", raw_response.clone()),
                     )
                     .await?;
                     // A webhook may already have moved the payment on: only a payment still
@@ -522,7 +529,7 @@ impl Payments {
                         )
                         .await?;
                     }
-                    store::record_event(
+                    let history = store::record_event(
                         id,
                         None,
                         if settled {
@@ -536,11 +543,15 @@ impl Payments {
                         &Value::Null,
                     )
                     .await?;
-                    Ok(())
+                    let mut outbox = Outbox::default();
+                    if let Some(payment) = store::find_id(id).await? {
+                        outbox.mirror(&payment, history).await?;
+                    }
+                    Ok(outbox)
                 }),
             )
-            .await;
-        pending?;
+            .await?;
+        Box::pin(self.deliver(owner, outbox)).await;
         let payment = if settled {
             // A charge that settled on creation (a saved card): through the same checks and
             // events as a webhook.
@@ -771,7 +782,7 @@ impl Payments {
         let (applied, outbox) = self
             .in_storage(
                 owner,
-                store::transaction(async || Box::pin(apply_locked(id, update)).await),
+                store::transaction(async move || Box::pin(apply_locked(id, update)).await),
             )
             .await?;
         Box::pin(self.deliver(owner, outbox)).await;
@@ -1197,6 +1208,13 @@ impl Payments {
         note: &str,
     ) -> Result<PaymentTransaction> {
         let payment = self.find_or_fail(reference).await?;
+        if payment.is_mirror() {
+            return Err(Error::InvalidState {
+                reference: payment.reference.clone(),
+                status: "a mirror".into(),
+                operation: "marked here (mark the collecting payment)".into(),
+            });
+        }
         if !payment.status.can_transition_to(status) {
             return Err(Error::InvalidState {
                 reference: payment.reference.clone(),
@@ -1470,24 +1488,15 @@ async fn apply_locked(id: i64, update: Update) -> Result<(Applied, Outbox)> {
         && let Some(intent_id) = current.intent_id
     {
         let intent = store::lock_intent(intent_id).await?;
-        match intent.paid_transaction_id {
-            None => {
-                store::update_intent(
-                    intent_id,
-                    Values::new()
-                        .set("status", "paid".to_owned())
-                        .set("paid_transaction_id", id)
-                        .set("paid_at", store::now()),
-                )
-                .await?;
-            }
-            Some(paid) if paid != id => {
-                review = Some(format!(
-                    "intent {} was already paid by another attempt: the customer paid twice",
-                    intent.reference
-                ));
-            }
-            Some(_) => {}
+        let won = match intent.paid_transaction_id {
+            Some(paid) => paid == id,
+            None => store::claim_intent_paid(intent_id, id).await?,
+        };
+        if !won {
+            review = Some(format!(
+                "intent {} was already paid by another attempt: the customer paid twice",
+                intent.reference
+            ));
         }
     }
     if let Some(reason) = &review {

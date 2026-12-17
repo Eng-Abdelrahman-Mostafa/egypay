@@ -813,6 +813,7 @@ dependencies = [
  "hex",
  "hmac 0.12.1",
  "laravel-rust",
+ "laravel-rust-database",
  "laravel-rust-moneyable",
  "laravel-rust-tenants",
  "rand 0.9.5",

@@ -30,10 +30,15 @@ use crate::status::PaymentStatus;
 use crate::store;
 
 /// The scope a URL's tenant segment names (none: central).
-fn url_scope(tenant: Option<String>) -> Scope {
+///
+/// Without the `tenancy` feature there are no tenant URLs: one is [`crate::Error::NotFound`].
+fn url_scope(tenant: Option<String>) -> crate::Result<Scope> {
     match tenant.filter(|tenant| !tenant.is_empty()) {
-        Some(tenant) => Scope::Tenant(tenant),
-        None => Scope::Central,
+        #[cfg(feature = "tenancy")]
+        Some(tenant) => Ok(Scope::Tenant(tenant)),
+        #[cfg(not(feature = "tenancy"))]
+        Some(tenant) => Err(crate::Error::NotFound(format!("tenant `{tenant}`"))),
+        None => Ok(Scope::Central),
     }
 }
 
@@ -119,7 +124,10 @@ async fn webhook(
     body: Bytes,
 ) -> Response {
     let request = incoming(&method, &headers, &uri, &body);
-    let scope = url_scope(tenant);
+    let scope = match url_scope(tenant) {
+        Ok(scope) => scope,
+        Err(error) => return tenant_error(&error),
+    };
     let handled = scope
         .run(async {
             let payments = payments_in(&scope).await?;
@@ -141,7 +149,10 @@ async fn callback(
     body: Bytes,
 ) -> Response {
     let request = incoming(&method, &headers, &uri, &body);
-    let scope = url_scope(tenant);
+    let scope = match url_scope(tenant) {
+        Ok(scope) => scope,
+        Err(error) => return tenant_error(&error),
+    };
     let handled = scope
         .run(async {
             let payments = payments_in(&scope).await?;
@@ -185,7 +196,10 @@ async fn return_page(
     body: Bytes,
 ) -> Response {
     let request = incoming(&method, &headers, &uri, &body);
-    let scope = url_scope(tenant);
+    let scope = match url_scope(tenant) {
+        Ok(scope) => scope,
+        Err(error) => return tenant_error(&error),
+    };
     let target = scope
         .run(async { resolve_return(&scope, &driver, &request).await })
         .await;
@@ -247,7 +261,10 @@ async fn resolve_return(
 }
 
 async fn status(Params((reference, tenant)): Params<(String, Option<String>)>) -> Response {
-    let scope = url_scope(tenant);
+    let scope = match url_scope(tenant) {
+        Ok(scope) => scope,
+        Err(error) => return tenant_error(&error),
+    };
     let looked_up = scope
         .run(async {
             let payments = payments_in(&scope).await?;

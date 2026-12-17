@@ -196,6 +196,16 @@ pub enum Error {
     /// A database, queue or other framework error.
     #[error("{0}")]
     Framework(String),
+
+    /// A database error. `retryable` marks the transient ones (a deadlock, a serialization
+    /// failure, a lock wait timeout, a busy SQLite database): egypay's transactions retry those.
+    #[error("{message}")]
+    Database {
+        /// The error, with its context.
+        message: String,
+        /// Whether running the transaction again may succeed.
+        retryable: bool,
+    },
 }
 
 impl Error {
@@ -338,11 +348,31 @@ impl From<laravel::Error> for Error {
     /// An egypay error that travelled through the framework (a transaction callback, a job)
     /// comes back as itself; anything else becomes [`Error::Framework`].
     fn from(error: laravel::Error) -> Self {
-        error
-            .downcast_ref::<Self>()
-            .cloned()
-            .unwrap_or_else(|| Self::Framework(format!("{error:#}")))
+        if let Some(own) = error.downcast_ref::<Self>() {
+            return own.clone();
+        }
+        if let Some(database) = error.downcast_ref::<laravel::db::DatabaseError>() {
+            return Self::Database {
+                message: format!("{error:#}"),
+                retryable: transient(database),
+            };
+        }
+        Self::Framework(format!("{error:#}"))
     }
+}
+
+/// A deadlock, serialization failure, lock wait timeout or busy SQLite database.
+fn transient(error: &laravel::db::DatabaseError) -> bool {
+    use laravel::db::ErrorKind;
+    error.as_server_error().is_some_and(|server| {
+        matches!(
+            server.kind,
+            ErrorKind::Deadlock
+                | ErrorKind::SerializationFailure
+                | ErrorKind::Busy
+                | ErrorKind::Locked
+        ) || matches!(server.mysql_errno, Some(1020 | 1205 | 1213))
+    })
 }
 
 /// `Result` with [`Error`].
