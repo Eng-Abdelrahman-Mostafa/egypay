@@ -28,6 +28,7 @@ func TestVectors(t *testing.T) {
 		t.Fatal(err)
 	}
 	all := map[string]bool{}
+	complete := true
 	for _, s := range suites {
 		for _, c := range s.Cases {
 			all[c.Operation] = true
@@ -35,7 +36,12 @@ func TestVectors(t *testing.T) {
 				continue
 			}
 			t.Run(c.ID, func(t *testing.T) {
-				if msg := vectors.RunCase(context.Background(), handlers, c); msg != "" {
+				msg := vectors.RunCase(context.Background(), handlers, c)
+				if msg == vectors.ErrNotPorted.Error() {
+					complete = false
+					t.Skip(msg)
+				}
+				if msg != "" {
 					conformance.Fail(c.ID, msg)
 					t.Error(msg)
 					return
@@ -44,7 +50,6 @@ func TestVectors(t *testing.T) {
 			})
 		}
 	}
-	complete := true
 	for op := range all {
 		if _, ok := handlers[op]; !ok {
 			complete = false

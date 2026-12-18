@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/big"
 	"os"
@@ -118,6 +119,10 @@ func LoadFile(path string) (*Suite, error) {
 	return s, nil
 }
 
+// ErrNotPorted is what a handler returns for a case whose subject (a driver) the Go port
+// doesn't have yet: the case is skipped, neither passed nor failed.
+var ErrNotPorted = errors.New("not ported yet")
+
 // Handler runs a case's input and returns what `expected` must equal.
 type Handler func(ctx context.Context, c *Case) (any, error)
 
@@ -168,6 +173,9 @@ func RunCase(ctx context.Context, handlers Handlers, c *Case) (failure string) {
 		}
 	}()
 	actual, err := handler(ctx, c)
+	if errors.Is(err, ErrNotPorted) {
+		return ErrNotPorted.Error()
+	}
 	if err != nil {
 		return err.Error()
 	}

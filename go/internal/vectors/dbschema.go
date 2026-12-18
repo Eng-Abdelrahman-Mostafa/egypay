@@ -23,6 +23,9 @@ func SchemaHandlers() Handlers {
 
 // Snapshot migrates a fresh database of engine and reads its schema.
 func Snapshot(ctx context.Context, engine string) (any, error) {
+	if _, ok := testdb.Server(engine); !ok {
+		return nil, fmt.Errorf("%w: %s is not configured in this run", ErrNotPorted, engine)
+	}
 	dir, err := os.MkdirTemp("", "egypay-schema")
 	if err != nil {
 		return nil, err

@@ -264,6 +264,25 @@ func Capabilities(g gateway.Gateway) map[string]any {
 
 // ExecuteGateway runs a driver operation on a case's input.
 func ExecuteGateway(ctx context.Context, op string, input map[string]any, lookup Lookup) (any, error) {
+	var names []string
+	if d, ok := input["driver"].(string); ok {
+		names = append(names, d)
+	}
+	if c, ok := input["config"].(map[string]any); ok {
+		if d, ok := c["driver"].(string); ok {
+			names = append(names, d)
+		}
+	}
+	if list, ok := input["drivers"].([]any); ok {
+		for _, d := range list {
+			names = append(names, d.(string))
+		}
+	}
+	for _, name := range names {
+		if _, ok := lookup(name); !ok {
+			return nil, ErrNotPorted
+		}
+	}
 	find := func(name string) gateway.Gateway {
 		g, ok := lookup(name)
 		if !ok {

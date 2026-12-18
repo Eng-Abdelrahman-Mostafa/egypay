@@ -535,6 +535,9 @@ func VerifyWebhook(ctx context.Context, g Gateway, config *DriverConfig, request
 // Base gives a driver the defaults of the optional operations. Embed it and set DriverName.
 type Base struct{ DriverName string }
 
+// Name is the driver name.
+func (b Base) Name() string { return b.DriverName }
+
 // Refund is unsupported.
 func (b Base) Refund(context.Context, *DriverConfig, *PaymentRef, *RefundRequest) (*OperationResult, error) {
 	return nil, ErrUnsupported(b.DriverName, OpRefund)

@@ -13,16 +13,19 @@ exemptions:
 - ids: egypay.crypt.decrypt.*
   status: todo
   reason: The Go port does not implement this yet.
-- ids: egypay.db.schema.mysql.*
-  status: todo
-  reason: The Go port does not implement this yet.
-- ids: egypay.db.schema.postgres.*
-  status: todo
-  reason: The Go port does not implement this yet.
-- ids: egypay.db.schema.sqlite.*
-  status: todo
-  reason: The Go port does not implement this yet.
-- ids: egypay.driver.capabilities.*
+- ids:
+  - egypay.driver.capabilities.fake
+  - egypay.driver.capabilities.fawaterak
+  - egypay.driver.capabilities.fawry
+  - egypay.driver.capabilities.geidea
+  - egypay.driver.capabilities.kashier
+  - egypay.driver.capabilities.myfatoorah
+  - egypay.driver.capabilities.opay
+  - egypay.driver.capabilities.paypal
+  - egypay.driver.capabilities.paysky
+  - egypay.driver.capabilities.paytabs
+  - egypay.driver.capabilities.stripe
+  - egypay.driver.capabilities.xpay
   status: todo
   reason: The Go port does not implement this yet.
 - ids: egypay.driver.fawaterak.*
@@ -41,12 +44,6 @@ exemptions:
   status: todo
   reason: The Go port does not implement this yet.
 - ids: egypay.driver.opay.*
-  status: todo
-  reason: The Go port does not implement this yet.
-- ids: egypay.driver.paymob.*
-  status: todo
-  reason: The Go port does not implement this yet.
-- ids: egypay.driver.paymob_legacy.*
   status: todo
   reason: The Go port does not implement this yet.
 - ids: egypay.driver.paypal.*
@@ -82,7 +79,18 @@ exemptions:
 - ids: egypay.php.unserialize.*
   status: todo
   reason: The Go port does not implement this yet.
-- ids: egypay.return.*
+- ids:
+  - egypay.return.fawaterak.unsigned
+  - egypay.return.fawry.unsigned
+  - egypay.return.geidea.unsigned
+  - egypay.return.kashier.unsigned
+  - egypay.return.myfatoorah.unsigned
+  - egypay.return.opay.unsigned
+  - egypay.return.paypal.unsigned
+  - egypay.return.paysky.unsigned
+  - egypay.return.paytabs.unsigned
+  - egypay.return.stripe.unsigned
+  - egypay.return.xpay.unsigned
   status: todo
   reason: The Go port does not implement this yet.
 - ids: egypay.routing.eval.*
@@ -124,9 +132,6 @@ exemptions:
 - ids: egypay.signature.opay.*
   status: todo
   reason: The Go port does not implement this yet.
-- ids: egypay.signature.paymob.*
-  status: todo
-  reason: The Go port does not implement this yet.
 - ids: egypay.signature.paypal.*
   status: todo
   reason: The Go port does not implement this yet.
@@ -160,9 +165,6 @@ exemptions:
 - ids: egypay.status_map.opay.*
   status: todo
   reason: The Go port does not implement this yet.
-- ids: egypay.status_map.paymob.*
-  status: todo
-  reason: The Go port does not implement this yet.
 - ids: egypay.status_map.paytabs.*
   status: todo
   reason: The Go port does not implement this yet.
@@ -188,12 +190,6 @@ exemptions:
   status: todo
   reason: The Go port does not implement this yet.
 - ids: egypay.webhook.opay.*
-  status: todo
-  reason: The Go port does not implement this yet.
-- ids: egypay.webhook.paymob.*
-  status: todo
-  reason: The Go port does not implement this yet.
-- ids: egypay.webhook.paymob_legacy.*
   status: todo
   reason: The Go port does not implement this yet.
 - ids: egypay.webhook.paypal.*

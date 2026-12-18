@@ -3,6 +3,7 @@ package gateway
 import (
 	"bytes"
 	"encoding/json"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -84,7 +85,7 @@ func Text(value any, pointer string) (string, bool) {
 	case string:
 		return t, t != ""
 	case json.Number:
-		return t.String(), true
+		return NumberText(t), true
 	case float64:
 		return strconv.FormatFloat(t, 'f', -1, 64), true
 	case bool:
@@ -111,8 +112,36 @@ func ValueText(value any) string {
 		return v
 	case nil:
 		return ""
+	case json.Number:
+		return NumberText(v)
 	}
 	return string(MustJSON(value))
+}
+
+// NumberText is a JSON number as the reference implementation prints it: integers as written,
+// other numbers as the shortest float that round-trips, integral floats with a trailing ".0".
+func NumberText(n json.Number) string {
+	text := n.String()
+	if _, err := strconv.ParseInt(text, 10, 64); err == nil {
+		return text
+	}
+	if _, err := strconv.ParseUint(text, 10, 64); err == nil {
+		return text
+	}
+	f, err := strconv.ParseFloat(text, 64)
+	if err != nil {
+		return text
+	}
+	abs := math.Abs(f)
+	if abs != 0 && (abs < 1e-5 || abs >= 1e16) {
+		out := strconv.FormatFloat(f, 'e', -1, 64)
+		return strings.Replace(strings.Replace(out, "e+", "e", 1), "e-0", "e-", 1)
+	}
+	out := strconv.FormatFloat(f, 'f', -1, 64)
+	if !strings.ContainsAny(out, ".") {
+		out += ".0"
+	}
+	return out
 }
 
 // Ptr returns a pointer to v.
