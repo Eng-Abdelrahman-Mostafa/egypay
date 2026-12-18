@@ -721,7 +721,7 @@ impl Payments {
     /// mirror (it follows the collecting payment).
     pub async fn sync(&self, reference: &str) -> Result<PaymentTransaction> {
         let payment = self.find_or_fail(reference).await?;
-        Ok(self.sync_payment(&payment).await?.payment)
+        Ok(Box::pin(self.sync_payment(&payment)).await?.payment)
     }
 
     /// Store the provider ids a verified webhook carries when the payment has none yet (some
@@ -801,6 +801,10 @@ impl Payments {
     /// [`Error::RefundExceedsPaid`], [`Error::InvalidState`] (not paid, or a mirror),
     /// [`Error::Unsupported`], provider and database errors.
     pub async fn refund(&self, reference: &str, request: RefundRequest) -> Result<PaymentRefund> {
+        Box::pin(self.refund_inner(reference, request)).await
+    }
+
+    async fn refund_inner(&self, reference: &str, request: RefundRequest) -> Result<PaymentRefund> {
         let payment = self.find_or_fail(reference).await?;
         let owner = payment.owner();
         if payment.is_mirror() {
@@ -1119,12 +1123,12 @@ impl Payments {
         let owner = payment.owner();
         let driver = self.driver_for(&owner, &payment.provider).await?;
         let driver_name = driver.config().driver.clone();
-        let result = call(driver, payment.clone()).await?;
+        let result = Box::pin(call(driver, payment.clone())).await?;
         match result.status {
             OperationStatus::Succeeded => {
                 let mut update = Update::status(target, source);
                 update.payload = result.raw;
-                Ok(self.apply(&owner, payment.id, update).await?.payment)
+                Ok(Box::pin(self.apply(&owner, payment.id, update)).await?.payment)
             }
             OperationStatus::Pending => Ok(payment),
             _ => Err(Error::Provider {
@@ -1142,14 +1146,14 @@ impl Payments {
     ///
     /// [`Error::InvalidState`], [`Error::Unsupported`], provider and database errors.
     pub async fn void(&self, reference: &str) -> Result<PaymentTransaction> {
-        self.operate(
+        Box::pin(self.operate(
             reference,
             Operation::Void,
             &[PaymentStatus::Authorized, PaymentStatus::Paid],
             PaymentStatus::Voided,
             Source::Void,
             async |driver, payment| driver.void(&payment.payment_ref()).await,
-        )
+        ))
         .await
     }
 
@@ -1163,7 +1167,7 @@ impl Payments {
         reference: &str,
         amount: Option<Money>,
     ) -> Result<PaymentTransaction> {
-        self.operate(
+        Box::pin(self.operate(
             reference,
             Operation::Capture,
             &[PaymentStatus::Authorized],
@@ -1173,7 +1177,7 @@ impl Payments {
                 let amount = amount.unwrap_or_else(|| payment.amount.clone());
                 driver.capture(&payment.payment_ref(), &amount).await
             },
-        )
+        ))
         .await
     }
 
@@ -1183,14 +1187,14 @@ impl Payments {
     ///
     /// [`Error::InvalidState`], [`Error::Unsupported`], provider and database errors.
     pub async fn cancel(&self, reference: &str) -> Result<PaymentTransaction> {
-        self.operate(
+        Box::pin(self.operate(
             reference,
             Operation::Cancel,
             &[PaymentStatus::Pending, PaymentStatus::RequiresAction],
             PaymentStatus::Cancelled,
             Source::Cancel,
             async |driver, payment| driver.cancel(&payment.payment_ref()).await,
-        )
+        ))
         .await
     }
 

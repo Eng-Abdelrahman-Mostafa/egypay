@@ -120,8 +120,10 @@ pub async fn handle(
     request: &IncomingRequest,
 ) -> WebhookResponse {
     let owner = payments.owner();
-    match verify(payments, &owner, provider, request).await {
-        Ok((ack, event)) => receive(payments, &owner, provider, "route", ack, event).await,
+    match Box::pin(verify(payments, &owner, provider, request)).await {
+        Ok((ack, event)) => {
+            Box::pin(receive(payments, &owner, provider, "route", ack, event)).await
+        }
         Err(error) => {
             let (response, event) = reject(provider, owner.key(), &error);
             dispatch_in(&owner, event).await;
@@ -144,14 +146,14 @@ pub async fn handle_any(payments: &Payments, request: &IncomingRequest) -> Webho
     };
     let mut verified = Vec::new();
     for name in &candidates {
-        if let Ok(found) = verify(payments, &owner, name, request).await {
+        if let Ok(found) = Box::pin(verify(payments, &owner, name, request)).await {
             verified.push((name.clone(), found));
         }
     }
     let ambiguous = verified.len() > 1;
     match verified.pop() {
         Some((name, (ack, event))) if !ambiguous => {
-            receive(payments, &owner, &name, "callback", ack, event).await
+            Box::pin(receive(payments, &owner, &name, "callback", ack, event)).await
         }
         _ => {
             let error = Error::InvalidSignature {
