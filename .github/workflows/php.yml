@@ -17,19 +17,138 @@ defaults:
   run:
     working-directory: php
 
+env:
+  EGYPAY_TEST_POSTGRES: postgres://postgres:postgres@127.0.0.1:5432/egypay_test
+  EGYPAY_TEST_MYSQL: mysql://root:root@127.0.0.1:3306/egypay_test
+
 jobs:
-  php:
+  # Every supported PHP × Laravel × database. Each leg runs the whole suite; the database-specific
+  # scenarios (and db.schema vectors) run on the leg's database, and the others on SQLite.
+  test:
+    name: PHP ${{ matrix.php }} · Laravel ${{ matrix.laravel }} · ${{ matrix.db }}
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        php: ["8.3", "8.4"]
+        php: ["8.3", "8.4", "8.5"]
+        laravel: ["12", "13"]
+        db: [sqlite, mysql, postgres]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: egypay_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: egypay_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
+          extensions: pdo_sqlite, pdo_mysql, pdo_pgsql, openssl
+          coverage: none
           tools: composer
       - run: composer validate --strict
-      - run: find src -name '*.php' -print0 | xargs -0 -n1 php -l
-      # The conformance runner (php/build/conformance.json) and `parity.py check --report php=…`
-      # are added here with the first implemented operation.
+      - name: Install Laravel ${{ matrix.laravel }}
+        run: |
+          testbench=$([ "${{ matrix.laravel }}" = "12" ] && echo "^10.0" || echo "^11.0")
+          composer require --dev --no-update "laravel/framework:^${{ matrix.laravel }}.0" "orchestra/testbench:${testbench}"
+          composer update --prefer-dist --no-interaction --no-progress
+      - name: Select the database
+        run: |
+          if [ "${{ matrix.db }}" = "mysql" ]; then echo "EGYPAY_TEST_MYSQL_URL=$EGYPAY_TEST_MYSQL" >> "$GITHUB_ENV"; fi
+          if [ "${{ matrix.db }}" = "postgres" ]; then echo "EGYPAY_TEST_POSTGRES_URL=$EGYPAY_TEST_POSTGRES" >> "$GITHUB_ENV"; fi
+      - run: vendor/bin/pest
+
+  analyse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+          tools: composer
+      - run: composer update --prefer-dist --no-interaction --no-progress
+      - run: vendor/bin/pint --test
+      - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+  # The conformance report: every vector and every scenario, with both database servers, then the
+  # parity gate (php/build/conformance against spec/parity/php.yaml and the committed snapshot).
+  conformance:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: egypay_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: egypay_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      EGYPAY_TEST_STRICT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_sqlite, pdo_mysql, pdo_pgsql, openssl
+          coverage: none
+          tools: composer
+      - run: composer update --prefer-dist --no-interaction --no-progress
+      - run: |
+          echo "EGYPAY_TEST_MYSQL_URL=$EGYPAY_TEST_MYSQL" >> "$GITHUB_ENV"
+          echo "EGYPAY_TEST_POSTGRES_URL=$EGYPAY_TEST_POSTGRES" >> "$GITHUB_ENV"
+      - run: rm -rf build/conformance && vendor/bin/pest
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml jsonschema
+      # Every id is passed by PHP or exempted (spec/parity/php.yaml), the report matches the committed
+      # snapshot (spec/parity/reports/php.json), and PARITY.md is up to date.
+      - run: python3 spec/tools/parity/parity.py check --report php=php/build/conformance
+        working-directory: .
+      - run: python3 spec/tools/parity/parity.py render --report php=php/build/conformance --check
+        working-directory: .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: php-conformance
+          path: php/build/conformance
