@@ -27,6 +27,12 @@ func (e *Egypay) Routes(router *routing.Router) {
 	router.Handle(prefix+"/callback/{tenant?}", handler)
 	router.Handle(prefix+"/return/{driver}/{tenant?}", handler)
 	router.Handle("GET "+prefix+"/transactions/{reference}/{tenant?}", handler)
+	if e.config.Routing.AdminRoutes {
+		router.Handle("POST "+prefix+"/routing/simulate/{tenant?}", handler)
+		router.Handle("POST "+prefix+"/routing/validate/{tenant?}", handler)
+		router.Handle("GET "+prefix+"/routing/rules/{tenant?}", handler)
+		router.Handle("PUT "+prefix+"/routing/rules/{id}/{tenant?}", handler)
+	}
 }
 
 // Handler serves egypay's routes (paths under /{prefix}/) as a plain http.Handler.
@@ -57,6 +63,10 @@ func (e *Egypay) serve(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	kind, args := segments[0], segments[1:]
+	if kind == "routing" {
+		e.serveRoutingAdmin(w, r, args)
+		return
+	}
 	need := 1
 	if kind == "callback" {
 		need = 0

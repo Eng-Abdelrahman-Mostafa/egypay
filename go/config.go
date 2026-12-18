@@ -8,7 +8,9 @@ import (
 	"strings"
 
 	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/fx"
 	"github.com/eng-abdelrahman-mostafa/egypay/go/gateway"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/routing"
 )
 
 // WebhookConfig is how webhooks are processed.
@@ -36,6 +38,20 @@ type RoutingConfig struct {
 	CircuitThreshold uint32
 	// CircuitCooldown is how long (seconds) an open circuit stays open.
 	CircuitCooldown uint64
+	// Rules are the central routing rules from the configuration (EGYPAY_ROUTING_RULES or
+	// EGYPAY_ROUTING_RULES_PATH); nil without any.
+	Rules *routing.RuleSet
+	// RulesError is why the configured rules couldn't be read: routing fails closed until it is
+	// fixed.
+	RulesError string
+	// RulesTable reads rules from the payment_routing_rules table too (EGYPAY_ROUTING_RULES_TABLE).
+	RulesTable bool
+	// AdminRoutes registers the routing admin routes (EGYPAY_ROUTING_ADMIN_ROUTES).
+	AdminRoutes bool
+	// Fx is the FX rounding, markup and quote lifetime.
+	Fx fx.Settings
+	// Rates are static exchange rates (EGYPAY_FX_RATES).
+	Rates string
 }
 
 // Config is egypay's configuration. [DefaultConfig] holds the defaults and [FromEnv] reads the
@@ -86,7 +102,7 @@ func DefaultConfig() *Config {
 		ReconcileAfter:      15,
 		ReconcileMaxAgeDays: 14,
 		Storage:             gateway.StorageCentral,
-		Routing:             RoutingConfig{CircuitThreshold: 5, CircuitCooldown: 60},
+		Routing:             RoutingConfig{CircuitThreshold: 5, CircuitCooldown: 60, Fx: fx.DefaultSettings()},
 		Drivers:             map[string]*gateway.DriverConfig{},
 	}
 }
@@ -191,6 +207,7 @@ func FromEnv(env gateway.Env) *Config {
 	if v, ok := envUint(env, "EGYPAY_CIRCUIT_COOLDOWN"); ok {
 		c.Routing.CircuitCooldown = v
 	}
+	readRoutingEnv(env, &c.Routing)
 	if v, ok := env("EGYPAY_CALLBACK_GATEWAYS"); ok {
 		c.CallbackGateways = gateway.List(v)
 	}

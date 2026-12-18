@@ -3,6 +3,25 @@
 All notable changes to the Go module `github.com/eng-abdelrahman-mostafa/egypay/go`. Releases are tagged
 `go/vX.Y.Z`; the module follows Semantic Versioning.
 
+## 0.2.0
+
+Every id of the egypay specification 1.0.0 passes: 456 core, 553 extended (platform included), with no
+exemptions, on SQLite, MySQL and PostgreSQL.
+
+- Routed checkout with failover (only when the previous gateway surely did nothing), payment intents with
+  the two-step picker (`CreateIntent`, `Options`, `Execute`), and an intent that is never paid twice.
+- Routing rules from the environment, a file, the `payment_routing_rules` table and each owner's settings;
+  `egypay:routing:validate`, `simulate` and `export`; opt-in admin routes behind a gate.
+- Multi-currency: locked exchange rates, both amounts stored, proportional refunds (`RefundInBase`), fees
+  and surcharges.
+- Saved cards (encrypted tokens, charged only on their own gateway for their own customer) and idempotent
+  payouts that are never resent when their outcome is unknown.
+- Credentials and the routing order from the spatie/laravel-settings `settings` table, with Laravel
+  encryption and PHP serialization, central and per tenant.
+- Scoped storage (each tenant's rows in its own database), collection on behalf of a tenant, and upgrades
+  from 0.1 and 0.2 databases.
+- Every driver's recorded webhook pipeline, the queued webhook job with retries, and the status route.
+
 ## 0.1.0
 
 The first release: every core id of the egypay specification 1.0.0 passes (456/456), on SQLite, MySQL and
