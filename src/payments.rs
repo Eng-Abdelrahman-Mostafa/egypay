@@ -1261,7 +1261,7 @@ impl Payments {
         for payment in open {
             report.checked += 1;
             let id = payment.id;
-            match self.sync_payment(&payment).await {
+            match Box::pin(self.sync_payment(&payment)).await {
                 Ok(applied) => {
                     if applied.changed {
                         report.changed += 1;

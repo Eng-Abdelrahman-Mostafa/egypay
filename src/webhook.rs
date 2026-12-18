@@ -259,7 +259,7 @@ async fn receive(
         };
     }
 
-    match process(payments, &receipt).await {
+    match Box::pin(process(payments, &receipt)).await {
         Ok(outcome) => respond(outcome),
         Err(error) => failed(error.to_string()),
     }
@@ -279,7 +279,7 @@ pub async fn process_receipt(payments: &Payments, receipt_id: i64) -> Result<Web
     if matches!(receipt.status.as_str(), "processed" | "ignored") {
         return Ok(WebhookOutcome::Duplicate);
     }
-    process(payments, &receipt).await
+    Box::pin(process(payments, &receipt)).await
 }
 
 async fn process(payments: &Payments, receipt: &WebhookReceipt) -> Result<WebhookOutcome> {
@@ -294,7 +294,7 @@ async fn process(payments: &Payments, receipt: &WebhookReceipt) -> Result<Webhoo
         // Another delivery (or worker) is processing it, or already did.
         return Ok(WebhookOutcome::Duplicate);
     }
-    let result = process_inner(payments, &owner, receipt).await;
+    let result = Box::pin(process_inner(payments, &owner, receipt)).await;
     let id = receipt.id;
     let marked = match &result {
         Ok(WebhookOutcome::Processed { reference }) => {
@@ -440,7 +440,7 @@ pub async fn retry_failed(
     let mut succeeded = 0;
     let total = receipts.len();
     for receipt in receipts {
-        if process(payments, &receipt).await.is_ok() {
+        if Box::pin(process(payments, &receipt)).await.is_ok() {
             succeeded += 1;
         }
     }

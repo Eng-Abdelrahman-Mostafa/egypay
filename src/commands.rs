@@ -23,12 +23,12 @@ where
     F: AsyncFnOnce(Payments) -> Result<T>,
 {
     let scope = Scope::from(Owner::from_key(key));
-    scope
-        .run(async {
-            let payments = Payments::current().await?.scope(scope.clone());
-            work(payments).await
-        })
-        .await?
+    // Boxed: the payment futures are large, and a command's future lives on the caller's stack.
+    let work = Box::pin(async {
+        let payments = Payments::current().await?.scope(scope.clone());
+        Box::pin(work(payments)).await
+    });
+    Box::pin(scope.run(work)).await?
 }
 
 /// Which scopes a command runs in.

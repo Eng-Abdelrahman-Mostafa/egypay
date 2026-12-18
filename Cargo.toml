@@ -27,9 +27,9 @@ tenancy = ["dep:laravel-rust-tenants"]
 money = ["dep:laravel-money"]
 
 [dependencies]
-laravel-rust = { version = "=0.3.0", default-features = false }
-laravel-rust-tenants = { version = "0.4", default-features = false, optional = true }
-laravel-money = { package = "laravel-rust-moneyable", version = "0.1", optional = true }
+laravel-rust = { version = "=0.4.0", default-features = false }
+laravel-rust-tenants = { version = "0.5", default-features = false, optional = true }
+laravel-money = { package = "laravel-rust-moneyable", version = "0.2", optional = true }
 async-trait = "0.1"
 base64 = "0.22"
 form_urlencoded = "1"
@@ -48,6 +48,6 @@ url = "2"
 
 [dev-dependencies]
 # The migrator, to build and upgrade test databases outside the test harness.
-laravel-database = { package = "laravel-rust-database", version = "=0.3.0", default-features = false }
+laravel-database = { package = "laravel-rust-database", version = "=0.4.0", default-features = false }
 tempfile = "3"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "test-util"] }

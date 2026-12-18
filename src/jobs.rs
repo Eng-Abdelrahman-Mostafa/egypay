@@ -34,13 +34,12 @@ impl ProcessWebhook {
     async fn handle(self) -> laravel::Result<()> {
         let receipt_id = self.receipt_id;
         let scope = crate::Scope::from(crate::Owner::from_key(&self.tenant_id));
-        scope
-            .run(async {
-                let payments = Payments::current().await?.scope(scope.clone());
-                crate::webhook::process_receipt(&payments, receipt_id).await?;
-                Ok::<_, crate::Error>(())
-            })
-            .await??;
+        let work = Box::pin(async {
+            let payments = Payments::current().await?.scope(scope.clone());
+            crate::webhook::process_receipt(&payments, receipt_id).await?;
+            Ok::<_, crate::Error>(())
+        });
+        Box::pin(scope.run(work)).await??;
         Ok(())
     }
 }
@@ -68,17 +67,16 @@ impl Reconcile {
 impl Reconcile {
     async fn handle(self) -> laravel::Result<()> {
         let scope = crate::Scope::from(crate::Owner::from_key(&self.tenant_id));
-        scope
-            .run(async {
-                let payments = Payments::current().await?.scope(scope.clone());
-                let minutes = payments.egypay().config().reconcile_after_minutes;
-                let minutes = i64::try_from(minutes.min(52_560_000)).unwrap_or(52_560_000);
-                payments
-                    .reconcile(laravel::time::SignedDuration::from_mins(minutes), 500)
-                    .await?;
-                Ok::<_, crate::Error>(())
-            })
-            .await??;
+        let work = Box::pin(async {
+            let payments = Payments::current().await?.scope(scope.clone());
+            let minutes = payments.egypay().config().reconcile_after_minutes;
+            let minutes = i64::try_from(minutes.min(52_560_000)).unwrap_or(52_560_000);
+            payments
+                .reconcile(laravel::time::SignedDuration::from_mins(minutes), 500)
+                .await?;
+            Ok::<_, crate::Error>(())
+        });
+        Box::pin(scope.run(work)).await??;
         Ok(())
     }
 }
