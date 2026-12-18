@@ -71,6 +71,9 @@ to laravel-rust 0.4. Additive migrations; without routing rules, routing behaves
   evaluation, merging, validation, country resolution, conversion, refund shares and the Stripe
   and PayPal signatures, run by `tests/conformance.rs`. The PayPal vectors are signed with a
   self-signed test certificate made with openssl, whose key was discarded.
+- Testing: Stripe and PayPal fixtures for `testing::fake_provider`, `testing::signed_webhook` for
+  Stripe, and for PayPal `testing::paypal_delivery` (signed deliveries), `paypal_test_keys` and
+  `sign_paypal_webhook` (sign with your own test key).
 - `docs/ROUTING.md`.
 
 ### Changed

@@ -453,6 +453,89 @@ mod paypal {
         }
     }
 
+    /// `testing::sign_paypal_webhook` with a key made here (openssl), verified by the driver
+    /// against its certificate on a host allowed by `cert_hosts`.
+    #[tokio::test]
+    async fn own_key_signs_like_paypal() {
+        let dir = tempfile::tempdir().unwrap();
+        let key = dir.path().join("key.pem");
+        let cert = dir.path().join("cert.pem");
+        let der = dir.path().join("key.der");
+        let made = std::process::Command::new("openssl")
+            .args([
+                "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+            ])
+            .args(["-subj", "/CN=egypay test"])
+            .arg("-keyout")
+            .arg(&key)
+            .arg("-out")
+            .arg(&cert)
+            .output();
+        let Ok(made) = made else {
+            eprintln!("openssl not found: skipped");
+            return;
+        };
+        assert!(made.status.success(), "{made:?}");
+        let converted = std::process::Command::new("openssl")
+            .args(["pkcs8", "-topk8", "-nocrypt", "-outform", "DER", "-in"])
+            .arg(&key)
+            .arg("-out")
+            .arg(&der)
+            .output()
+            .unwrap();
+        assert!(converted.status.success(), "{converted:?}");
+
+        let url = "https://certs.example.test/v1/notifications/certs/CERT-own";
+        let body = br#"{"id":"WH-OWN-1","event_type":"PAYMENT.CAPTURE.COMPLETED"}"#;
+        let time = "2026-12-18T10:00:00Z";
+        let signed = egypay::testing::sign_paypal_webhook(
+            &std::fs::read(&der).unwrap(),
+            url,
+            "WH-OWN",
+            "own-transmission-1",
+            time,
+            body,
+        )
+        .unwrap();
+        let keys = Recording {
+            certificate: std::fs::read(&cert).unwrap(),
+            fetched: Mutex::new(Vec::new()),
+        };
+        let now = time
+            .parse::<laravel::time::Timestamp>()
+            .unwrap()
+            .as_second();
+        let config = DriverConfig::new("paypal")
+            .option("webhook_id", "WH-OWN")
+            .option("cert_hosts", "certs.example.test");
+        assert!(
+            paypal::verify_transmission(&config, &signed, &keys, now)
+                .await
+                .is_ok()
+        );
+        // Without the host allowed, the certificate isn't even fetched.
+        let strict = Recording {
+            certificate: std::fs::read(&cert).unwrap(),
+            fetched: Mutex::new(Vec::new()),
+        };
+        let default_hosts = DriverConfig::new("paypal").option("webhook_id", "WH-OWN");
+        assert!(
+            paypal::verify_transmission(&default_hosts, &signed, &strict, now)
+                .await
+                .is_err()
+        );
+        assert!(strict.fetched.lock().unwrap().is_empty());
+        // Another webhook id doesn't verify.
+        let other = DriverConfig::new("paypal")
+            .option("webhook_id", "WH-OTHER")
+            .option("cert_hosts", "certs.example.test");
+        assert!(
+            paypal::verify_transmission(&other, &signed, &keys, now)
+                .await
+                .is_err()
+        );
+    }
+
     #[tokio::test]
     async fn signatures() {
         for case in suite("signature/paypal.json") {

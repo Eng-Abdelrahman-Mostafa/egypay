@@ -1680,31 +1680,44 @@ async fn apply_locked(id: i64, update: Update) -> Result<(Applied, Outbox)> {
     if extra_touched {
         store::update(id, extra).await?;
     }
+    // A route chosen for the customer's country, paid with a card from another one. Checked on
+    // the transition to paid (with the country this report carries, or one an earlier report
+    // stored), and when the country first arrives for an already-paid attempt (a webhook settled
+    // it and the follow-up inquiry reported the card).
+    let reported_country = update
+        .payer_country
+        .as_deref()
+        .and_then(crate::routing::context::normalize_country);
+    let paid_from = if transition && target == PaymentStatus::Paid {
+        reported_country.or_else(|| current.payer_country.clone())
+    } else if !transition && current.status.is_paid() && current.payer_country.is_none() {
+        reported_country
+    } else {
+        None
+    };
+    if let Some(paid_from) = paid_from
+        && let Some(intent_id) = current.intent_id
+        && let Some(intent) = store::find_intent_id(intent_id).await?
+        && let Some(plan) = intent
+            .routing_decision
+            .as_ref()
+            .and_then(|plan| serde_json::from_value::<crate::routing::Plan>(plan.clone()).ok())
+        && plan.country_sensitive
+        && let Some(routed) = plan.country.value.as_deref()
+        && routed != paid_from
+    {
+        let mismatch = format!("country_mismatch: routed {routed}, card {paid_from}");
+        review = Some(match review {
+            Some(first) => format!("{first}; {mismatch}"),
+            None => mismatch,
+        });
+    }
     // The intent of a paid attempt: the first paid attempt pays it; a second is a double payment.
     if transition
         && target == PaymentStatus::Paid
         && let Some(intent_id) = current.intent_id
     {
         let intent = store::lock_intent(intent_id).await?;
-        // A route chosen for the customer's country, paid with a card from another one.
-        if let Some(plan) = intent
-            .routing_decision
-            .as_ref()
-            .and_then(|plan| serde_json::from_value::<crate::routing::Plan>(plan.clone()).ok())
-            && plan.country_sensitive
-            && let (Some(routed), Some(paid_from)) = (
-                plan.country.value.as_deref(),
-                update
-                    .payer_country
-                    .as_deref()
-                    .and_then(crate::routing::context::normalize_country),
-            )
-            && routed != paid_from
-        {
-            review = Some(format!(
-                "country_mismatch: routed {routed}, card {paid_from}"
-            ));
-        }
         let won = match intent.paid_transaction_id {
             Some(paid) => paid == id,
             None => store::claim_intent_paid(intent_id, id).await?,
@@ -1772,6 +1785,20 @@ async fn apply_locked(id: i64, update: Update) -> Result<(Applied, Outbox)> {
         if let Some(reason) = review {
             outbox.review(&payment, &reason, history).await?;
         }
+    } else if let Some(reason) = review {
+        // Flagged without a status change (the payer's country arrived after the settlement):
+        // the history records why, and the review event is announced.
+        let note = store::record_event(
+            id,
+            Some(current.status),
+            current.status,
+            update.source,
+            update.raw_status.as_deref(),
+            Some(&reason),
+            &update.payload,
+        )
+        .await?;
+        outbox.review(&payment, &reason, note).await?;
     }
     Ok((
         Applied {

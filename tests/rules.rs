@@ -307,6 +307,16 @@ async fn a_locked_central_rule_beats_the_tenants() {
             );
             intl.assert_checkout_count(1);
             local.assert_checkout_count(1);
+            // Validation tells the tenant its switch-off was ignored.
+            let report = payments.validate_routing_rules().await.unwrap();
+            assert!(
+                report
+                    .warnings
+                    .iter()
+                    .any(|w| w.code == "locked_override_ignored"
+                        && w.rule.as_deref() == Some("sanctions")),
+                "{report:?}"
+            );
         })
         .await;
 }

@@ -308,6 +308,57 @@ async fn a_stripe_card_saved_from_the_webhook_alone_is_charged_off_session() {
     .await;
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 8)]
+async fn a_card_from_another_country_flags_a_payment_settled_by_webhook() {
+    // A country-sensitive route for FR; the card (reported only by the follow-up inquiry, after
+    // the signed webhook settled the payment) is from DE.
+    let rules = r#"{"version":"1","rules":[{"id":"world","kind":"route",
+        "when":{"all":[{"attr":"customer.country","op":"exists"}]},
+        "then":{"gateways":[{"gateway":"stripe"}],"country_sensitive":true}}]}"#;
+    let env = driver_env("stripe", &[("EGYPAY_ROUTING_RULES", rules)]);
+    let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    with_database_env(&env, async |_| {
+        let _http = egypay::testing::fake_provider("stripe");
+        let payments = Payments::current().await.unwrap();
+        let mut request = CheckoutRequest::new(usd(20_73))
+            .idempotency_key("order-fr")
+            .return_url("https://shop.example/return");
+        request.customer.country = Some("FR".into());
+        let started = payments.checkout_routed(request, None).await.unwrap();
+        let reference = started.payment.reference.clone();
+        assert_eq!(started.payment.routing_rule.as_deref(), Some("world"));
+
+        let config = egypay::testing::test_config("stripe");
+        let paid = egypay::testing::fixture("stripe/webhook_paid.json")
+            .unwrap()
+            .to_string()
+            .replace("pay_fixture", &reference);
+        let paid: serde_json::Value = serde_json::from_str(&paid).unwrap();
+        let request = egypay::testing::signed_webhook(&config, &paid).unwrap();
+        // One delivery first, so the webhook (not a racing inquiry) settles it.
+        assert_eq!(
+            egypay::webhook::handle(&payments, "stripe", &request)
+                .await
+                .status,
+            200
+        );
+        race_webhooks(&payments, "stripe", request, &reference).await;
+        paid_once(&payments, &reference).await;
+
+        let payment = payments.find_or_fail(&reference).await.unwrap();
+        assert_eq!(payment.payer_country.as_deref(), Some("DE"));
+        assert!(payment.needs_review, "a DE card on a route chosen for FR");
+        let reviews = count(
+            "payment_outbox",
+            col("payment_transaction_id").eq(payment.id)
+                & col("kind").eq("needs_review".to_owned()),
+        )
+        .await;
+        assert_eq!(reviews, 1, "the review is announced once");
+    })
+    .await;
+}
+
 #[cfg(feature = "paypal")]
 async fn paypal_payments() -> Payments {
     let egypay = Egypay::clone(&*laravel::resolve::<Egypay>().await.unwrap());
@@ -510,6 +561,56 @@ async fn parallel_paypal_approvals_capture_once() {
             .count();
         assert_eq!(captures, 1, "captured once");
         events.assert_dispatched_times::<egypay::events::PaymentSucceeded>(1);
+    })
+    .await;
+}
+
+#[cfg(feature = "paypal")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 8)]
+async fn a_paypal_payer_from_another_country_is_flagged_once() {
+    let rules = r#"{"version":"1","rules":[{"id":"world","kind":"route",
+        "when":{"all":[{"attr":"customer.country","op":"exists"}]},
+        "then":{"gateways":[{"gateway":"paypal"}],"country_sensitive":true}}]}"#;
+    let env = driver_env("paypal", &[("EGYPAY_ROUTING_RULES", rules)]);
+    let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    with_database_env(&env, async |_| {
+        let http = egypay::testing::fake_provider("paypal");
+        let payments = paypal_payments().await;
+        let mut request = CheckoutRequest::new(usd(20_73))
+            .idempotency_key("order-fr")
+            .return_url("https://shop.example/return");
+        request.customer.country = Some("FR".into());
+        let started = payments.checkout_routed(request, None).await.unwrap();
+        let reference = started.payment.reference.clone();
+        // The approved order (payer from DE) is captured by whichever sync gets there first;
+        // the others read the approval and store the country before the capture lands.
+        let tasks: Vec<_> = (0..PARALLEL)
+            .map(|_| {
+                let payments = payments.clone();
+                let reference = reference.clone();
+                async move { payments.sync(&reference).await.map(|_| ()) }
+            })
+            .collect();
+        for result in spawn_all(tasks).await {
+            result.unwrap();
+        }
+        paid_once(&payments, &reference).await;
+        let captures = http
+            .sent()
+            .iter()
+            .filter(|r| r.url().ends_with("/capture"))
+            .count();
+        assert_eq!(captures, 1, "captured once");
+        let payment = payments.find_or_fail(&reference).await.unwrap();
+        assert_eq!(payment.payer_country.as_deref(), Some("DE"));
+        assert!(payment.needs_review, "a DE payer on a route chosen for FR");
+        let reviews = count(
+            "payment_outbox",
+            col("payment_transaction_id").eq(payment.id)
+                & col("kind").eq("needs_review".to_owned()),
+        )
+        .await;
+        assert_eq!(reviews, 1, "the review is announced once");
     })
     .await;
 }

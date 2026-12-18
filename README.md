@@ -894,6 +894,11 @@ fixtures in `fixtures/fawry` (and refuses stray requests), and
 `egypay::testing::signed_webhook(&config, &payload)` signs a payload the way the provider does. The
 fixtures follow each provider's published documentation.
 
+PayPal signs with a private key no test has: `testing::paypal_delivery(name)` gives deliveries
+signed once for the bundled test certificate (install `testing::paypal_test_keys()` with
+`set_key_store`, and set `EGYPAY_PAYPAL_WEBHOOK_TOLERANCE=0`, since their time is fixed), and
+`testing::sign_paypal_webhook` signs your own deliveries with your own test key and certificate.
+
 ## Security model
 
 - **Fail closed**: no credentials, no signature or a wrong signature is a 401; nothing is stored or

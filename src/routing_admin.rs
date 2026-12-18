@@ -69,13 +69,13 @@ impl Payments {
     /// A rule source or settings failure.
     pub async fn validate_routing_rules(&self) -> Result<Report> {
         let owner = self.owner();
-        let rules = self.merged_rules(&owner).await?;
+        let layers = self.rule_layers(&owner).await?;
+        let (rules, merging) = crate::routing::merge(&layers);
         let facts = self.gateway_facts(&owner).await?;
-        Ok(validate(
-            &rules,
-            &facts,
-            self.egypay().rates().is_available(),
-        ))
+        let mut report = validate(&rules, &facts, self.egypay().rates().is_available());
+        // What merging the layers ignored (a tenant rule naming a locked central rule).
+        report.warnings.extend(merging);
+        Ok(report)
     }
 
     /// Validate a rule set document (the JSON of a [`RuleSet`]) against the owner's live
