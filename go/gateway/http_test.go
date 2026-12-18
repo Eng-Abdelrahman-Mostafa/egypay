@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"go.laravel.com/httpclienttest"
 	laravel "go.laravel.com"
+	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
 
 	"github.com/eng-abdelrahman-mostafa/egypay/go/gateway"
