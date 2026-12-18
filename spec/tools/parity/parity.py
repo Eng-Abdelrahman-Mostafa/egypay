@@ -7,8 +7,15 @@ Each implementation proves what it passed with a conformance report (a JSON file
 of JSON fragments that are merged), and lists what it has not done yet in
 `spec/parity/<implementation>.yaml`.
 
-    parity.py check  --report rust=rust/target/conformance [--report php=php/build/conformance.json]
+Each language's CI builds only its own report, so the last report of every implementation is
+committed as a snapshot, `spec/parity/reports/<implementation>.json` (`freeze` writes it). An
+implementation not named with `--report` is checked against its snapshot (or an empty report when
+it has none yet), and a fresh report must match the committed snapshot, so a snapshot can't claim
+more, or less, than the code passes.
+
+    parity.py check  --report rust=rust/target/conformance [--report php=php/build/conformance]
     parity.py render --report rust=... [--check]     # writes spec/parity/PARITY.md
+    parity.py freeze php --report php=...            # writes spec/parity/reports/php.json
     parity.py suggest php --report php=...           # prints exemptions for every unpassed id
     parity.py validate                               # spec files only (ids, schemas, links)
 
@@ -22,8 +29,9 @@ of JSON fragments that are merged), and lists what it has not done yet in
      `platform`), or links to a suite or scenario that doesn't exist;
   5. a report lists the operations its dispatcher registers and a vector uses one it lacks (or it
      registers one no vector uses);
-  6. a report failed an id (failures are never silently dropped).
-Implementations without a report yet are checked against an empty one.
+  6. a report failed an id (failures are never silently dropped);
+  7. a fresh report passes a different set of ids than the implementation's committed snapshot.
+Implementations without a report or a snapshot yet are checked against an empty one.
 
 Requires PyYAML (`pip install pyyaml`); `validate` also uses `jsonschema` when it is installed.
 """
@@ -193,6 +201,19 @@ def load_report(path):
             if fragment.get(key):
                 report[key] = fragment[key]
     return report, True
+
+
+def snapshot_path(name):
+    return os.path.join(SPEC, "parity", "reports", f"{name}.json")
+
+
+def snapshot(report):
+    """The committed form of a report: what passed, sorted, and the operations it dispatches."""
+    out = {"impl_version": report["impl_version"], "spec": report["spec"]}
+    if report["operations"] is not None:
+        out["operations"] = sorted(report["operations"])
+    out["passed"] = sorted(report["passed"])
+    return out
 
 
 def load_exemptions(name):
@@ -466,7 +487,7 @@ def validate_shapes(schemas):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["check", "render", "suggest", "validate"])
+    parser.add_argument("command", choices=["check", "render", "freeze", "suggest", "validate"])
     parser.add_argument("implementation", nargs="?")
     parser.add_argument("--report", action="append", default=[], metavar="IMPL=PATH")
     parser.add_argument("--check", action="store_true", help="render: fail if PARITY.md is out of date")
@@ -490,10 +511,33 @@ def main():
             problems.append(f"no spec/parity/{name}.yaml for reported implementation {name}")
     results = []
     for name in names:
-        report, found = load_report(reports.get(name))
-        if name in reports and not found:
-            problems.append(f"{name}: report {reports[name]} does not exist")
+        committed = snapshot_path(name)
+        if name in reports:
+            report, found = load_report(reports[name])
+            if not found:
+                problems.append(f"{name}: report {reports[name]} does not exist")
+            elif args.command != "freeze" and os.path.exists(committed):
+                frozen, _ = load_report(committed)
+                if frozen["passed"] != report["passed"] or (
+                        report["operations"] is not None and frozen["operations"] != report["operations"]):
+                    problems.append(f"{rel(committed)} does not match the {name} report: "
+                                    f"run parity.py freeze {name} --report {name}=...")
+        else:
+            report, found = load_report(committed)
         results.append(Result(spec, name, report, found))
+
+    if args.command == "freeze":
+        result = next((r for r in results if r.name == args.implementation), None)
+        if result is None or args.implementation not in reports:
+            sys.exit(f"freeze needs an implementation and its --report")
+        if result.report["failed"]:
+            sys.exit(f"{args.implementation}: the report has failures; fix them before freezing")
+        os.makedirs(os.path.dirname(snapshot_path(result.name)), exist_ok=True)
+        with open(snapshot_path(result.name), "w", encoding="utf-8") as handle:
+            json.dump(snapshot(result.report), handle, indent=1)
+            handle.write("\n")
+        print(f"wrote {rel(snapshot_path(result.name))}")
+        return
 
     if args.command == "suggest":
         result = next((r for r in results if r.name == args.implementation), None)
