@@ -7,6 +7,7 @@ namespace Egypay\Fees;
 use Egypay\Fx\BigInt;
 use Egypay\Money\Currency;
 use Egypay\Money\Money;
+use Egypay\Store\PaymentTransaction;
 
 /**
  * Gateway-cost, commission and customer-surcharge rules. For each, the most specific matching
@@ -108,6 +109,14 @@ final class FeeSchedule
         $net = max($amount->minor - $gatewayCost->minor - $commission->minor, 0);
 
         return new FeeBreakdown($amount, $gatewayCost, $commission, new Money($net, $amount->currency), $rules);
+    }
+
+    /** The fees on a stored payment: its paid amount minus refunds (nothing for an unpaid one). */
+    public function quotePayment(PaymentTransaction $payment, bool $paidFromBalance = false): FeeBreakdown
+    {
+        $collected = $payment->status->isPaid() ? $payment->refundable() : new Money(0, $payment->amount->currency);
+
+        return $this->quote($payment->provider, $collected, $payment->method?->kind(), $paidFromBalance);
     }
 
     /**

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Egypay;
 
 use Egypay\Cards\CardHooks;
+use Egypay\Cards\SavedCard;
+use Egypay\Cards\SavedCards;
 use Egypay\Checkout\Checkout;
 use Egypay\Checkout\CheckoutAction;
 use Egypay\Checkout\CheckoutRequest;
@@ -34,7 +36,10 @@ use Egypay\Payments\Outbox;
 use Egypay\Payments\ReconcileReport;
 use Egypay\Payments\StartedPayment;
 use Egypay\Payments\Update;
+use Egypay\Payouts\Payouts;
 use Egypay\Routing\Country;
+use Egypay\Routing\Plan;
+use Egypay\Store\Intents;
 use Egypay\Store\OutboxEntry;
 use Egypay\Store\PaymentRefund;
 use Egypay\Store\PaymentTransaction;
@@ -60,6 +65,8 @@ use Throwable;
  */
 final class Payments
 {
+    use Payments\RoutesPayments;
+
     public function __construct(private readonly Egypay $egypay, private readonly Scope $scope) {}
 
     /** Payments over the application's manager, in the current scope. */
@@ -137,6 +144,11 @@ final class Payments
     public function driverFor(Owner $owner, string $name): Driver
     {
         $driver = $this->egypay->driverFor($owner, $name);
+        // The owner's `egypay.gateways` settings (availability and display), when any.
+        $settings = $this->settings($owner);
+        if ($settings !== null) {
+            $driver->setConfig($settings->apply($driver->config()));
+        }
         if (app()->bound(DriverOverrides::class)) {
             /** @var DriverOverrides $overrides */
             $overrides = app(DriverOverrides::class);
@@ -408,6 +420,36 @@ final class Payments
     }
 
     // -----------------------------------------------------------------------------------------
+    // Saved cards and payouts
+
+    /** @return list<SavedCard> the active cards saved for `$customer` in this scope, newest first */
+    public function savedCards(string $customer): array
+    {
+        return (new SavedCards($this))->for($customer);
+    }
+
+    /** Forget a saved card (its token is erased); `not_found` when it isn't an active card of this scope. */
+    public function deleteSavedCard(int $id): void
+    {
+        (new SavedCards($this))->delete($id);
+    }
+
+    /**
+     * Charge saved card `$id` on the gateway that saved it, stored like any checkout. The
+     * request's customer id must be the card's customer (`invalid_request` otherwise).
+     */
+    public function chargeSavedCard(int $id, CheckoutRequest $request): StartedPayment
+    {
+        return (new SavedCards($this))->charge($id, $request);
+    }
+
+    /** Stored, idempotent payouts for this scope. */
+    public function payouts(): Payouts
+    {
+        return new Payouts($this);
+    }
+
+    // -----------------------------------------------------------------------------------------
     // Provider reports
 
     /** Ask the provider for the payment's state and apply it (with the amount check). */
@@ -470,7 +512,7 @@ final class Payments
     private function completeOnce(Owner $owner, PaymentTransaction $payment, Driver $driver): ?Inquiry
     {
         $id = $payment->id;
-        $claimed = $this->inStorage($owner, fn () => Store::transaction(fn () => Store::claimCompletion($id, 120)));
+        $claimed = $this->inStorage($owner, fn () => Store::transaction(fn () => Payments\IntentClaims::mayComplete($payment) && Store::claimCompletion($id, 120)));
         if (! $claimed) {
             return null;
         }
@@ -1080,6 +1122,13 @@ final class Payments
         if ($extra !== []) {
             Store::update($id, $extra);
         }
+        // A route chosen for the customer's country, paid with a card from another one.
+        $mismatch = self::countryMismatch($current, $country, $transition && $target === PaymentStatus::Paid);
+        if ($mismatch !== null) {
+            $review = $review === null ? $mismatch : "{$review}; {$mismatch}";
+        }
+        // The intent of a paid attempt: the first paid attempt pays it; a second is a double payment.
+        $review = Payments\IntentClaims::claim($current, $transition, $target, $review);
         if ($review !== null) {
             Store::flagReview($id, $review);
         }
@@ -1101,8 +1150,47 @@ final class Payments
             if ($review !== null) {
                 $outbox->review($payment, $review, $history);
             }
+        } elseif ($review !== null) {
+            // Flagged without a status change (the payer's country arrived after the settlement):
+            // the history records why, and the review event is announced.
+            $note = Store::recordEvent($id, $current->status, $current->status, $update->source, $update->rawStatus, $review, $update->payload);
+            $outbox->review($payment, $review, $note);
         }
 
         return [new Applied($payment, $transition, false), $outbox];
+    }
+
+    /**
+     * `country_mismatch: routed X, card Y` when the attempt's intent was routed for the customer's
+     * country (a country-sensitive plan) and the payer turns out to be from another one. Checked
+     * on the transition to paid (with the reported country, or one an earlier report stored), and
+     * when the country first arrives for an already-paid attempt (a webhook settled it and the
+     * follow-up inquiry reported the card).
+     */
+    private static function countryMismatch(PaymentTransaction $current, ?string $reported, bool $toPaid): ?string
+    {
+        $paidFrom = match (true) {
+            $toPaid => $reported ?? $current->payerCountry,
+            $current->status->isPaid() && $current->payerCountry === null => $reported,
+            default => null,
+        };
+        if ($paidFrom === null || $current->intentId === null) {
+            return null;
+        }
+        $decision = Intents::findId($current->intentId)?->routingDecision;
+        if ($decision === null) {
+            return null;
+        }
+        try {
+            $plan = Plan::fromJson($decision);
+        } catch (EgypayException) {
+            return null;
+        }
+        $routed = $plan->country->value;
+        if (! $plan->countrySensitive || $routed === null || $routed === $paidFrom) {
+            return null;
+        }
+
+        return "country_mismatch: routed {$routed}, card {$paidFrom}";
     }
 }

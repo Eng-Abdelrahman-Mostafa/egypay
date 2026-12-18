@@ -87,10 +87,28 @@ retries queued webhooks that failed.
 ## Multi-tenancy
 
 With [stancl/tenancy](https://tenancyforlaravel.com) installed, each tenant has its own gateway
-accounts and sees only its own payments; a tenant without an account never falls back to the
-central one. Database-per-tenant storage, accounts held in the spatie `settings` table, routed
-checkout with failover and rules, intents, saved cards and payouts are on their way (0.2): see
-[PARITY.md](https://github.com/Eng-Abdelrahman-Mostafa/egypay/blob/main/spec/parity/PARITY.md).
+accounts (environment, config, or the spatie `settings` table) and sees only its own payments; a
+tenant without an account never falls back to the central one. `EGYPAY_STORAGE` chooses the
+central tables (default) or tables that follow the tenant connection (a database per tenant). A
+central application can also collect on behalf of a tenant: the payment is mirrored and announced
+in the tenant's scope. The settings table migration is opt-in:
+`php artisan vendor:publish --tag=egypay-settings-migration` (skip it if you use spatie's own).
+
+## Routing, intents and currencies
+
+A payment intent can be routed across several gateways: the configured order, or rules
+(`EGYPAY_ROUTING_RULES`, a JSON file, the `payment_routing_rules` table or the settings table) that
+pick gateways by country, currency, amount and method. A refused connection or an explicit refusal
+fails over to the next gateway; a timeout or a 5xx never does. A circuit breaker skips gateways in
+an outage, FX quotes lock the rate on the intent, and fees and surcharges are quoted per gateway.
+`php artisan egypay:routing:simulate`, `egypay:routing:validate` and `egypay:routing:export`
+explain, check and export the rules; the admin routes (`EGYPAY_ROUTING_ADMIN_ROUTES`) are opt-in.
+
+## Saved cards and payouts
+
+Kashier, Stripe and PayPal payment methods can be saved from a successful payment and charged later for the same
+customer (with 3-D Secure completion); payouts are idempotent and never resent when their outcome
+is unknown.
 
 ## Testing
 

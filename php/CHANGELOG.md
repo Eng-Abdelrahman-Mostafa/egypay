@@ -3,6 +3,27 @@
 All notable changes to the PHP package. It follows the egypay specification; the version it
 implements is `Egypay\Egypay::SPEC_VERSION`.
 
+## 0.2.0
+
+Every id of specification 1.0.0: 456 core and 553 extended, with no exemptions.
+
+- Routed checkout across gateways: the configured order or the rules engine, failover only on a
+  refused connection or an explicit refusal, availability and the circuit breaker, the gateway
+  picker with surcharges, and intents that are paid once (a second paid attempt is flagged).
+- Rules from the environment, a file, the `payment_routing_rules` table or the settings table, with
+  locked central rules, the `egypay:routing:simulate|validate|export` commands and opt-in admin
+  routes. FX quotes lock the rate on the intent; base-currency refunds take the proportional share.
+- Saved cards and token charges (Kashier, Stripe, PayPal) including 3-D Secure completion, provider
+  customers, and payouts.
+- End-to-end pipelines and concurrency tests for every gateway, including Stripe and PayPal.
+- Accounts and the routing order held in spatie's `settings` table (central and per tenant), from
+  the environment (`EGYPAY__…`) or stancl tenant data, with a cache; database-per-tenant storage.
+- Upgrades from 0.1 and 0.2 databases keep their payments and open intents.
+- The settings table migration is opt-in (`vendor:publish --tag=egypay-settings-migration`), as in
+  the Rust package.
+- Payout calls are refused inside egypay's own database transactions, like every other provider
+  call.
+
 ## 0.1.0
 
 The first release: every `core` id of specification 1.0.0, and every conformance vector.

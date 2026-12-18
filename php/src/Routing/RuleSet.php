@@ -22,6 +22,12 @@ final class RuleSet
         public string $version = '1',
     ) {}
 
+    /** Build a rule set in code. */
+    public static function builder(): RuleSetBuilder
+    {
+        return new RuleSetBuilder;
+    }
+
     /**
      * Parse JSON text and check its shape.
      *

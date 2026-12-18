@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Egypay\Settings;
 
 use Egypay\Tenancy\Owner;
+use Stancl\Tenancy\Tenancy;
 
 /**
  * The settings providers of an application, in order, merged in layers: every provider's central
@@ -20,6 +21,15 @@ final class SettingsProviders
     public static function new(): self
     {
         return new self;
+    }
+
+    /**
+     * The providers an application gets when it registers none: {@see TenantDataSettings} (a
+     * tenant's `data.<group>`) when stancl/tenancy is installed, nothing otherwise.
+     */
+    public static function defaults(): self
+    {
+        return class_exists(Tenancy::class) ? (new self)->with(new TenantDataSettings) : new self;
     }
 
     /** Add a provider after the ones already added (it wins over them). */

@@ -192,8 +192,10 @@ test('S-CONC-008: Parallel refunds never exceed the payment', function (string $
     $operations = array_map(fn (int $n) => Parallel::refund($reference, 3000, "refund-{$n}"), range(0, 15));
     $results = Parallel::run($connection, $operations);
     $succeeded = array_filter($results, fn (array $result) => ($result['ok'] ?? false) === true);
+    $losers = array_values(array_filter($results, fn (array $result) => ($result['ok'] ?? false) !== true));
     $payment = Runtime::payments()->findOrFail($reference);
     expect($succeeded)->toHaveCount(3)
+        ->and(array_map(fn (array $result) => $result['error'] ?? json_encode($result), $losers))->toBe(array_fill(0, 13, 'refund_exceeds_paid'))
         ->and($payment->refunded->minor)->toBe(9000)
         ->and($payment->status)->toBe(PaymentStatus::PartiallyRefunded);
     Parallel::passedOn('S-CONC-008', $engine);

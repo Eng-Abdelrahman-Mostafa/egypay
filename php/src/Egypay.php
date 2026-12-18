@@ -17,6 +17,8 @@ use Egypay\Exceptions\EgypayException;
 use Egypay\Gateway\Gateway;
 use Egypay\Gateway\HttpKeyStore;
 use Egypay\Gateway\KeyStore;
+use Egypay\Payouts\FakePayouts;
+use Egypay\Payouts\PayoutGateway;
 use Egypay\Tenancy\Owner;
 use Egypay\Tenancy\Scope;
 use Egypay\Tenancy\TenancyBridge;
@@ -34,13 +36,16 @@ class Egypay
     public const SPEC_VERSION = '1.0.0';
 
     /** This package's version. */
-    public const VERSION = '0.1.0';
+    public const VERSION = '0.2.0';
 
     /** @var array<string, Gateway|Closure(): Gateway> */
     private array $gateways = [];
 
     /** @var array<string, Gateway> */
     private array $fakes = [];
+
+    /** @var array<string, PayoutGateway> payout drivers by name */
+    private array $payouts = [];
 
     private CredentialsResolver $resolver;
 
@@ -145,6 +150,24 @@ class Egypay
         return $this->keys;
     }
 
+    /** Register a payout driver under its {@see PayoutGateway::name()}, replacing one of that name. */
+    public function extendPayouts(PayoutGateway $gateway): static
+    {
+        $this->payouts[$gateway->name()] = $gateway;
+
+        return $this;
+    }
+
+    /** The payout driver registered under `$name` (the built-in fake unless replaced). */
+    public function payoutGateway(string $name): PayoutGateway
+    {
+        if ($name === 'fake' && ! isset($this->payouts[$name])) {
+            $this->payouts[$name] = new FakePayouts;
+        }
+
+        return $this->payouts[$name] ?? throw EgypayException::unknownDriver($name);
+    }
+
     /** Whether a driver is registered under `$name`. */
     public function has(string $name): bool
     {
@@ -223,6 +246,76 @@ class Egypay
     public function driverWith(DriverConfig $config): Driver
     {
         return new Driver($this->gateway($config->driver), $config, '', $this->keys);
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // Routing inputs: fees and surcharges, exchange rates, rule sources and the admin gate
+
+    private ?Fees\FeeSchedule $fees = null;
+
+    private ?Fx\Rates $rates = null;
+
+    private ?Routing\RuleSources $rules = null;
+
+    /** @var (Closure(Routing\Admin\AdminRequest): ?string)|null */
+    private ?Closure $routingAdminGate = null;
+
+    /** The fee schedule: gateway costs, commission and surcharges (empty by default). */
+    public function fees(): Fees\FeeSchedule
+    {
+        return $this->fees ??= Fees\FeeSchedule::new();
+    }
+
+    public function setFees(Fees\FeeSchedule $fees): static
+    {
+        $this->fees = $fees;
+
+        return $this;
+    }
+
+    /** The exchange-rate source (none by default; `EGYPAY_FX_RATES` sets static rates). */
+    public function rates(): Fx\Rates
+    {
+        return $this->rates ??= Routing\RoutingDefaults::rates($this->config);
+    }
+
+    public function setRates(Fx\Rates $rates): static
+    {
+        $this->rates = $rates;
+
+        return $this;
+    }
+
+    /** Where routing rules come from (configured rules, the settings, the rules table). */
+    public function rulesSources(): Routing\RuleSources
+    {
+        return $this->rules ??= Routing\RoutingDefaults::rules($this->config);
+    }
+
+    public function setRulesSources(Routing\RuleSources $sources): static
+    {
+        $this->rules = $sources;
+
+        return $this;
+    }
+
+    /**
+     * Who may use the routing admin routes: `$gate` answers the actor's name (stored as
+     * `updated_by`) or null to refuse. Without a gate every admin request is refused.
+     *
+     * @param  Closure(Routing\Admin\AdminRequest): ?string  $gate
+     */
+    public function setRoutingAdminGate(Closure $gate): static
+    {
+        $this->routingAdminGate = $gate;
+
+        return $this;
+    }
+
+    /** @return (Closure(Routing\Admin\AdminRequest): ?string)|null */
+    public function routingAdminGate(): ?Closure
+    {
+        return $this->routingAdminGate;
     }
 
     /** Stored payments over this manager, in `$scope` (the current one by default). */
