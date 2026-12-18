@@ -23,6 +23,31 @@ use Spatie\LaravelPackageTools\PackageServiceProvider;
  */
 final class EgypayServiceProvider extends PackageServiceProvider
 {
+    private static bool $runsMigrations = true;
+
+    /**
+     * Don't run egypay's migrations on the central database (one database per tenant with the
+     * payment tables only in the tenant databases: add {@see migrationPath()} to stancl/tenancy's
+     * tenant migrations). Without `EGYPAY_STORAGE`, storage then follows the tenant connection
+     * (`scoped`). Call it before the application boots (in a service provider's `register()`).
+     */
+    public static function ignoreMigrations(bool $ignore = true): void
+    {
+        self::$runsMigrations = ! $ignore;
+    }
+
+    /** Whether the provider runs egypay's migrations on the central database. */
+    public static function runsCentralMigrations(): bool
+    {
+        return self::$runsMigrations;
+    }
+
+    /** The directory of egypay's migrations (for `tenancy.migration_parameters`' `--path`). */
+    public static function migrationPath(): string
+    {
+        return dirname(__DIR__).'/database/migrations';
+    }
+
     public function configurePackage(Package $package): void
     {
         $package
@@ -35,6 +60,9 @@ final class EgypayServiceProvider extends PackageServiceProvider
                 ReconcileCommand::class,
                 RetryWebhooksCommand::class,
                 DeliverOutboxCommand::class,
+                Console\RoutingSimulateCommand::class,
+                Console\RoutingValidateCommand::class,
+                Console\RoutingExportCommand::class,
             ]);
     }
 
@@ -44,7 +72,13 @@ final class EgypayServiceProvider extends PackageServiceProvider
             /** @var array<string, mixed> $config */
             $config = (array) $app['config']->get('egypay', []);
 
-            return EgypayConfig::fromArray($config);
+            $egypay = EgypayConfig::fromArray($config);
+            // Tables only in tenant databases and no explicit storage: follow the tenant connection.
+            if (! self::$runsMigrations && ($config['storage'] ?? null) === null) {
+                $egypay->withStorage(Config\Storage::Scoped);
+            }
+
+            return $egypay;
         });
         $this->app->bind(KeyStore::class, HttpKeyStore::class);
         $this->app->singleton(Egypay::class, function ($app): Egypay {
@@ -55,6 +89,13 @@ final class EgypayServiceProvider extends PackageServiceProvider
         });
         $this->app->alias(Egypay::class, 'egypay');
         $this->app->bind(Payments::class, fn ($app) => new Payments($app->make(Egypay::class), Tenancy\Scope::current()));
+        // Saved cards and provider customers in the payment tables (bind your own to replace).
+        $this->app->bindIf(Cards\CardHooks::class, Cards\DatabaseCardHooks::class);
+    }
+
+    public function bootingPackage(): void
+    {
+        $this->package->runsMigrations(self::$runsMigrations);
     }
 
     public function packageBooted(): void
@@ -79,5 +120,9 @@ final class EgypayServiceProvider extends PackageServiceProvider
             Route::match(['GET', 'POST'], 'return/{driver}/{tenant?}', [EgypayController::class, 'return'])->name('return');
             Route::get('transactions/{reference}/{tenant?}', [EgypayController::class, 'status'])->name('status');
         });
+        // The routing admin endpoints, only when enabled (EGYPAY_ROUTING_ADMIN_ROUTES=true).
+        if ((bool) config('egypay.routing.admin_routes', false)) {
+            Routing\Admin\RoutingAdminRoutes::register($prefix);
+        }
     }
 }

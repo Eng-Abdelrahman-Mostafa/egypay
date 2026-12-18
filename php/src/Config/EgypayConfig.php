@@ -124,7 +124,8 @@ final class EgypayConfig
             'http_timeout' => max(1, $int('EGYPAY_HTTP_TIMEOUT', 30)),
             'reconcile_after' => max(0, $int('EGYPAY_RECONCILE_AFTER', 15)),
             'reconcile_max_age_days' => max(0, $int('EGYPAY_RECONCILE_MAX_AGE_DAYS', 14)),
-            'storage' => (Storage::tryParse((string) $get('EGYPAY_STORAGE')) ?? Storage::Central)->value,
+            // null when unset: central, or scoped when the provider's migrations are ignored
+            'storage' => trim((string) $get('EGYPAY_STORAGE')) === '' ? null : (Storage::tryParse((string) $get('EGYPAY_STORAGE')) ?? Storage::Central)->value,
             'routing' => [
                 'route' => self::list((string) $get('EGYPAY_ROUTE')),
                 'circuit_threshold' => max(0, $int('EGYPAY_CIRCUIT_THRESHOLD', 5)),

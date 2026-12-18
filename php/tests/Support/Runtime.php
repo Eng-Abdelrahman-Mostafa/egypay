@@ -60,16 +60,18 @@ final class Runtime
 
     /**
      * Configure egypay from `ENV` plus `$env`, on a fresh database of `$engine`; returns the
-     * connection name.
+     * connection name. Without `$migrate` the database starts empty (tables in tenant databases).
      *
      * @param  array<string, string>  $env
      */
-    public static function boot(array $env = [], string $engine = 'sqlite'): string
+    public static function boot(array $env = [], string $engine = 'sqlite', bool $migrate = true): string
     {
         self::configure($env);
         self::$engine = $engine;
         self::$database = Schema::create($engine);
-        Schema::migrate(self::$database);
+        if ($migrate) {
+            Schema::migrate(self::$database);
+        }
         config(['database.default' => self::$database]);
         DB::setDefaultConnection(self::$database);
         self::$events = [];
