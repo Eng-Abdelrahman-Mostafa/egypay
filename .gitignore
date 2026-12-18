@@ -11,3 +11,4 @@ Cargo.lock.bak
 /go/conformance-report.json
 __pycache__/
 /php/.phpunit.cache/
+/go/conformance-report/
