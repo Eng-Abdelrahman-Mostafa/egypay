@@ -4,6 +4,7 @@ package drivers
 import (
 	"sync"
 
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/fake"
 	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/paymob"
 	"github.com/eng-abdelrahman-mostafa/egypay/go/gateway"
 )
@@ -20,6 +21,7 @@ var mu sync.Mutex
 var constructors = map[string]func() gateway.Gateway{
 	"paymob":        func() gateway.Gateway { return paymob.New() },
 	"paymob_legacy": func() gateway.Gateway { return paymob.NewLegacy() },
+	"fake":          func() gateway.Gateway { return fake.New() },
 }
 
 // Register adds a driver constructor under name: a custom driver, or a built-in one whose
