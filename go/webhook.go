@@ -310,6 +310,11 @@ func (p *Payments) processInner(ctx context.Context, owner gateway.Owner, receip
 		u := fromWebhook(event)
 		u.policy = driver.Config().AmountPolicy()
 		result, err = p.apply(ctx, owner, payment.ID, u)
+		if err == nil {
+			// A paid payment that asked to save the card, on a webhook without a card: the
+			// driver's inquiry is where it finds the card (best effort).
+			p.lookUpCard(ctx, owner, event, driver, result)
+		}
 	} else {
 		// The signature proves who sent it, not what happened: ask the provider, with the ids the
 		// (verified) callback carries.
