@@ -1,6 +1,6 @@
 [package]
 name = "egypay"
-version = "0.3.1"
+version = "0.3.2"
 edition = "2024"
 rust-version = "1.99"
 description = "Egyptian and international payment gateways behind one interface for Laravel Rust: Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs, XPay, MyFatoorah, Stripe and PayPal, with routing rules, locked exchange rates, fail-closed signed webhooks, idempotent transactions, refunds and multi-tenant credentials."
@@ -22,7 +22,7 @@ name = "egypay"
 
 # The language-neutral specification this crate implements (`../spec/SPEC_VERSION`).
 [package.metadata.spec]
-implements = "1.0.0"
+implements = "1.0.1"
 
 [features]
 default = ["postgres", "paypal"]

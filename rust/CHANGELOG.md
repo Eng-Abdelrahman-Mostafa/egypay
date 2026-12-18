@@ -6,6 +6,39 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-18
+
+Implements the egypay specification 1.0.1 (the global lock order, and payouts under R52). No API change, no migration.
+
+### Fixed
+
+- **Deadlock between a capture and a settlement of the same attempt.** PayPal's completion claim
+  locked the intent row and then updated the attempt's row, while a settlement of the same attempt
+  holds the attempt's row and then locks the intent: under concurrent syncs MySQL cancelled one of
+  the two as a deadlock (PostgreSQL after `deadlock_timeout`), and egypay's retry ran it again. The
+  claim now locks the attempt's row before the intent's, the order every transaction follows
+  (payment, then intent; documented in `spec/behaviour/persistence.md` and `docs/DESIGN.md`).
+- **Retries inside the caller's transaction.** A transaction the database cancelled was run again
+  up to 8 times even when it was a savepoint of the application's own transaction, whose work the
+  cancellation had already rolled back. Nested in the caller's transaction it now runs once and the
+  error goes to the caller, as the framework's own `transaction_with_attempts` does.
+- **Events inside the caller's transaction.** Outbox rows written inside the application's
+  transaction were claimed and marked `delivered` before it committed, while the framework held the
+  listeners until the commit: a listener failing then was never retried from the outbox, and the
+  caller's commit returned an `AfterCommitError`. They are now delivered after the caller commits
+  (never after a rollback), so a failing listener leaves its row `pending` for `egypay:outbox`.
+
+- **Payouts inside egypay's transaction.** `Payouts::send` and `Payouts::sync` called the payout
+  provider even inside an egypay database transaction, where every other provider call is refused
+  (R52). They are now refused with `Error::Framework`, before anything is stored
+  (scenario `S-CARD-004`, new in spec 1.0.1).
+
+### Added
+
+- `tests/lock_order.rs` (16 syncs of an approved PayPal attempt, and an application transaction
+  holding the attempt, on SQLite, MySQL and PostgreSQL; no transaction may be cancelled and run
+  again) and `tests/caller_transaction.rs`.
+
 ## [0.3.1] - 2026-12-18
 
 No change to the library's behaviour or API.

@@ -304,3 +304,58 @@ code path runs unchanged (pinned by `tests/zero_rules.rs`). Otherwise, on the fi
 - `payment_saved_cards`: `provider_customer`, `kind`.
 
 `tests/upgrade.rs` migrates a 0.2 database with rows in place and checks old payments still settle.
+
+# 0.3.2: lock order, and egypay inside the caller's transaction
+
+## Lock order
+
+Every transaction that locks both rows takes the attempt (`payment_transactions`) before its intent
+(`payment_intents`), the order of [`spec/behaviour/persistence.md`](../spec/behaviour/persistence.md#lock-order-r26-r50):
+
+| Transaction | Rows, in order |
+|---|---|
+| settlement (`apply_locked`) | payment `FOR UPDATE`; when a paid attempt pays its intent, intent `FOR UPDATE`, then the conditional `paid_transaction_id` update |
+| completion claim (`complete_once`, PayPal's capture) | payment `FOR UPDATE`, intent `FOR UPDATE`, the intent's other attempts (read), the conditional `completion_requested_at` update |
+| refund reservation and completion | payment `FOR UPDATE` only |
+| `cancel_intent` | intent `FOR UPDATE` only |
+
+Before 0.3.2 the completion claim locked the intent first and then updated the attempt, while a
+settlement of the same attempt (another sync that had already captured) held the attempt and asked
+for the intent. On MySQL that is a deadlock (InnoDB cancels one of the two at once); on PostgreSQL
+it is a deadlock found after `deadlock_timeout`. The retry below hid it from callers, at the cost of
+a cancelled transaction and a second run. `tests/lock_order.rs` races 16 syncs of an approved
+attempt over six databases and holds the attempt from an application transaction in the documented
+order; it counts the transactions that ran again (`store::transaction_retries`), which must be none
+on MySQL and PostgreSQL.
+
+## Retries
+
+`store::transaction` runs a transaction the database cancelled (deadlock, serialization failure,
+lock wait timeout, busy SQLite: MySQL 1020/1205/1213) again from the start, up to 8 times with a
+short jittered sleep. Nested in egypay's own transaction **or in the caller's** (the framework's
+`db::in_transaction()` on the storage connection) it runs once as a savepoint: the cancellation
+rolled back the caller's work too, so running the savepoint again can't bring it back, and on MySQL
+it would run outside any transaction.
+
+## Outbox delivery inside the caller's transaction
+
+When egypay's transaction was a savepoint of the caller's (same connection), the outbox rows are
+delivered from `db::after_commit`: after the caller commits, never after a rollback. Delivering them
+inside the caller's transaction marked a row `delivered` while the framework held its listeners
+until the commit, so a listener failing then was not retried (and the caller's commit returned an
+`AfterCommitError`). A caller's transaction on another connection than egypay's storage doesn't
+hold egypay's rows, so those are delivered at once.
+
+## Provider calls inside the caller's transaction
+
+`Driver` refuses provider calls inside egypay's own transactions (R52). A call made from inside
+the caller's transaction is allowed, as in 0.3.1: refusing it would break callers that are correct
+today, and R52 names egypay's transactions. The Go port refuses it; a rollback of the caller's
+transaction can't undo what the provider did, so prefer calling egypay outside your transactions.
+
+## Payouts under R52
+
+`Payouts::send` and `Payouts::sync` check `outside_transaction` before calling the payout gateway,
+as `Driver` does for every payment operation: inside an egypay transaction they fail with
+`Error::Framework`, and a refused send stores no `payment_payouts` row (the check runs after the
+idempotency-key lookup and before the insert). Scenario `S-CARD-004` (spec 1.0.1).

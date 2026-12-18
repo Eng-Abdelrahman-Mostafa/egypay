@@ -68,3 +68,20 @@ scenarios:
       call.
       When the provider reports it succeeded and the payout is synced,
       Then it is `succeeded` with completed_at set (payment_payouts).
+  - id: S-CARD-004
+    title: "Payout provider calls are refused inside a database transaction"
+    requirements: [R52, R63]
+    profile: extended
+    rust: tests/cards.rs::payout_provider_calls_are_refused_inside_a_database_transaction
+    description: |
+      Given the standard setup and a fake payout gateway.
+      When 5000 is sent to wallet 01012345678 (idempotency key payout-tx) inside an egypay database
+      transaction,
+      Then it fails with `framework`, the provider got no send and payment_payouts has no row.
+      When it is sent outside any transaction,
+      Then the provider got 1 send and the payout is `pending`.
+      When the provider reports it succeeded and the payout is synced inside an egypay database
+      transaction,
+      Then it fails with `framework` and the payout is still `pending`.
+      When it is synced outside any transaction,
+      Then it is `succeeded`.

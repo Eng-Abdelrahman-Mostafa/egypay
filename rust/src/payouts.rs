@@ -401,6 +401,8 @@ impl Payouts {
             return Ok(existing);
         }
 
+        // As every provider call (R52): a slow provider would hold egypay's row locks.
+        crate::manager::outside_transaction(provider)?;
         let reference = format!("po_{}", &crate::checkout::new_reference()[4..]);
         let destination = crypt
             .encrypt_string(&request.destination)
@@ -508,6 +510,7 @@ impl Payouts {
             .config()
             .clone();
         let gateway = egypay.payout_gateway(&config.driver)?;
+        crate::manager::outside_transaction(&payout.provider)?;
         let result = gateway
             .status(
                 &config,

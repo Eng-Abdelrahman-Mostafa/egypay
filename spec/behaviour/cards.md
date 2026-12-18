@@ -22,4 +22,6 @@ Scenarios: `S-CARD-*`, the Kashier and Stripe pipelines.
 A payout is sent with a caller-supplied idempotency key to a bank account, mobile wallet or
 InstaPay destination, stored in `payment_payouts`, and inquired for its status. A payout whose
 outcome is unknown is never sent again. Real payout drivers exist only where the provider documents
-the API publicly; the fake payout driver pins the behaviour.
+the API publicly; the fake payout driver pins the behaviour. Payout provider calls (sending and
+inquiring) are refused inside an egypay database transaction like every other provider call (R52,
+`S-CARD-004`); a refused send stores nothing.

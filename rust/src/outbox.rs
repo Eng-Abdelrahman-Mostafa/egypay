@@ -147,9 +147,43 @@ fn text<'a>(payload: &'a Value, key: &str) -> Option<&'a str> {
 }
 
 impl Payments {
-    /// Deliver outbox rows just written for `owner` (after their transaction committed). Errors
-    /// are logged and left for [`deliver_outbox`](Self::deliver_outbox).
+    /// Deliver outbox rows just written for `owner`, once they are committed. Errors are logged
+    /// and left for [`deliver_outbox`](Self::deliver_outbox).
+    ///
+    /// egypay's own transaction has committed when this runs, but it may have been a savepoint
+    /// of the caller's transaction on the same connection: then the rows are delivered once the
+    /// caller commits, and never when it rolls back (which removes them). Delivered inside the
+    /// caller's transaction, a row would be marked delivered before its listeners ran (the
+    /// framework holds them until the commit), so a listener failing then would never be retried.
     pub(crate) async fn deliver(&self, owner: &Owner, outbox: Outbox) {
+        if outbox.ids.is_empty() {
+            return;
+        }
+        let payments = self.clone();
+        let later = owner.clone();
+        let deferred = self
+            .in_storage(owner, async move {
+                if !laravel::db::in_transaction().unwrap_or(false) {
+                    return Ok(Some(outbox));
+                }
+                laravel::db::after_commit(move || async move {
+                    payments.deliver_now(&later, outbox).await;
+                    Ok(())
+                })
+                .await?;
+                Ok(None)
+            })
+            .await;
+        match deferred {
+            Ok(Some(outbox)) => self.deliver_now(owner, outbox).await,
+            Ok(None) => {}
+            Err(error) => {
+                tracing::error!(owner = %owner, error = %error, "egypay could not defer an outbox delivery to the commit");
+            }
+        }
+    }
+
+    async fn deliver_now(&self, owner: &Owner, outbox: Outbox) {
         for id in outbox.ids {
             if let Err(error) = self.deliver_one(owner, id).await {
                 tracing::error!(owner = %owner, outbox = id, error = %error, "egypay could not deliver an outbox row");
