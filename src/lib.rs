@@ -31,6 +31,7 @@ pub mod overrides;
 pub mod payments;
 pub mod payouts;
 pub mod provider;
+mod routed;
 pub mod routes;
 pub mod routing;
 pub mod scope;

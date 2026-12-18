@@ -389,7 +389,10 @@ async fn process_inner(
         && event.status == PaymentStatus::Paid
         && payment.payment_ref().save_card_for.is_some()
         && capabilities.supports(Operation::Inquire);
+    // An event that asks for the merchant's completion call (a PayPal approval) goes through the
+    // inquiry, which completes it once.
     let trust_payload = capabilities.signature_covers_outcome
+        && event.completion.is_none()
         && (event.kind == WebhookKind::Payment || !capabilities.supports(Operation::Inquire));
     let applied = if trust_payload {
         let update = Update::from_webhook(&event).policy(driver.config().amount_policy());

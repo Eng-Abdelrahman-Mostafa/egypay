@@ -23,6 +23,14 @@
 //! | `EGYPAY_ROUTE` | gateways tried in order for routed checkouts (primary first) | the default driver |
 //! | `EGYPAY_CIRCUIT_THRESHOLD` | consecutive outages that open a gateway's circuit, `0` = off | `5` |
 //! | `EGYPAY_CIRCUIT_COOLDOWN` | seconds a circuit stays open | `60` |
+//! | `EGYPAY_ROUTING_RULES` | routing rules (a rule-set JSON document), central | none (0.2 routing) |
+//! | `EGYPAY_ROUTING_RULES_PATH` | a file holding the rule set (instead of the variable) | — |
+//! | `EGYPAY_ROUTING_RULES_TABLE` | read rules from the `payment_routing_rules` table too | `false` |
+//! | `EGYPAY_ROUTING_ADMIN_ROUTES` | expose the routing admin routes (simulate, validate, rules) | `false` |
+//! | `EGYPAY_FX_RATES` | static exchange rates, `USD:EGP=48.25,SAR:EGP=13.10` | none |
+//! | `EGYPAY_FX_ROUNDING` | `half_up`, `half_even`, `floor`, … | `half_up` |
+//! | `EGYPAY_FX_MARKUP_BPS` | spread added before rounding, in basis points | `0` |
+//! | `EGYPAY_FX_QUOTE_TTL` | seconds an intent's exchange rate stays locked | `1800` |
 //! | `EGYPAY_CALLBACK_GATEWAYS` | gateways the single callback URL tries | every configured one |
 //! | `EGYPAY_<DRIVER>_ENABLED`, `_METHODS`, `_CURRENCIES`, `_MIN_MINOR`, `_MAX_MINOR`, `_AMOUNT_POLICY`, `_LABEL`, `_LOGO` | per-gateway availability and display (see [`DriverConfig::is_enabled`]) | enabled, everything |
 //! | `APP_URL` | base of the webhook URLs sent to providers | `http://localhost` |
@@ -499,6 +507,24 @@ pub struct RoutingConfig {
     pub circuit_threshold: u32,
     /// Seconds an open circuit stays open.
     pub circuit_cooldown_seconds: u64,
+    /// Central routing rules from the configuration (`EGYPAY_ROUTING_RULES`/`_PATH`).
+    #[serde(default)]
+    pub rules: Option<crate::routing::RuleSet>,
+    /// Why the configured rules couldn't be read: routing fails closed until it is fixed.
+    #[serde(default)]
+    pub rules_error: Option<String>,
+    /// Read rules from the `payment_routing_rules` table too.
+    #[serde(default)]
+    pub rules_table: bool,
+    /// Register the routing admin routes.
+    #[serde(default)]
+    pub admin_routes: bool,
+    /// FX rounding, markup and quote lifetime.
+    #[serde(default)]
+    pub fx: crate::fx::FxSettings,
+    /// Static rates (`EGYPAY_FX_RATES`).
+    #[serde(default)]
+    pub rates: Option<String>,
 }
 
 impl Default for RoutingConfig {
@@ -507,6 +533,12 @@ impl Default for RoutingConfig {
             route: Vec::new(),
             circuit_threshold: 5,
             circuit_cooldown_seconds: 60,
+            rules: None,
+            rules_error: None,
+            rules_table: false,
+            admin_routes: false,
+            fx: crate::fx::FxSettings::default(),
+            rates: None,
         }
     }
 }
@@ -596,6 +628,45 @@ impl EgypayConfig {
         if let Some(seconds) = env.get::<u64>("EGYPAY_CIRCUIT_COOLDOWN") {
             config.routing.circuit_cooldown_seconds = seconds;
         }
+        let rules_text = env.get::<String>("EGYPAY_ROUTING_RULES").or_else(|| {
+            env.get::<String>("EGYPAY_ROUTING_RULES_PATH").map(
+                |path| match std::fs::read_to_string(&path) {
+                    Ok(text) => text,
+                    Err(error) => {
+                        config.routing.rules_error =
+                            Some(format!("EGYPAY_ROUTING_RULES_PATH `{path}`: {error}"));
+                        String::new()
+                    }
+                },
+            )
+        });
+        if let Some(text) = rules_text.filter(|text| !text.trim().is_empty()) {
+            match crate::routing::RuleSet::from_json(&text) {
+                Ok(rules) => config.routing.rules = Some(rules),
+                Err(error) => config.routing.rules_error = Some(error.to_string()),
+            }
+        }
+        if let Some(table) = env.get::<bool>("EGYPAY_ROUTING_RULES_TABLE") {
+            config.routing.rules_table = table;
+        }
+        if let Some(admin) = env.get::<bool>("EGYPAY_ROUTING_ADMIN_ROUTES") {
+            config.routing.admin_routes = admin;
+        }
+        if let Some(rates) = env.get::<String>("EGYPAY_FX_RATES") {
+            config.routing.rates = Some(rates);
+        }
+        if let Some(rounding) = env
+            .get::<String>("EGYPAY_FX_ROUNDING")
+            .and_then(|value| value.parse().ok())
+        {
+            config.routing.fx.rounding = rounding;
+        }
+        if let Some(markup) = env.get::<u32>("EGYPAY_FX_MARKUP_BPS") {
+            config.routing.fx.markup_bps = markup;
+        }
+        if let Some(ttl) = env.get::<i64>("EGYPAY_FX_QUOTE_TTL") {
+            config.routing.fx.quote_ttl_seconds = ttl.max(60);
+        }
         if let Some(gateways) = env.get::<String>("EGYPAY_CALLBACK_GATEWAYS") {
             config.callback_gateways = list(&gateways);
         }
@@ -648,6 +719,27 @@ impl EgypayConfig {
     #[must_use]
     pub fn with_route<I: IntoIterator<Item = S>, S: Into<String>>(mut self, route: I) -> Self {
         self.routing.route = route.into_iter().map(Into::into).collect();
+        self
+    }
+
+    /// Set the central routing rules.
+    #[must_use]
+    pub fn with_rules(mut self, rules: crate::routing::RuleSet) -> Self {
+        self.routing.rules = Some(rules);
+        self
+    }
+
+    /// Set static exchange rates (`USD:EGP=48.25,SAR:EGP=13.10`).
+    #[must_use]
+    pub fn with_rates(mut self, rates: impl Into<String>) -> Self {
+        self.routing.rates = Some(rates.into());
+        self
+    }
+
+    /// Set the FX settings.
+    #[must_use]
+    pub fn with_fx(mut self, fx: crate::fx::FxSettings) -> Self {
+        self.routing.fx = fx;
         self
     }
 

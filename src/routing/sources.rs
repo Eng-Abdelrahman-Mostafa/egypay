@@ -118,19 +118,32 @@ impl RulesSource for StaticRules {
 #[derive(Debug, Clone, Default)]
 pub struct ConfigRules {
     rules: Option<RuleSet>,
+    error: Option<String>,
 }
 
 impl ConfigRules {
-    /// These rules (from [`RoutingConfig::rules`](crate::config::RoutingConfig::rules)).
+    /// These rules.
     #[must_use]
     pub fn new(rules: Option<RuleSet>) -> Self {
-        Self { rules }
+        Self { rules, error: None }
+    }
+
+    /// The configured rules, or the error reading them (routing then fails closed).
+    #[must_use]
+    pub fn from_config(config: &crate::config::RoutingConfig) -> Self {
+        Self {
+            rules: config.rules.clone(),
+            error: config.rules_error.clone(),
+        }
     }
 }
 
 #[async_trait]
 impl RulesSource for ConfigRules {
     async fn rules(&self, owner: &Owner) -> Result<Vec<RuleLayer>> {
+        if let Some(error) = &self.error {
+            return Err(Error::Config(format!("routing rules: {error}")));
+        }
         Ok(match (&self.rules, owner) {
             (Some(rules), Owner::Central) => vec![RuleLayer::central("config", rules.clone())],
             _ => Vec::new(),

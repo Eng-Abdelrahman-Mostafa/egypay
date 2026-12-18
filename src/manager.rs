@@ -26,6 +26,36 @@ struct Inner {
     payouts: RwLock<BTreeMap<String, Arc<dyn crate::payouts::PayoutGateway>>>,
     fakes: RwLock<BTreeMap<String, Arc<dyn Gateway>>>,
     keys: RwLock<Arc<dyn crate::keys::KeyStore>>,
+    rules: RwLock<crate::routing::RulesSources>,
+    rates: RwLock<crate::fx::Rates>,
+}
+
+fn default_rules(config: &EgypayConfig) -> crate::routing::RulesSources {
+    let mut sources = crate::routing::RulesSources::new();
+    if config.routing.rules.is_some() || config.routing.rules_error.is_some() {
+        sources = sources.with(crate::routing::ConfigRules::from_config(&config.routing));
+    }
+    sources = sources.with(crate::routing::SettingsRules::new());
+    if config.routing.rules_table {
+        sources = sources.with(crate::routing::DatabaseRules::new());
+    }
+    sources
+}
+
+fn default_rates(config: &EgypayConfig) -> crate::fx::Rates {
+    match config
+        .routing
+        .rates
+        .as_deref()
+        .map(crate::fx::StaticRates::parse)
+    {
+        Some(Ok(rates)) => crate::fx::Rates::new(rates),
+        Some(Err(error)) => {
+            tracing::error!(error = %error, "egypay ignored EGYPAY_FX_RATES");
+            crate::fx::Rates::default()
+        }
+        None => crate::fx::Rates::default(),
+    }
 }
 
 /// The payment manager, like Laravel's `Manager`: drivers by name, a default driver from config,
@@ -73,7 +103,6 @@ impl Egypay {
             .collect();
         Self {
             inner: Arc::new(Inner {
-                config,
                 gateways: RwLock::new(gateways),
                 resolver: RwLock::new(Arc::new(ConfigCredentials)),
                 fees: RwLock::new(FeeSchedule::default()),
@@ -81,6 +110,9 @@ impl Egypay {
                 payouts: RwLock::new(payouts),
                 fakes: RwLock::new(BTreeMap::new()),
                 keys: RwLock::new(Arc::new(crate::keys::HttpKeyStore::new())),
+                rules: RwLock::new(default_rules(&config)),
+                rates: RwLock::new(default_rates(&config)),
+                config,
             }),
         }
     }
@@ -116,6 +148,50 @@ impl Egypay {
                 .read()
                 .unwrap_or_else(PoisonError::into_inner),
         )
+    }
+
+    /// The routing rule sources, in order. By default: the configured rules
+    /// (`EGYPAY_ROUTING_RULES`), the `routing_rules` setting of the `egypay` group, and with
+    /// `EGYPAY_ROUTING_RULES_TABLE` the `payment_routing_rules` table. With no rules anywhere,
+    /// routing is exactly 0.2's.
+    #[must_use]
+    pub fn rules_sources(&self) -> crate::routing::RulesSources {
+        self.inner
+            .rules
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Replace the routing rule sources.
+    pub fn set_rules_sources(&self, sources: crate::routing::RulesSources) -> &Self {
+        *self
+            .inner
+            .rules
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = sources;
+        self
+    }
+
+    /// The exchange-rate source (none by default; `EGYPAY_FX_RATES` sets static rates).
+    #[must_use]
+    pub fn rates(&self) -> crate::fx::Rates {
+        self.inner
+            .rates
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Replace the exchange-rate source (for example a
+    /// [`MoneyRates`](crate::fx::MoneyRates) over a `laravel-money` provider).
+    pub fn set_rates(&self, rates: crate::fx::Rates) -> &Self {
+        *self
+            .inner
+            .rates
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = rates;
+        self
     }
 
     /// Replace the fee schedule.

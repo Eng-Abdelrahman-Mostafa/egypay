@@ -33,6 +33,8 @@ pub const INTENTS: &str = "payment_intents";
 pub const OUTBOX: &str = "payment_outbox";
 /// The saved cards table.
 pub const CARDS: &str = "payment_saved_cards";
+pub(crate) const PROVIDER_CUSTOMERS: &str = "payment_provider_customers";
+pub(crate) const QUOTES: &str = "payment_fx_quotes";
 /// The payouts table.
 pub const PAYOUTS: &str = "payment_payouts";
 
@@ -216,6 +218,20 @@ pub(crate) struct TransactionRow {
     needs_review: bool,
     review_reason: Option<String>,
     paid_minor: Option<i64>,
+    fx_quote_id: Option<i64>,
+    base_amount_minor: Option<i64>,
+    base_currency: Option<String>,
+    routing_rule: Option<String>,
+    settled_minor: Option<i64>,
+    settled_currency: Option<String>,
+    payer_country: Option<String>,
+    customer_paid_minor: Option<i64>,
+    customer_paid_currency: Option<String>,
+    completion_requested_at: Option<Timestamp>,
+}
+
+fn money_of(minor: Option<i64>, currency: Option<&str>) -> Option<Money> {
+    Some(Money::new(minor?, Currency::new(currency?).ok()?))
 }
 
 /// A stored payment.
@@ -296,6 +312,27 @@ pub struct PaymentTransaction {
     pub review_reason: Option<String>,
     /// The amount the provider reported when it settled.
     pub paid: Option<Money>,
+    /// For an attempt in another currency than its intent: the intent amount it collects.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub base_amount: Option<Money>,
+    /// The locked exchange-rate quote the amount came from.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fx_quote_id: Option<i64>,
+    /// The route rule that chose this gateway.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub routing_rule: Option<String>,
+    /// What the merchant receives, as the provider reported it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub settled: Option<Money>,
+    /// The country of the card or account that paid, as the provider reported it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub payer_country: Option<String>,
+    /// What the customer paid in their own currency, when the provider converted.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub customer_paid: Option<Money>,
+    /// When the merchant's completion call (PayPal capture) was claimed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub completion_requested_at: Option<Timestamp>,
     #[serde(skip)]
     pub(crate) fingerprint: Option<String>,
 }
@@ -345,6 +382,16 @@ impl PaymentTransaction {
             needs_review: row.needs_review,
             review_reason: row.review_reason,
             paid,
+            base_amount: money_of(row.base_amount_minor, row.base_currency.as_deref()),
+            fx_quote_id: row.fx_quote_id,
+            routing_rule: row.routing_rule,
+            settled: money_of(row.settled_minor, row.settled_currency.as_deref()),
+            payer_country: row.payer_country,
+            customer_paid: money_of(
+                row.customer_paid_minor,
+                row.customer_paid_currency.as_deref(),
+            ),
+            completion_requested_at: row.completion_requested_at,
             fingerprint: row.fingerprint,
         })
     }
@@ -474,6 +521,9 @@ pub struct PaymentRefund {
     pub created_at: Option<Timestamp>,
     /// Updated.
     pub updated_at: Option<Timestamp>,
+    /// For a refund asked in the intent's currency: that amount.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub base_amount_minor: Option<i64>,
 }
 
 impl PaymentRefund {
@@ -551,6 +601,15 @@ pub(crate) struct NewTransaction<'a> {
     pub metadata: &'a Map<String, Value>,
     pub intent_id: Option<i64>,
     pub beneficiary_id: &'a str,
+    pub routed: Option<&'a RoutedColumns>,
+}
+
+/// What a rules-routed attempt records besides a plain one.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct RoutedColumns {
+    pub base_amount: Option<Money>,
+    pub fx_quote_id: Option<i64>,
+    pub routing_rule: Option<String>,
 }
 
 /// Insert a pending transaction; `None` when the reference or idempotency key is taken.
@@ -577,6 +636,23 @@ pub(crate) async fn insert_transaction(new: NewTransaction<'_>) -> Result<Option
         .set("needs_review", false)
         .set("created_at", now)
         .set("updated_at", now);
+    let values = match new.routed {
+        Some(routed) => values
+            .set(
+                "base_amount_minor",
+                routed.base_amount.as_ref().map(|m| m.minor),
+            )
+            .set(
+                "base_currency",
+                routed
+                    .base_amount
+                    .as_ref()
+                    .map(|m| m.currency.code().to_owned()),
+            )
+            .set("fx_quote_id", routed.fx_quote_id)
+            .set("routing_rule", routed.routing_rule.clone()),
+        None => values,
+    };
     let inserted = table(TRANSACTIONS).insert_or_ignore(values).await?;
     if inserted == 0 {
         return Ok(None);
@@ -675,6 +751,30 @@ pub(crate) async fn update_if_status(id: i64, from: PaymentStatus, values: Value
     let updated = table(TRANSACTIONS)
         .filter(col("id").eq(id) & col("status").eq(from.as_str().to_owned()))
         .update(values.set("updated_at", now()))
+        .await?;
+    Ok(updated == 1)
+}
+
+/// Claim the completion call of an open attempt (unclaimed, or claimed more than
+/// `stale_seconds` ago by a request that died). Whether this request won.
+pub(crate) async fn claim_completion(id: i64, stale_seconds: i64) -> Result<bool> {
+    let now = now();
+    let stale = now - laravel::time::SignedDuration::from_secs(stale_seconds);
+    let updated = table(TRANSACTIONS)
+        .filter(
+            col("id").eq(id)
+                & col("status").is_in(vec![
+                    PaymentStatus::Pending.as_str().to_owned(),
+                    PaymentStatus::RequiresAction.as_str().to_owned(),
+                ])
+                & (col("completion_requested_at").is_null()
+                    | col("completion_requested_at").lt(stale)),
+        )
+        .update(
+            Values::new()
+                .set("completion_requested_at", now)
+                .set("updated_at", now),
+        )
         .await?;
     Ok(updated == 1)
 }
@@ -1228,6 +1328,10 @@ pub(crate) struct IntentRow {
     paid_at: Option<Timestamp>,
     created_at: Option<Timestamp>,
     updated_at: Option<Timestamp>,
+    routing_decision: Option<String>,
+    rules_hash: Option<String>,
+    country: Option<String>,
+    context: Option<String>,
 }
 
 /// A payment intent: what is to be paid, before a gateway is chosen. Every gateway attempt is a
@@ -1268,6 +1372,18 @@ pub struct PaymentIntent {
     pub created_at: Option<Timestamp>,
     /// Updated.
     pub updated_at: Option<Timestamp>,
+    /// The hash of the routing rules its decision was taken with (`None`: no rules applied).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rules_hash: Option<String>,
+    /// The resolved customer country.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub country: Option<String>,
+    /// The stored routing plan (steps 1–3 of the evaluation), with its trace.
+    #[serde(skip)]
+    pub(crate) routing_decision: Option<Value>,
+    /// The routing context, redacted.
+    #[serde(skip)]
+    pub(crate) context: Option<Value>,
     #[serde(skip)]
     pub(crate) fingerprint: Option<String>,
 }
@@ -1291,6 +1407,10 @@ impl PaymentIntent {
             paid_at: row.paid_at,
             created_at: row.created_at,
             updated_at: row.updated_at,
+            rules_hash: row.rules_hash,
+            country: row.country,
+            routing_decision: from_json_text(row.routing_decision.as_deref()),
+            context: from_json_text(row.context.as_deref()),
             fingerprint: row.fingerprint,
         })
     }
@@ -1371,6 +1491,11 @@ pub(crate) async fn find_intent(tenant_id: &str, reference: &str) -> Result<Opti
         col("tenant_id").eq(tenant_id.to_owned()) & col("reference").eq(reference.to_owned()),
     ))
     .await
+}
+
+/// An intent by id.
+pub(crate) async fn find_intent_id(id: i64) -> Result<Option<PaymentIntent>> {
+    first_intent(table(INTENTS).filter(col("id").eq(id))).await
 }
 
 /// An intent by idempotency key within an owner.
