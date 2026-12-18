@@ -2,6 +2,7 @@ package egypay_test
 
 import (
 	"context"
+	"go.laravel.com/laraveltest"
 	"log/slog"
 	"slices"
 	"sync"
@@ -226,6 +227,11 @@ func TestScenarioTenancy005StorageComesFromTheEnvironment(t *testing.T) {
 	if storage := egypay.FromEnv(egypay.MapEnv(map[string]string{"EGYPAY_STORAGE": "scoped"})).Storage; storage != gateway.StorageScoped {
 		t.Fatalf("storage %s", storage)
 	}
+	// And through an application: the package reads the application's environment.
+	client := newApp(t, nil, laraveltest.Env(map[string]string{"EGYPAY_STORAGE": "scoped"}))
+	if storage := egypay.From(client.Context()).Config().Storage; storage != gateway.StorageScoped {
+		t.Fatalf("application storage %s", storage)
+	}
 }
 
 func TestScenarioTenancy006CentralStorageIsTheDefault(t *testing.T) {
@@ -235,6 +241,10 @@ func TestScenarioTenancy006CentralStorageIsTheDefault(t *testing.T) {
 	}
 	if storage := egypaytest.Config().Storage; storage != gateway.StorageCentral {
 		t.Fatalf("test storage %s", storage)
+	}
+	client := newApp(t, nil)
+	if storage := egypay.From(client.Context()).Config().Storage; storage != gateway.StorageCentral {
+		t.Fatalf("application storage %s", storage)
 	}
 }
 

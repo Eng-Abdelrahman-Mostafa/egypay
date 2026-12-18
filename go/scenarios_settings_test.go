@@ -19,9 +19,10 @@ import (
 const fakeSettingsGroup = "payment_gateway_fake"
 
 // settingsArea migrates the settings table next to egypay's and makes the fake gateway's
-// credentials come from settings group payment_gateway_fake (decrypted with crypt): the
-// webhook secret (encrypted), the label, the mode and whether it is enabled.
-func settingsArea(t *testing.T, h *egypaytest.Harness, provider *egypay.DatabaseSettings, crypt *settings.Crypt) {
+// credentials come from settings group payment_gateway_fake (decrypted with the application's
+// APP_KEY, which newSettingsCrypt sets): the webhook secret (encrypted), the label, the mode and
+// whether it is enabled.
+func settingsArea(t *testing.T, h *egypaytest.Harness, provider *egypay.DatabaseSettings, _ *settings.Crypt) {
 	t.Helper()
 	if _, err := (db.Migrator{DB: h.DB, Migrations: migrations.SettingsTable()}).Migrate(h.DBContext()); err != nil {
 		t.Fatalf("settings table: %v", err)
@@ -31,7 +32,7 @@ func settingsArea(t *testing.T, h *egypaytest.Harness, provider *egypay.Database
 		Encrypted("secret", "webhook_secret").
 		Field("label", "display_name").
 		ModeField("environment").
-		EnabledField("is_active")).WithCrypt(crypt)
+		EnabledField("is_active"))
 	h.Egypay.ResolveCredentialsWith(credentials)
 }
 
@@ -42,9 +43,18 @@ func putSetting(t *testing.T, ctx context.Context, provider *egypay.DatabaseSett
 	}
 }
 
+// settingsAppKey is the application key of the Laravel encryption vectors
+// (spec/fixtures/laravel-crypt.json), as the settings area of the scenarios specifies.
+const settingsAppKey = "base64:KioqKioqKioqKioqKioqKhcXFxcXFxcXFxcXFxcXFxc="
+
+// newSettingsCrypt sets the application key (APP_KEY) the settings reader decrypts with, and
+// returns the same key for writing rows as Laravel would.
 func newSettingsCrypt(t *testing.T) *settings.Crypt {
 	t.Helper()
-	return egypaytest.Must(settings.NewCrypt(settings.GenerateKey(settings.AES256CBC))).In(t)
+	t.Setenv("APP_KEY", settingsAppKey)
+	t.Setenv("APP_PREVIOUS_KEYS", "")
+	t.Setenv("APP_CIPHER", "")
+	return egypaytest.Must(settings.NewCrypt(settingsAppKey)).In(t)
 }
 
 func TestScenarioSettings001CentralAndTenantAccountsComeFromTheirOwnRows(t *testing.T) {
@@ -179,7 +189,7 @@ func TestScenarioSettings004MyFatoorahCredentialsComeFromTheSettingsTable(t *tes
 			Encrypted("webhook_secret", "webhook_secret").
 			Field("country", "country").
 			ModeField("environment").
-			EnabledField("is_active")).WithCrypt(crypt)
+			EnabledField("is_active"))
 		h.Egypay.ResolveCredentialsWith(credentials)
 		ctx := h.DBContext()
 		for _, row := range [][2]any{

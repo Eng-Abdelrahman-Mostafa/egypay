@@ -252,7 +252,10 @@ Credentials (and the routing order) can also come from the `settings` table that
 [spatie/laravel-settings](https://github.com/spatie/laravel-settings) writes, so a PHP admin panel and a Go
 service share one configuration: `NewDatabaseSettings()` reads the rows, decrypting Laravel-encrypted values
 with `APP_KEY` and PHP-serialized ones, and `NewSettingsCredentials(provider)` turns them into each owner's
-gateway credentials.
+gateway credentials. `NewEnvSettings()` reads `EGYPAY__<NAME>` (central), `EGYPAY__LOCKED__<NAME>` and
+`EGYPAY__TENANT_<ID>__<NAME>` variables, `NewCachedSettings(provider)` caches any provider, and with tenancy
+and no provider registered each tenant's own egypay data is used. A central value marked locked can't be
+overridden by a tenant.
 
 ## Integrations
 
