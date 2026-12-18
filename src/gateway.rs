@@ -248,6 +248,9 @@ pub struct Inquiry {
     /// What the merchant receives, in the settlement currency, when reported.
     #[serde(default)]
     pub settled: Option<Money>,
+    /// What the customer paid in their own currency, when the provider converted for them
+    /// (informational: never used to settle).
+    pub customer_paid: Option<Money>,
     /// The provider's response, redacted.
     pub raw: Value,
 }
@@ -360,6 +363,7 @@ impl Inquiry {
             completion: None,
             payer_country: None,
             settled: None,
+            customer_paid: None,
             raw: Value::Null,
         }
     }

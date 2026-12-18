@@ -1,0 +1,180 @@
+{
+  "format": "1",
+  "suite": "egypay.signature.stripe",
+  "operation": "signature.stripe",
+  "profile": "core",
+  "notes": "Stripe-Signature: HMAC-SHA256 over \"{t}.{raw body}\" with the endpoint secret, hex in v1 entries; only t and v1 are read; the timestamp is checked in both directions.",
+  "cases": [
+    {
+      "id": "egypay.signature.stripe.valid",
+      "input": {
+        "payload_base64": "ewogICJpZCI6ICJldnRfdGVzdF93ZWJob29rIiwKICAib2JqZWN0IjogImV2ZW50IiwKICAiZGF0YSI6IHsgIm9iamVjdCI6IHsgImlkIjogInJkcl8xMjMiLCAib2JqZWN0IjogInRlcm1pbmFsLnJlYWRlciIgfSB9Cn0=",
+        "header": "t=1614000000,v1=20fe66ec6ff590869b4e9d0b49b4d2a6e54e0c768f516f9b1eb88dc92dee4590",
+        "secrets": [
+          "whsec_test_secret"
+        ],
+        "now": "1614000010",
+        "tolerance": "300"
+      },
+      "expected": {
+        "result": "verified",
+        "signed_at": "1614000000"
+      }
+    },
+    {
+      "id": "egypay.signature.stripe.wrong_secret",
+      "input": {
+        "payload_base64": "ewogICJpZCI6ICJldnRfdGVzdF93ZWJob29rIiwKICAib2JqZWN0IjogImV2ZW50IiwKICAiZGF0YSI6IHsgIm9iamVjdCI6IHsgImlkIjogInJkcl8xMjMiLCAib2JqZWN0IjogInRlcm1pbmFsLnJlYWRlciIgfSB9Cn0=",
+        "header": "t=1614000000,v1=0da0de5aaab5f3c8f8948dc9574c0b67f17a6cfb561e627462b69f29625c48b3",
+        "secrets": [
+          "whsec_test_secret"
+        ],
+        "now": "1614000010",
+        "tolerance": "300"
+      },
+      "expected": {
+        "result": "invalid_signature"
+      },
+      "note": "v1 computed with whsec_wrong_secret"
+    },
+    {
+      "id": "egypay.signature.stripe.second_secret_while_rolling",
+      "input": {
+        "payload_base64": "ewogICJpZCI6ICJldnRfdGVzdF93ZWJob29rIiwKICAib2JqZWN0IjogImV2ZW50IiwKICAiZGF0YSI6IHsgIm9iamVjdCI6IHsgImlkIjogInJkcl8xMjMiLCAib2JqZWN0IjogInRlcm1pbmFsLnJlYWRlciIgfSB9Cn0=",
+        "header": "t=1614000000,v1=20fe66ec6ff590869b4e9d0b49b4d2a6e54e0c768f516f9b1eb88dc92dee4590",
+        "secrets": [
+          "whsec_old",
+          "whsec_test_secret"
+        ],
+        "now": "1614000010",
+        "tolerance": "300"
+      },
+      "expected": {
+        "result": "verified",
+        "signed_at": "1614000000"
+      }
+    },
+    {
+      "id": "egypay.signature.stripe.stale",
+      "input": {
+        "payload_base64": "ewogICJpZCI6ICJldnRfdGVzdF93ZWJob29rIiwKICAib2JqZWN0IjogImV2ZW50IiwKICAiZGF0YSI6IHsgIm9iamVjdCI6IHsgImlkIjogInJkcl8xMjMiLCAib2JqZWN0IjogInRlcm1pbmFsLnJlYWRlciIgfSB9Cn0=",
+        "header": "t=1614000000,v1=20fe66ec6ff590869b4e9d0b49b4d2a6e54e0c768f516f9b1eb88dc92dee4590",
+        "secrets": [
+          "whsec_test_secret"
+        ],
+        "now": "1614000301",
+        "tolerance": "300"
+      },
+      "expected": {
+        "result": "stale"
+      }
+    },
+    {
+      "id": "egypay.signature.stripe.future",
+      "input": {
+        "payload_base64": "ewogICJpZCI6ICJldnRfdGVzdF93ZWJob29rIiwKICAib2JqZWN0IjogImV2ZW50IiwKICAiZGF0YSI6IHsgIm9iamVjdCI6IHsgImlkIjogInJkcl8xMjMiLCAib2JqZWN0IjogInRlcm1pbmFsLnJlYWRlciIgfSB9Cn0=",
+        "header": "t=1614000000,v1=20fe66ec6ff590869b4e9d0b49b4d2a6e54e0c768f516f9b1eb88dc92dee4590",
+        "secrets": [
+          "whsec_test_secret"
+        ],
+        "now": "1613999699",
+        "tolerance": "300"
+      },
+      "expected": {
+        "result": "stale"
+      }
+    },
+    {
+      "id": "egypay.signature.stripe.edge_of_window",
+      "input": {
+        "payload_base64": "ewogICJpZCI6ICJldnRfdGVzdF93ZWJob29rIiwKICAib2JqZWN0IjogImV2ZW50IiwKICAiZGF0YSI6IHsgIm9iamVjdCI6IHsgImlkIjogInJkcl8xMjMiLCAib2JqZWN0IjogInRlcm1pbmFsLnJlYWRlciIgfSB9Cn0=",
+        "header": "t=1614000000,v1=20fe66ec6ff590869b4e9d0b49b4d2a6e54e0c768f516f9b1eb88dc92dee4590",
+        "secrets": [
+          "whsec_test_secret"
+        ],
+        "now": "1614000300",
+        "tolerance": "300"
+      },
+      "expected": {
+        "result": "verified",
+        "signed_at": "1614000000"
+      }
+    },
+    {
+      "id": "egypay.signature.stripe.extra_entries",
+      "input": {
+        "payload_base64": "ewogICJpZCI6ICJldnRfdGVzdF93ZWJob29rIiwKICAib2JqZWN0IjogImV2ZW50IiwKICAiZGF0YSI6IHsgIm9iamVjdCI6IHsgImlkIjogInJkcl8xMjMiLCAib2JqZWN0IjogInRlcm1pbmFsLnJlYWRlciIgfSB9Cn0=",
+        "header": "t=1614000000,v1=20fe66ec6ff590869b4e9d0b49b4d2a6e54e0c768f516f9b1eb88dc92dee4590,v1=bad_signature,v0=00",
+        "secrets": [
+          "whsec_test_secret"
+        ],
+        "now": "1614000010",
+        "tolerance": "300"
+      },
+      "expected": {
+        "result": "verified",
+        "signed_at": "1614000000"
+      }
+    },
+    {
+      "id": "egypay.signature.stripe.v0_only",
+      "input": {
+        "payload_base64": "ewogICJpZCI6ICJldnRfdGVzdF93ZWJob29rIiwKICAib2JqZWN0IjogImV2ZW50IiwKICAiZGF0YSI6IHsgIm9iamVjdCI6IHsgImlkIjogInJkcl8xMjMiLCAib2JqZWN0IjogInRlcm1pbmFsLnJlYWRlciIgfSB9Cn0=",
+        "header": "t=1614000000,v0=00",
+        "secrets": [
+          "whsec_test_secret"
+        ],
+        "now": "1614000010",
+        "tolerance": "300"
+      },
+      "expected": {
+        "result": "missing_signature"
+      }
+    },
+    {
+      "id": "egypay.signature.stripe.no_header",
+      "input": {
+        "payload_base64": "ewogICJpZCI6ICJldnRfdGVzdF93ZWJob29rIiwKICAib2JqZWN0IjogImV2ZW50IiwKICAiZGF0YSI6IHsgIm9iamVjdCI6IHsgImlkIjogInJkcl8xMjMiLCAib2JqZWN0IjogInRlcm1pbmFsLnJlYWRlciIgfSB9Cn0=",
+        "header": null,
+        "secrets": [
+          "whsec_test_secret"
+        ],
+        "now": "1614000010",
+        "tolerance": "300"
+      },
+      "expected": {
+        "result": "missing_signature"
+      }
+    },
+    {
+      "id": "egypay.signature.stripe.no_timestamp",
+      "input": {
+        "payload_base64": "ewogICJpZCI6ICJldnRfdGVzdF93ZWJob29rIiwKICAib2JqZWN0IjogImV2ZW50IiwKICAiZGF0YSI6IHsgIm9iamVjdCI6IHsgImlkIjogInJkcl8xMjMiLCAib2JqZWN0IjogInRlcm1pbmFsLnJlYWRlciIgfSB9Cn0=",
+        "header": "v1=20fe66ec6ff590869b4e9d0b49b4d2a6e54e0c768f516f9b1eb88dc92dee4590",
+        "secrets": [
+          "whsec_test_secret"
+        ],
+        "now": "1614000010",
+        "tolerance": "300"
+      },
+      "expected": {
+        "result": "invalid_signature"
+      }
+    },
+    {
+      "id": "egypay.signature.stripe.tampered_body_timestamp",
+      "input": {
+        "payload_base64": "ewogICJpZCI6ICJldnRfdGVzdF93ZWJob29rIiwKICAib2JqZWN0IjogImV2ZW50IiwKICAiZGF0YSI6IHsgIm9iamVjdCI6IHsgImlkIjogInJkcl8xMjMiLCAib2JqZWN0IjogInRlcm1pbmFsLnJlYWRlciIgfSB9Cn0=",
+        "header": "t=1614000001,v1=20fe66ec6ff590869b4e9d0b49b4d2a6e54e0c768f516f9b1eb88dc92dee4590",
+        "secrets": [
+          "whsec_test_secret"
+        ],
+        "now": "1614000010",
+        "tolerance": "300"
+      },
+      "expected": {
+        "result": "invalid_signature"
+      }
+    }
+  ]
+}

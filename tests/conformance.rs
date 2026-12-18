@@ -363,3 +363,148 @@ fn fx_refund_share() {
     }
     report(&failures);
 }
+
+fn signature_result(result: &egypay::Result<impl Sized>) -> &'static str {
+    match result {
+        Ok(_) => "verified",
+        Err(egypay::Error::MissingSignature { .. }) => "missing_signature",
+        Err(egypay::Error::InvalidSignature { .. }) => "invalid_signature",
+        Err(egypay::Error::StaleCallback { .. }) => "stale",
+        Err(other) => panic!("unexpected error: {other}"),
+    }
+}
+
+fn base64(value: &Value) -> Vec<u8> {
+    use base64::Engine as _;
+    base64::engine::general_purpose::STANDARD
+        .decode(value.as_str().unwrap())
+        .unwrap()
+}
+
+#[test]
+fn stripe_signatures() {
+    for case in suite("signature/stripe.json") {
+        let input = &case["input"];
+        let secrets: Vec<&str> = input["secrets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s.as_str().unwrap())
+            .collect();
+        let result = egypay::drivers::stripe::verify_signature(
+            "stripe",
+            input["header"].as_str(),
+            &base64(&input["payload_base64"]),
+            &secrets,
+            input["now"].as_str().unwrap().parse().unwrap(),
+            input["tolerance"].as_str().unwrap().parse().unwrap(),
+        );
+        assert_eq!(
+            signature_result(&result),
+            case["expected"]["result"].as_str().unwrap(),
+            "{}",
+            case["id"]
+        );
+        if let Some(at) = case["expected"].get("signed_at") {
+            assert_eq!(result.unwrap().to_string(), at.as_str().unwrap());
+        }
+    }
+}
+
+#[cfg(feature = "paypal")]
+mod paypal {
+    use std::sync::Mutex;
+
+    use async_trait::async_trait;
+    use egypay::drivers::paypal;
+    use egypay::{DriverConfig, IncomingRequest, Mode};
+
+    use super::*;
+
+    /// Serves the test certificate and records what was fetched.
+    struct Recording {
+        certificate: Vec<u8>,
+        fetched: Mutex<Vec<String>>,
+    }
+
+    #[async_trait]
+    impl egypay::keys::KeyStore for Recording {
+        async fn fetch(&self, _driver: &str, url: &str) -> egypay::Result<Vec<u8>> {
+            self.fetched.lock().unwrap().push(url.to_owned());
+            Ok(self.certificate.clone())
+        }
+    }
+
+    #[test]
+    fn crc32() {
+        let suite: Value = serde_json::from_str(
+            &std::fs::read_to_string(
+                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                    .join("spec/vectors/egypay/signature/paypal.json"),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        for case in suite["crc32"].as_array().unwrap() {
+            assert_eq!(
+                paypal::crc32(&base64(&case["input_base64"])).to_string(),
+                case["expected"].as_str().unwrap()
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn signatures() {
+        for case in suite("signature/paypal.json") {
+            let input = &case["input"];
+            let certificate = std::fs::read(
+                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                    .join(input["certificate"].as_str().unwrap()),
+            )
+            .unwrap();
+            let keys = Recording {
+                certificate,
+                fetched: Mutex::new(Vec::new()),
+            };
+            let mut config = DriverConfig::new("paypal")
+                .option("webhook_id", input["webhook_id"].as_str().unwrap());
+            if input["mode"] == "live" {
+                config.mode = Mode::Live;
+            }
+            if input.get("accept_simulator") == Some(&Value::Bool(true)) {
+                config = config.option("accept_simulator", "true");
+            }
+            let mut request = IncomingRequest::post(base64(&input["body_base64"]));
+            for (name, value) in input["headers"].as_object().unwrap() {
+                request = request.header(name, value.as_str().unwrap());
+            }
+            let now: i64 = input["now"].as_str().unwrap().parse().unwrap();
+            let result = paypal::verify_transmission(&config, &request, &keys, now).await;
+            let id = case["id"].as_str().unwrap();
+            assert_eq!(
+                signature_result(&result),
+                case["expected"]["result"].as_str().unwrap(),
+                "{id}"
+            );
+            let fetched = !keys.fetched.lock().unwrap().is_empty();
+            assert_eq!(
+                fetched,
+                case["expected"]["fetched"] == true,
+                "{id}: fetched"
+            );
+            if let Some(message) = case["expected"].get("message") {
+                let headers = &input["headers"];
+                assert_eq!(
+                    paypal::signed_message(
+                        headers["paypal-transmission-id"].as_str().unwrap(),
+                        headers["paypal-transmission-time"].as_str().unwrap(),
+                        input["webhook_id"].as_str().unwrap(),
+                        &base64(&input["body_base64"]),
+                    ),
+                    message.as_str().unwrap(),
+                    "{id}"
+                );
+            }
+        }
+    }
+}

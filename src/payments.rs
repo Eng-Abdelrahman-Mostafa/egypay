@@ -87,6 +87,7 @@ pub(crate) struct Update {
     pub card: Option<CardToken>,
     pub payer_country: Option<String>,
     pub settled: Option<Money>,
+    pub customer_paid: Option<Money>,
 }
 
 impl Update {
@@ -106,6 +107,7 @@ impl Update {
             card: None,
             payer_country: None,
             settled: None,
+            customer_paid: None,
         }
     }
 
@@ -130,6 +132,7 @@ impl Update {
             card: inquiry.card,
             payer_country: inquiry.payer_country,
             settled: inquiry.settled,
+            customer_paid: inquiry.customer_paid,
         }
     }
 
@@ -160,6 +163,7 @@ impl Update {
             },
             payer_country: event.payer_country.clone(),
             settled: None,
+            customer_paid: None,
         }
     }
 }
@@ -1663,6 +1667,14 @@ async fn apply_locked(id: i64, update: Update) -> Result<(Applied, Outbox)> {
         extra = extra
             .set("settled_minor", settled.minor)
             .set("settled_currency", settled.currency.code().to_owned());
+        extra_touched = true;
+    }
+    if current.customer_paid.is_none()
+        && let Some(paid) = &update.customer_paid
+    {
+        extra = extra
+            .set("customer_paid_minor", paid.minor)
+            .set("customer_paid_currency", paid.currency.code().to_owned());
         extra_touched = true;
     }
     if extra_touched {

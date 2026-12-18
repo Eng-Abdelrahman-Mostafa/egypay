@@ -848,6 +848,7 @@ version = "0.2.1"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
+ "crc32fast",
  "form_urlencoded",
  "hex",
  "hmac 0.12.1",
@@ -856,6 +857,7 @@ dependencies = [
  "laravel-rust-moneyable",
  "laravel-rust-tenants",
  "rand 0.9.5",
+ "ring",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -866,6 +868,7 @@ dependencies = [
  "tokio",
  "tracing",
  "url",
+ "x509-cert",
 ]
 
 [[package]]

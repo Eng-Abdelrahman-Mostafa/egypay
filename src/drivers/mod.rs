@@ -13,6 +13,8 @@
 //! | `paytabs` | [`paytabs::PayTabs`] |
 //! | `xpay` | [`xpay::XPay`]: Checkout Sessions |
 //! | `myfatoorah` | [`myfatoorah::MyFatoorah`]: hosted payment page, webhook v2 |
+//! | `stripe` | [`stripe::Stripe`]: Checkout Sessions (international) |
+//! | `paypal` | [`paypal::PayPal`]: Orders v2 (international; the `paypal` feature) |
 //! | `fake` | [`fake::FakeGateway`], for tests |
 
 use std::sync::Arc;
@@ -27,8 +29,11 @@ pub mod kashier;
 pub mod myfatoorah;
 pub mod opay;
 pub mod paymob;
+#[cfg(feature = "paypal")]
+pub mod paypal;
 pub mod paysky;
 pub mod paytabs;
+pub mod stripe;
 pub mod xpay;
 
 /// The names of the built-in drivers.
@@ -44,6 +49,9 @@ pub const BUILT_IN: &[&str] = &[
     "paytabs",
     "xpay",
     "myfatoorah",
+    "stripe",
+    #[cfg(feature = "paypal")]
+    "paypal",
     "fake",
 ];
 
@@ -62,6 +70,9 @@ pub fn built_in() -> Vec<Arc<dyn Gateway>> {
         Arc::new(paytabs::PayTabs),
         Arc::new(xpay::XPay),
         Arc::new(myfatoorah::MyFatoorah),
+        Arc::new(stripe::Stripe),
+        #[cfg(feature = "paypal")]
+        Arc::new(paypal::PayPal),
         Arc::new(fake::FakeGateway::new()),
     ]
 }

@@ -69,6 +69,9 @@ pub fn method_id(config: &DriverConfig, method: &PaymentMethod) -> Result<Value>
         PaymentMethod::BankInstallments => "installments",
         PaymentMethod::ApplePay => "apple_pay",
         PaymentMethod::InstaPay => "instapay",
+        PaymentMethod::PayPal => "paypal",
+        PaymentMethod::GooglePay => "google_pay",
+        PaymentMethod::Link => "link",
         PaymentMethod::Other { .. } => unreachable!("handled above"),
     };
     config
