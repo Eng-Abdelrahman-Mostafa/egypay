@@ -66,6 +66,13 @@ class ParityGate(unittest.TestCase):
         problems = result(SPEC.ids, operations=operations).problems
         self.assertIn("test: dispatcher has no operation gateway.checkout", problems)
 
+    def test_a_snapshot_round_trips(self):
+        report = {"passed": {core_id()}, "failed": [], "operations": {"gateway.checkout"},
+                  "impl_version": "1.0.0", "spec": SPEC.version}
+        frozen = parity.snapshot(report)
+        self.assertEqual(frozen["passed"], [core_id()])
+        self.assertEqual(frozen["operations"], ["gateway.checkout"])
+
 
 if __name__ == "__main__":
     unittest.main()

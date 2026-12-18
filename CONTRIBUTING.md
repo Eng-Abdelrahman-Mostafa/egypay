@@ -43,7 +43,14 @@ python3 spec/tools/catalogue.py             # regenerate spec/behaviour/operatio
 python3 spec/tools/parity/parity.py validate
 python3 spec/tools/parity/parity.py check  --report rust=rust/target/conformance
 python3 spec/tools/parity/parity.py render --report rust=rust/target/conformance   # PARITY.md
+python3 spec/tools/parity/parity.py freeze rust --report rust=rust/target/conformance   # the snapshot
 ```
+
+Each language's CI builds only its own conformance report, so the last report of every
+implementation is committed as a snapshot in [`spec/parity/reports/`](spec/parity/reports/). The gate
+checks the other implementations against their snapshots, and fails when a fresh report passes a
+different set of ids than the committed snapshot: when your change passes more ids (or fewer), run
+`freeze` and commit the snapshot with `PARITY.md`.
 
 ## Versions and tags
 
