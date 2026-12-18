@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/queue"
 	"go.laravel.com/routing"
 
+	"github.com/eng-abdelrahman-mostafa/egypay/go/gateway"
 	"github.com/eng-abdelrahman-mostafa/egypay/go/migrations"
 )
 
@@ -24,6 +25,10 @@ type Package struct {
 	// Configure, when set, adjusts the manager once it is built (extra drivers, a credentials
 	// resolver…).
 	Configure func(e *Egypay)
+	// WithoutMigrations leaves egypay's migrations out of the central ones (with a database per
+	// tenant, when only tenants take payments: run migrations.Tenant in every tenant database
+	// instead). Unless EGYPAY_STORAGE is set, it also selects storage `scoped`.
+	WithoutMigrations bool
 
 	once   sync.Once
 	egypay *Egypay
@@ -37,7 +42,11 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	p.once.Do(func() {
 		cfg := p.Config
 		if cfg == nil {
-			cfg = FromEnv(envOf(app.Env()))
+			env := envOf(app.Env())
+			cfg = FromEnv(env)
+			if _, set := env("EGYPAY_STORAGE"); p.WithoutMigrations && !set {
+				cfg.Storage = gateway.StorageScoped
+			}
 		}
 		e := New(cfg).SetEvents(LaravelEvents{}).SetQueue(LaravelQueue{})
 		if p.Tenancy != nil {
@@ -50,7 +59,9 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	})
 	e := p.egypay
 	app.Services(e)
-	app.Migrations(migrations.All()...)
+	if !p.WithoutMigrations {
+		app.Migrations(migrations.All()...)
+	}
 	if e.config.Routes {
 		app.Bare(func(route *routing.Router, _ *config.Config) { e.Routes(route) })
 	}

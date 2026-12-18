@@ -2,16 +2,26 @@ package egypaytest
 
 import (
 	"context"
+	"encoding/json"
 	"io/fs"
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers"
 	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/fake"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/fawaterak"
 	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/fawry"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/geidea"
 	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/kashier"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/myfatoorah"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/opay"
 	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/paymob"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/paysky"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/paytabs"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/stripe"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/xpay"
 	"github.com/eng-abdelrahman-mostafa/egypay/go/gateway"
 	"github.com/eng-abdelrahman-mostafa/egypay/go/internal/spec"
 	"github.com/eng-abdelrahman-mostafa/egypay/go/signature"
@@ -111,6 +121,7 @@ type Provider struct {
 
 type providerResponse struct {
 	pattern *regexp.Regexp
+	status  int
 	body    []byte
 }
 
@@ -141,9 +152,14 @@ func FakeProvider(driver string) *Provider {
 
 // Respond answers requests whose URL matches pattern with body (status 200).
 func (p *Provider) Respond(pattern string, body []byte) *Provider {
+	return p.RespondStatus(pattern, 200, body)
+}
+
+// RespondStatus answers requests whose URL matches pattern with status and body.
+func (p *Provider) RespondStatus(pattern string, status int, body []byte) *Provider {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.responses = append(p.responses, providerResponse{urlPattern(pattern), body})
+	p.responses = append(p.responses, providerResponse{urlPattern(pattern), status, body})
 	return p
 }
 
@@ -154,7 +170,7 @@ func (p *Provider) Send(_ context.Context, r *gateway.OutgoingRequest) (*gateway
 	p.sent = append(p.sent, r)
 	for _, resp := range p.responses {
 		if resp.pattern.MatchString(r.URL) {
-			return &gateway.TransportResponse{Status: 200, Body: resp.body}, nil
+			return &gateway.TransportResponse{Status: resp.status, Body: resp.body}, nil
 		}
 	}
 	return nil, &gateway.TransportError{Message: "stray request to " + r.URL + " (no fixture answers it)"}
@@ -224,8 +240,8 @@ func jsonPost(payload any) *gateway.IncomingRequest {
 }
 
 // SignedWebhook signs payload (the provider's own webhook body, see the */webhook_paid.json
-// fixtures) the way the config's driver signs webhooks. Drivers ported so far: fake, paymob,
-// paymob_legacy, fawry and kashier.
+// fixtures) the way the config's driver signs webhooks (every built-in driver but PayPal, which
+// signs with its own private key). XPay and Stripe webhooks are signed at the current time.
 func SignedWebhook(config *gateway.DriverConfig, payload any) (*gateway.IncomingRequest, error) {
 	switch config.Driver {
 	case "fake":
@@ -267,6 +283,139 @@ func SignedWebhook(config *gateway.DriverConfig, payload any) (*gateway.Incoming
 		}
 		sig := signature.HMACSHA256Hex([]byte(secret), []byte(kashier.WebhookSignatureString(data)))
 		return jsonPost(payload).WithHeader(kashier.SignatureHeader, sig), nil
+	default:
+		return signedWebhookMore(config, payload)
+	}
+}
+
+// signedWebhookMore signs the webhooks of the drivers SignedWebhook does not sign itself.
+func signedWebhookMore(config *gateway.DriverConfig, payload any) (*gateway.IncomingRequest, error) {
+	secret := func(key string) (string, error) { return config.Secret(key) }
+	switch config.Driver {
+	case "geidea":
+		body, ok := gateway.ToValue(payload).(map[string]any)
+		if !ok || body["order"] == nil {
+			return nil, gateway.ErrInvalidRequest("a Geidea callback needs `order`")
+		}
+		timestamp, _ := gateway.FirstText(body, "/timeStamp", "/timestamp")
+		publicKey, err := config.Require("public_key")
+		if err != nil {
+			return nil, err
+		}
+		key, err := secret("api_password")
+		if err != nil {
+			return nil, err
+		}
+		body["signature"] = signature.HMACSHA256Base64([]byte(key), []byte(geidea.CallbackString(publicKey, body["order"], timestamp)))
+		return jsonPost(body), nil
+	case "paysky":
+		object, _ := gateway.ToValue(payload).(map[string]any)
+		fields := make([][2]string, 0, len(object))
+		for key, value := range object {
+			if key != "SecureHash" {
+				fields = append(fields, [2]string{key, gateway.ValueText(value)})
+			}
+		}
+		key, err := secret("secret_key")
+		if err != nil {
+			return nil, err
+		}
+		body, err := paysky.SignedNotification(key, fields)
+		if err != nil {
+			return nil, err
+		}
+		return jsonPost(body), nil
+	case "opay":
+		body, ok := gateway.ToValue(payload).(map[string]any)
+		if !ok || body["payload"] == nil {
+			return nil, gateway.ErrInvalidRequest("an OPay callback needs `payload`")
+		}
+		key, err := secret("secret_key")
+		if err != nil {
+			return nil, err
+		}
+		body["sha512"] = signature.HMACSHA3512Hex([]byte(key), []byte(opay.CallbackString(body["payload"])))
+		return jsonPost(body), nil
+	case "fawaterak":
+		body, _ := gateway.ToValue(payload).(map[string]any)
+		if body == nil {
+			body = map[string]any{}
+		}
+		field := func(key string) string {
+			if v, ok := body[key]; ok {
+				return gateway.ValueText(v)
+			}
+			return ""
+		}
+		var message string
+		if _, ok := body["invoice_id"]; ok {
+			message = fawaterak.PaidHashString(field("invoice_id"), field("invoice_key"), field("payment_method"))
+		} else {
+			method := field("payment_method")
+			if _, ok := body["paymentMethod"]; ok {
+				method = field("paymentMethod")
+			}
+			message = fawaterak.ExpiryHashString(field("referenceId"), method)
+		}
+		key, err := secret("api_key")
+		if err != nil {
+			return nil, err
+		}
+		body["hashKey"] = signature.HMACSHA256Hex([]byte(key), []byte(message))
+		return jsonPost(body), nil
+	case "paytabs":
+		key, err := secret("server_key")
+		if err != nil {
+			return nil, err
+		}
+		body := gateway.MustJSON(payload)
+		return gateway.PostRequest(body).WithHeader("content-type", "application/json").
+			WithHeader(paytabs.SignatureHeader, signature.HMACSHA256Hex([]byte(key), body)), nil
+	case "xpay":
+		// Signed now, so the driver's replay window accepts it.
+		key, err := secret("webhook_secret")
+		if err != nil {
+			return nil, err
+		}
+		body := gateway.MustJSON(payload)
+		header := xpay.SignatureHeaderFor(key, time.Now().Unix(), body)
+		return gateway.PostRequest(body).WithHeader("content-type", "application/json").
+			WithHeader(xpay.SignatureHeader, header), nil
+	case "stripe":
+		// Signed now, so the driver's replay window accepts it.
+		key, err := secret("webhook_secret")
+		if err != nil {
+			return nil, err
+		}
+		key, _, _ = strings.Cut(key, ",")
+		body := gateway.MustJSON(payload)
+		header := stripe.SignatureHeaderValue(strings.TrimSpace(key), time.Now().Unix(), body)
+		return gateway.PostRequest(body).WithHeader("content-type", "application/json").
+			WithHeader(stripe.SignatureHeader, header), nil
+	case "myfatoorah":
+		codeValue, ok := gateway.Pointer(payload, "/Event/Code")
+		code, isInt := int64(0), false
+		if n, isNumber := codeValue.(json.Number); ok && isNumber {
+			if v, err := n.Int64(); err == nil {
+				code, isInt = v, true
+			}
+		}
+		if !isInt {
+			return nil, gateway.ErrInvalidRequest("a MyFatoorah webhook needs `Event.Code`")
+		}
+		data, ok := gateway.Pointer(payload, "/Data")
+		if !ok {
+			return nil, gateway.ErrInvalidRequest("a MyFatoorah webhook needs `Data`")
+		}
+		key, err := secret("webhook_secret")
+		if err != nil {
+			return nil, err
+		}
+		sig, ok := myfatoorah.WebhookSignature(key, code, data)
+		if !ok {
+			return nil, gateway.ErrInvalidRequest("no MyFatoorah event code %d", code)
+		}
+		return jsonPost(payload).WithHeader(myfatoorah.SignatureHeader, sig).WithHeader(myfatoorah.VersionHeader, "v2"), nil
 	}
 	return nil, gateway.ErrConfig("no webhook signing helper for driver `%s`", config.Driver)
 }

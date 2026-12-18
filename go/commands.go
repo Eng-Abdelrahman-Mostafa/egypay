@@ -22,6 +22,9 @@ func (e *Egypay) Commands() []laravel.Command {
 		&ReconcileCommand{egypay: e},
 		&RetryWebhooksCommand{egypay: e},
 		&DeliverOutboxCommand{egypay: e},
+		&SimulateRoutingCommand{egypay: e},
+		&ValidateRoutingCommand{egypay: e},
+		&ExportRoutingCommand{egypay: e},
 	}
 }
 

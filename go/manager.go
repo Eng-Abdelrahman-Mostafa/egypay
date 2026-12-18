@@ -34,6 +34,10 @@ type Egypay struct {
 	queue    JobDispatcher
 	logger   *slog.Logger
 	circuits *circuit.Breaker
+	// routing holds the routed checkout's state: fees, rates, rule sources, settings providers.
+	routing *routingState
+	// extras holds the application encrypter and the payout drivers (cards.go, payouts.go).
+	extras *extrasState
 }
 
 // New is a manager for config with every built-in driver ([DefaultConfig] when config is nil).
@@ -52,6 +56,7 @@ func New(config *Config) *Egypay {
 		resolver: ConfigCredentials{},
 		keys:     gateway.NewHTTPKeyStore(),
 		circuits: circuit.New(config.Routing.CircuitThreshold, time.Duration(config.Routing.CircuitCooldown)*time.Second),
+		routing:  newRoutingState(config),
 	}
 }
 
@@ -222,7 +227,8 @@ func (e *Egypay) Driver(ctx context.Context, name string) (*Driver, error) {
 // DriverFor is gateway name with owner's credentials.
 func (e *Egypay) DriverFor(ctx context.Context, owner gateway.Owner, name string) (*Driver, error) {
 	resolver, keys, _, _, _, _ := e.snapshot()
-	config, err := resolver.Resolve(ctx, owner, name, e.config)
+	// Bound to egypay's database, so a resolver reading a settings table finds its connection.
+	config, err := resolver.Resolve(e.Bind(ctx), owner, name, e.config)
 	if err != nil {
 		return nil, err
 	}

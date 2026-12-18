@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/db"
 
 	"github.com/eng-abdelrahman-mostafa/egypay/go/gateway"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/routing"
 	"github.com/eng-abdelrahman-mostafa/egypay/go/store"
 )
 
@@ -21,6 +22,10 @@ type StartedPayment struct {
 	Checkout *gateway.Checkout
 	// Replayed is true when an idempotency key returned an earlier checkout.
 	Replayed bool
+	// Intent is the intent the payment is an attempt of (routed checkouts and the picker).
+	Intent *store.PaymentIntent
+	// Skipped are the gateways a routed checkout passed over before this one, in order.
+	Skipped []routing.SkippedGateway
 }
 
 // Frontend is what a frontend needs to continue the checkout.
@@ -160,7 +165,7 @@ func (p *Payments) Owner(ctx context.Context) gateway.Owner { return OwnerOf(ctx
 
 // in is ctx bound to the database owner's records live in, running as owner.
 func (p *Payments) in(ctx context.Context, owner gateway.Owner) context.Context {
-	return WithTenant(p.e.Bind(ctx), owner.Key())
+	return WithTenant(p.e.storage(ctx, owner), owner.Key())
 }
 
 func (p *Payments) url(kind, provider string, owner gateway.Owner) string {
@@ -184,7 +189,11 @@ func (p *Payments) ReturnURL(ctx context.Context, provider string) string {
 
 // DriverFor is a gateway with owner's credentials.
 func (p *Payments) DriverFor(ctx context.Context, owner gateway.Owner, name string) (*Driver, error) {
-	return p.e.DriverFor(ctx, owner, name)
+	driver, err := p.e.DriverFor(ctx, owner, name)
+	if err != nil {
+		return nil, err
+	}
+	return p.e.withOwnerSettings(ctx, owner, driver)
 }
 
 // Checkout starts a payment on provider ("" for the default gateway): it reserves the row,
@@ -198,6 +207,13 @@ func (p *Payments) Checkout(ctx context.Context, provider string, request *gatew
 }
 
 func (p *Payments) start(ctx context.Context, owner gateway.Owner, provider string, request *gateway.CheckoutRequest, savedCard *gateway.CardToken) (*StartedPayment, error) {
+	return p.startAttempt(ctx, owner, provider, request, nil, savedCard, nil)
+}
+
+// startAttempt is start for an attempt of intent (nil: a plain checkout); routed carries what a
+// rules-routed attempt records.
+func (p *Payments) startAttempt(ctx context.Context, owner gateway.Owner, provider string, request *gateway.CheckoutRequest,
+	intent *store.PaymentIntent, savedCard *gateway.CardToken, routed *routedColumns) (*StartedPayment, error) {
 	if err := request.Validate(); err != nil {
 		return nil, err
 	}
@@ -223,7 +239,9 @@ func (p *Payments) start(ctx context.Context, owner gateway.Owner, provider stri
 	for _, m := range request.Methods {
 		kinds = append(kinds, m.Kind())
 	}
-	if err := availability(driver, request.Amount, kinds, true); err != nil {
+	// A rules-routed attempt was checked against per-currency limits by the decision; the 0.2
+	// min_minor/max_minor options apply to the intent's own currency there.
+	if err := availability(driver, request.Amount, kinds, routed == nil); err != nil {
 		return nil, err
 	}
 	if !driver.CircuitClosed(ctx) {
@@ -233,7 +251,7 @@ func (p *Payments) start(ctx context.Context, owner gateway.Owner, provider stri
 	fingerprint := Fingerprint(provider, request)
 	sctx := p.in(ctx, owner)
 
-	if request.IdempotencyKey != nil {
+	if intent == nil && request.IdempotencyKey != nil {
 		key := *request.IdempotencyKey
 		existing, err := store.FindByIdempotencyKey(sctx, tenant, key)
 		if err != nil {
@@ -261,6 +279,10 @@ func (p *Payments) start(ctx context.Context, owner gateway.Owner, provider stri
 		u := p.url("return", provider, owner)
 		request.ReturnURL = &u
 	}
+	// A provider that keeps customers (Stripe) reuses the one it made for this customer.
+	if err := withProviderCustomer(sctx, tenant, provider, request); err != nil {
+		return nil, err
+	}
 	metadata := map[string]any{}
 	for k, v := range request.Metadata {
 		metadata[k] = v
@@ -272,13 +294,15 @@ func (p *Payments) start(ctx context.Context, owner gateway.Owner, provider stri
 	if m, ok := request.PrimaryMethod(); ok {
 		method = &m
 	}
-	id, reserved, err := store.InsertTransaction(sctx, store.NewTransaction{
+	newTransaction := store.NewTransaction{
 		TenantID: tenant, Provider: provider, Driver: driver.Config().Driver,
 		Reference: request.Reference, IdempotencyKey: request.IdempotencyKey,
 		Fingerprint: fingerprint, Amount: request.Amount, Method: method,
 		Description: request.Description, Customer: gateway.ToValue(request.Customer),
 		Metadata: metadata, BeneficiaryID: beneficiary,
-	})
+	}
+	routed.fill(&newTransaction, intent)
+	id, reserved, err := store.InsertTransaction(sctx, newTransaction)
 	if err != nil {
 		return nil, err
 	}
@@ -568,6 +592,9 @@ func (p *Payments) completeOnce(ctx context.Context, owner gateway.Owner, paymen
 	sctx := p.in(ctx, owner)
 	claimed := false
 	if err := store.Transaction(sctx, func(ctx context.Context) error {
+		if ok, err := intentAllowsCompletion(ctx, payment); err != nil || !ok {
+			return err
+		}
 		var err error
 		claimed, err = store.ClaimCompletion(ctx, payment.ID, staleSeconds)
 		return err
@@ -598,7 +625,10 @@ func (p *Payments) apply(ctx context.Context, owner gateway.Owner, id int64, u u
 	err := store.Transaction(sctx, func(ctx context.Context) error {
 		var err error
 		result, out, err = applyLocked(ctx, id, u)
-		return err
+		if err != nil {
+			return err
+		}
+		return p.keepCard(ctx, u, result)
 	})
 	if err != nil {
 		return applied{}, err
@@ -1137,6 +1167,9 @@ func applyLocked(ctx context.Context, id int64, u update) (applied, outbox, erro
 			return applied{}, out, err
 		}
 	}
+	if review, err = intentReview(ctx, current, &u, transition, target, review); err != nil {
+		return applied{}, out, err
+	}
 	if review != "" {
 		if err := store.FlagReview(ctx, id, review); err != nil {
 			return applied{}, out, err
@@ -1183,6 +1216,16 @@ func applyLocked(ctx context.Context, id int64, u update) (applied, outbox, erro
 			if err := out.review(ctx, payment, review, history); err != nil {
 				return applied{}, out, err
 			}
+		}
+	} else if review != "" {
+		// Flagged without a status change (the payer's country arrived after the settlement):
+		// the history records why, and the review event is announced.
+		history, err = store.RecordEvent(ctx, id, &from, current.Status, u.source, u.rawStatus, &review, u.payload)
+		if err != nil {
+			return applied{}, out, err
+		}
+		if err := out.review(ctx, payment, review, history); err != nil {
+			return applied{}, out, err
 		}
 	}
 	return applied{payment: payment, changed: transition}, out, nil
