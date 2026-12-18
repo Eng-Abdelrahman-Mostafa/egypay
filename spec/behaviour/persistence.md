@@ -64,6 +64,28 @@ delivered at least once.
 
 A provider call made inside an egypay database transaction is refused with `framework`.
 
+## Lock order (R26, R50)
+
+Implementations in different languages can settle the same payments in one database at the same
+time, so every transaction that locks more than one row takes them in one global order:
+
+1. the attempt's `payment_transactions` row;
+2. then its intent's `payment_intents` row.
+
+Settlement takes the payment's row first and, when a paid attempt pays its intent, the intent's
+row second. A completion call's claim (PayPal's capture, refused while another attempt of the same
+intent holds a claim or has paid it) does the same: it locks the attempt's row before it reads the
+intent's, so a claim and a settlement of the same attempt wait for each other instead of
+deadlocking. A transaction that only needs the intent (cancelling it) locks only the intent.
+
+A transaction the database cancels anyway (a deadlock, a serialization failure, a lock wait
+timeout, a busy SQLite database) runs again from the start, a bounded number of times. Nested in
+the caller's transaction it runs once: the cancellation rolled back the caller's work too, so only
+the outermost transaction can run again.
+
+Outbox rows written inside the caller's transaction are delivered after it commits, and never
+when it rolls back (the rollback removes them).
+
 ## Schema snapshots
 
 The `db.schema` operation migrates a fresh, empty database (the spatie `settings` table, then the

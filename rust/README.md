@@ -695,7 +695,8 @@ Written to an outbox in the same transaction as the change, then dispatched thro
 framework's event bus after the commit, in the scope of the payment's owner. A listener that fails
 leaves the event in the outbox; `egypay:outbox` (schedule it) delivers it again, so delivery is at
 least once and each change is written exactly once. Make listeners idempotent (the payment
-reference is a good key).
+reference is a good key). Called inside your own database transaction, egypay delivers the events
+after your transaction commits, and never when it rolls back.
 
 | Event | When |
 | --- | --- |
@@ -918,7 +919,9 @@ signed once for the bundled test certificate (install `testing::paypal_test_keys
   opt-in per gateway and records the overpayment.
 - **Exactly once**: each provider event has a unique key; a duplicate, a parallel copy or an
   out-of-order report changes nothing (row locks, conditional updates and a forward-only state
-  machine; tested with parallel webhooks on SQLite, MySQL and PostgreSQL).
+  machine; tested with parallel webhooks on SQLite, MySQL and PostgreSQL). Rows are always locked
+  in one order (a payment, then its intent), so concurrent settlements and captures never deadlock;
+  a transaction the database cancels anyway runs again from the start.
 - **No provider call inside a database transaction**, and no failover after the provider may have
   accepted a payment.
 - **Unguessable references** (`pay_` + 128 random bits).

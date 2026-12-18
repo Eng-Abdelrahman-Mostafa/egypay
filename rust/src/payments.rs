@@ -836,6 +836,11 @@ impl Payments {
                 owner,
                 store::transaction(async move || {
                     if let Some(intent_id) = intent_id {
+                        // The attempt's row first, then its intent's: the global lock order
+                        // (settlement takes them in this order too), so a capture claim and a
+                        // settlement of the same attempt wait for each other instead of
+                        // deadlocking.
+                        store::lock(id).await?;
                         let intent = store::lock_intent(intent_id).await?;
                         if intent.paid_transaction_id.is_some_and(|paid| paid != id) {
                             return Ok(false);
@@ -1516,6 +1521,11 @@ fn amount_problem(current: &PaymentTransaction, update: &Update, settles: bool) 
     }
 }
 
+/// Apply `update` to payment `id` inside the caller's transaction.
+///
+/// Lock order: the payment's row, then (when a paid attempt pays its intent) the intent's row.
+/// Every transaction that locks both takes them in this order, so two of them never wait on each
+/// other in a cycle (see `docs/DESIGN.md`, "Lock order").
 async fn apply_locked(id: i64, update: Update) -> Result<(Applied, Outbox)> {
     let mut outbox = Outbox::default();
     let current = store::lock(id).await?;

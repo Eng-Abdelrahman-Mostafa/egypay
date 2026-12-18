@@ -65,8 +65,13 @@ pub async fn transaction<T, F>(callback: F) -> Result<T>
 where
     F: AsyncFnOnce() -> Result<T> + Clone,
 {
-    // Nested: one savepoint, the outermost transaction retries.
-    let attempts = if in_transaction() { 1 } else { ATTEMPTS };
+    // Nested in egypay's own transaction or in the caller's (on this connection): one savepoint.
+    // A deadlock cancels the whole transaction, so only the outermost one can run again.
+    let attempts = if in_transaction() || db::in_transaction().unwrap_or(false) {
+        1
+    } else {
+        ATTEMPTS
+    };
     let mut attempt = 0;
     loop {
         attempt += 1;
@@ -83,6 +88,7 @@ where
             }) if attempt < attempts => {
                 // Another transaction won a lock or a snapshot: run again from the start (it
                 // re-reads everything under the lock).
+                RETRIES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 tokio::time::sleep(std::time::Duration::from_millis(
                     5 * u64::from(attempt) + rand_jitter(),
                 ))
@@ -95,6 +101,18 @@ where
 
 /// How many times a transaction runs when the database cancels it (deadlock, busy, …).
 const ATTEMPTS: u32 = 8;
+
+static RETRIES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// How many times, in this process, a [`transaction`] ran again because the database cancelled
+/// it (a deadlock, a serialization failure, a lock wait timeout or a busy SQLite database). The
+/// lock-order tests read it: two transactions that take the same rows in the same order never
+/// deadlock, so they never retry.
+#[doc(hidden)]
+#[must_use]
+pub fn transaction_retries() -> u64 {
+    RETRIES.load(std::sync::atomic::Ordering::Relaxed)
+}
 
 fn rand_jitter() -> u64 {
     u64::from(
@@ -1510,6 +1528,9 @@ pub(crate) async fn find_intent_by_key(
 }
 
 /// An intent by id, locked until the surrounding transaction ends.
+///
+/// A transaction that locks an attempt of the intent too locks the attempt first ([`lock`]): the
+/// global lock order is attempt, then intent.
 pub(crate) async fn lock_intent(id: i64) -> Result<PaymentIntent> {
     first_intent(table(INTENTS).filter(col("id").eq(id)).lock_for_update())
         .await?
