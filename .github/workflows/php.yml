@@ -1,0 +1,35 @@
+name: PHP
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "php/**"
+      - "spec/**"
+      - ".github/workflows/php.yml"
+  pull_request:
+    paths:
+      - "php/**"
+      - "spec/**"
+      - ".github/workflows/php.yml"
+
+defaults:
+  run:
+    working-directory: php
+
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ["8.3", "8.4"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer
+      - run: composer validate --strict
+      - run: find src -name '*.php' -print0 | xargs -0 -n1 php -l
+      # The conformance runner (php/build/conformance.json) and `parity.py check --report php=…`
+      # are added here with the first implemented operation.

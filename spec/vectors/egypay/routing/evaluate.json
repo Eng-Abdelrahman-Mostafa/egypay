@@ -2,7 +2,7 @@
   "format": "1",
   "suite": "egypay.routing.eval",
   "operation": "routing.evaluate",
-  "profile": "core",
+  "profile": "extended",
   "cases": [
     {
       "id": "egypay.routing.eval.empty_rules_reproduce_0_2",

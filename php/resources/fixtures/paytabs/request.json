@@ -1,0 +1,15 @@
+{
+  "tran_ref": "TST2105900091714",
+  "tran_type": "Sale",
+  "cart_id": "pay_fixture",
+  "cart_description": "Order pay_fixture",
+  "cart_currency": "EGP",
+  "cart_amount": "100.00",
+  "callback": "https://shop.test/egypay/webhooks/paytabs",
+  "return": "https://shop.test/egypay/return/paytabs",
+  "redirect_url": "https://secure-egypt.paytabs.com/payment/page/599458B182A6F5E8A9B2C3D4E5F60718",
+  "serviceId": 2,
+  "profileId": 12345,
+  "merchantId": 67890,
+  "trace": "PMNT0403.65D58A10.0001A2B4"
+}

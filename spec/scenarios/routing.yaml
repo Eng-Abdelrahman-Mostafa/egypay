@@ -1,0 +1,152 @@
+# Standard setup, unless a scenario says otherwise:
+# - egypay's tables (spec/schema.yaml) migrated on a fresh database; the application URL is
+#   https://shop.test and egypay's routes are mounted under /egypay; the queue runs jobs
+#   synchronously and events are recorded by an event fake;
+# - the default gateway is `fake` (the fake driver, R18): checkout returns a redirect to
+#   https://fake.egypay.test/checkout/<reference> with provider_reference `fake_<reference>`; its
+#   webhooks are JSON bodies signed with the hex HMAC-SHA256 of the raw body in the header
+#   `x-egypay-fake-signature`, test secret `egypay-fake-webhook-secret`; "the paid webhook" of a
+#   payment is {"event_id": "evt_<reference>_paid", "reference", "transaction_id":
+#   "txn_<reference>", "status": "paid", "amount_minor", "currency"} for its amount; the provider
+#   side is scripted by the test (the status, amount and refunds an inquiry reports; the next error
+#   a call returns);
+# - amounts are minor units of EGP unless a currency is named; "a paid payment" is one checked out,
+#   then settled by an inquiry that reports paid.
+# Error names are the closed error codes; statuses are the payment_transactions.status values.
+#
+# Area setup: three gateways, all on the fake driver with the test secret — `fake` (the
+# default), `backup` (label "Backup cards", logo "backup") and `spare` — and the configured route
+# fake, backup, spare (EGYPAY_ROUTE). Each gateway's provider side is scripted separately.
+
+area: routing
+title: "Routing: availability, failover, circuits, the picker and intents"
+scenarios:
+  - id: S-ROUTE-001
+    title: "The primary takes the payment when it can"
+    requirements: [R44, R47]
+    profile: extended
+    rust: tests/routing.rs::the_primary_takes_the_payment_when_it_can
+    description: |
+      Given the area setup.
+      When a routed checkout of 10000 is made,
+      Then `fake` takes it, nothing is skipped, an intent is created, `fake` got one checkout call and
+      `backup` none.
+  - id: S-ROUTE-002
+    title: "A refused connection fails over and is reported"
+    requirements: [R44, R42]
+    profile: extended
+    rust: tests/routing.rs::a_refused_connection_fails_over_and_is_reported
+    description: |
+      Given the area setup and `fake` refusing connections (no TCP connection was made).
+      When a routed checkout of 10000 is made,
+      Then `backup` takes it; the one skipped entry names `fake` with the reference of its attempt, which
+      is stored `failed`; `backup` got one call and `spare` none; the intent has 2 attempts.
+  - id: S-ROUTE-003
+    title: "An explicit refusal fails over; a timeout or a 5xx never does"
+    requirements: [R44, R42]
+    profile: extended
+    rust: tests/routing.rs::an_explicit_refusal_fails_over_but_a_timeout_never_does
+    description: |
+      Given the area setup.
+      When `fake` answers HTTP 422 to a routed checkout of 5000,
+      Then `backup` takes it.
+      When `fake` times out on a routed checkout of 6000,
+      Then the call fails with `http` and `backup` is not called.
+      When `fake` answers HTTP 503 to a routed checkout of 7000,
+      Then the call fails with `provider` and `backup` is not called (the provider may have created the
+      payment); `backup` got 1 call in all.
+  - id: S-ROUTE-004
+    title: "A retry after an unknown outcome never starts a second attempt"
+    requirements: [R44, R32]
+    profile: extended
+    rust: tests/routing.rs::a_retry_after_an_unknown_outcome_never_starts_a_second_attempt
+    description: |
+      Given the area setup and `fake` timing out.
+      When a routed checkout of 8000 with idempotency key "order-80" fails, `fake` recovers, and the
+      same request is made again,
+      Then it fails with `invalid_state` and neither `fake` nor `backup` is called.
+      When the stuck attempt is synced and the provider reports it failed, and the request is made again,
+      Then a new, non-replayed attempt is made on `fake`.
+  - id: S-ROUTE-005
+    title: "A repeated routed checkout returns the open attempt"
+    requirements: [R32, R47]
+    profile: extended
+    rust: tests/routing.rs::a_repeated_routed_checkout_returns_the_open_attempt
+    description: |
+      Given the area setup.
+      When a routed checkout of 9000 with key "order-90" is made twice,
+      Then the second is a replay of the same reference and `fake` got one call.
+      When a routed checkout of 9100 with key "order-90" is made,
+      Then it fails with `idempotency_conflict`.
+  - id: S-ROUTE-006
+    title: "Unavailable gateways are skipped without a call"
+    requirements: [R43]
+    profile: extended
+    rust: tests/routing.rs::unavailable_gateways_are_skipped_without_a_call
+    description: |
+      Given the area setup with `fake` disabled (EGYPAY_FAKE_ENABLED=false) and `backup` limited to
+      max_minor 10000.
+      When a routed checkout of 15000 is made,
+      Then `spare` takes it, skipped lists `fake` then `backup`, and neither was called.
+      When a direct checkout is made on `fake`,
+      Then it fails with `unavailable`.
+      When a routed checkout of 2000 is made with `backup` as the primary,
+      Then `backup` takes it.
+  - id: S-ROUTE-007
+    title: "A disabled gateway still settles what it created"
+    requirements: [R54]
+    profile: core
+    rust: tests/routing.rs::a_disabled_gateway_still_settles_what_it_created
+    description: |
+      Given the area setup and a payment of 4000 created on `backup` while it was enabled.
+      When `backup` is disabled (EGYPAY_BACKUP_ENABLED=false),
+      Then a new checkout on `backup` fails with `unavailable`,
+      And the payment's paid webhook to /egypay/webhooks/backup answers 200 and the payment is `paid`.
+  - id: S-ROUTE-008
+    title: "The circuit opens after repeated outages and routing moves on"
+    requirements: [R45, R44]
+    profile: extended
+    rust: tests/routing.rs::the_circuit_opens_after_repeated_outages_and_routing_moves_on
+    description: |
+      Given the area setup, circuit threshold 2 (EGYPAY_CIRCUIT_THRESHOLD) and `fake` refusing connections.
+      When three routed checkouts of 1000 are made,
+      Then the first two each skip `fake` after an attempt (the skipped entry has a reference);
+      the third skips `fake` without an attempt (its reason mentions the circuit, no reference);
+      `backup` takes all three (3 calls).
+  - id: S-ROUTE-009
+    title: "The picker lists gateways and methods with surcharges; execute is idempotent"
+    requirements: [R46, R47, R64]
+    profile: extended
+    rust: tests/routing.rs::the_picker_lists_gateways_and_methods_with_surcharges
+    description: |
+      Given the area setup with `spare` disabled, a surcharge of 500 on provider `backup` method `card`,
+      a gateway fee rule of 200 bps named "card processing", and an intent of 20000.
+      When its options are listed,
+      Then `backup`/`card` is available with label "Backup cards", logo "backup", surcharge 500, total
+      20500 and fee rules ["card processing"]; `spare` is listed unavailable with a reason mentioning
+      "disabled"; drivers that are not configured (paymob, kashier) are not listed.
+      When the intent is executed on `backup`/`card` twice,
+      Then the first creates a payment on `backup` of 20500 and the second is a replay of the same
+      reference.
+  - id: S-ROUTE-010
+    title: "A second paid attempt of an intent is flagged for review"
+    requirements: [R47, R50]
+    profile: extended
+    rust: tests/routing.rs::a_second_paid_attempt_of_an_intent_is_flagged_for_review
+    description: |
+      Given the area setup and an intent of 30000 executed on `fake` and then on `backup`.
+      When both attempts' paid webhooks are delivered (200 each),
+      Then the intent is `paid` with paid_transaction_id = the first attempt's id; the second attempt is
+      `paid` with needs_review set; PaymentSucceeded was dispatched twice and PaymentNeedsReview once.
+      When the intent is executed on `spare`,
+      Then it fails with `invalid_state`.
+  - id: S-ROUTE-011
+    title: "A payment after failure needs review"
+    requirements: [R26, R49]
+    profile: core
+    rust: tests/routing.rs::a_payment_after_failure_needs_review
+    description: |
+      Given the area setup and a payment of 2500 on `fake` synced to `expired`.
+      When its paid webhook arrives,
+      Then the response is 200, the payment is `paid` with needs_review set, and PaymentNeedsReview was
+      dispatched once.

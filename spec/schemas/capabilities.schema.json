@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/spec/schemas/capabilities.schema.json",
+  "title": "Driver capabilities",
+  "description": "What a driver declares (spec/vectors/egypay/driver/capabilities.json).",
+  "type": "object",
+  "required": [
+    "name",
+    "config_keys",
+    "capabilities",
+    "webhook_tolerance",
+    "webhook_ack"
+  ],
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "config_keys": {
+      "type": "object",
+      "properties": {
+        "secrets": {
+          "type": "array"
+        },
+        "options": {
+          "type": "array"
+        },
+        "required": {
+          "type": "array"
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object"
+    },
+    "webhook_tolerance": {
+      "type": "string"
+    },
+    "webhook_ack": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "content_type": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

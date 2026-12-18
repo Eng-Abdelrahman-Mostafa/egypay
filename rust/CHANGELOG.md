@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-18
+
+No change to the library's behaviour or API.
+
+### Changed
+
+- The repository is now a monorepo: the crate lives in `rust/`, next to the language-neutral
+  specification (`spec/`) and the PHP and Go ports. The crate ships its own copies of the provider
+  fixtures, so nothing outside `rust/` is needed to build it.
+- The README's images and links are absolute URLs, so they work on crates.io and docs.rs.
+- `homepage` points at the crate's directory; `repository` stays the repository.
+- The package no longer ships copies of the routing vectors and JSON Schemas (`spec/vectors`,
+  `spec/schemas`); they live in the repository's `spec/` directory.
+
+### Added
+
+- `tests/conformance`: runs every conformance vector of the specification (driver requests,
+  signatures, webhook verdicts, status maps, routing, FX, fees, the circuit breaker, money,
+  settings credentials, Laravel `Crypt`, PHP `serialize`, the database schema on SQLite,
+  PostgreSQL and MySQL) and writes the conformance report the parity gate reads. Integration
+  tests record the scenario they prove.
+
 ## [0.3.0] - 2026-12-18
 
 Stripe and PayPal drivers, routing rules, multi-currency with locked exchange rates, and the move

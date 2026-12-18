@@ -1,0 +1,53 @@
+# Standard setup, unless a scenario says otherwise:
+# - egypay's tables (spec/schema.yaml) migrated on a fresh database; the application URL is
+#   https://shop.test and egypay's routes are mounted under /egypay; the queue runs jobs
+#   synchronously and events are recorded by an event fake;
+# - the default gateway is `fake` (the fake driver, R18): checkout returns a redirect to
+#   https://fake.egypay.test/checkout/<reference> with provider_reference `fake_<reference>`; its
+#   webhooks are JSON bodies signed with the hex HMAC-SHA256 of the raw body in the header
+#   `x-egypay-fake-signature`, test secret `egypay-fake-webhook-secret`; "the paid webhook" of a
+#   payment is {"event_id": "evt_<reference>_paid", "reference", "transaction_id":
+#   "txn_<reference>", "status": "paid", "amount_minor", "currency"} for its amount; the provider
+#   side is scripted by the test (the status, amount and refunds an inquiry reports; the next error
+#   a call returns);
+# - amounts are minor units of EGP unless a currency is named; "a paid payment" is one checked out,
+#   then settled by an inquiry that reports paid.
+# Error names are the closed error codes; statuses are the payment_transactions.status values.
+#
+# Area setup: a database built with the migrations of an earlier release (kept in
+# rust/tests/fixtures/migrations-0.1 and migrations-0.2), seeded as that release wrote it, then
+# migrated with the current migrations.
+
+area: upgrade
+title: "Upgrading databases from earlier releases"
+scenarios:
+  - id: S-UPG-001
+    title: "A 0.1 database upgrades with its payments"
+    requirements: [R31, R61]
+    profile: platform
+    rust: tests/upgrade.rs::a_0_1_database_upgrades_with_its_payments
+    description: |
+      Given a 0.1 database (owner column tenant_key) with payment pay_old_central (central '', `pending`,
+      25000 EGP), payment pay_old_tenant (tenant 7, `paid`), one `pending` event each, and a processed
+      webhook receipt evt_old.
+      When the current migrations run,
+      Then the events' tenant_id are '' and 7 in order; pay_old_central keeps its id, tenant_id '' and
+      needs_review false; tenant 7's scope finds pay_old_tenant (same id, `paid`) and the central scope
+      does not.
+      When pay_old_central's paid webhook (25000) arrives,
+      Then it answers 200 and the payment is `paid` with paid amount 25000, 2 history rows and 1 outbox
+      row.
+      And a new checkout of 1000 has tenant_id ''.
+  - id: S-UPG-002
+    title: "A 0.2 database upgrades with its open intents"
+    requirements: [R31, R61, R75]
+    profile: platform
+    rust: tests/upgrade.rs::a_0_2_database_upgrades_with_its_open_intents
+    description: |
+      Given a 0.2 database with an open payment_intents row pi_old_open (100000 EGP, customer country DE,
+      no decision) and a `pending` payment pay_old_02.
+      When the current migrations run,
+      Then the intent keeps its id and has no rules_hash; the payment has no base amount and no
+      routing_rule; the intent has no decision and its options carry no role and no rate.
+      When a rule `abroad` (country ne EG → fake) is installed and the intent is executed on `fake`,
+      Then the payment has routing_rule `abroad`, and the intent now has country DE and a rules_hash.

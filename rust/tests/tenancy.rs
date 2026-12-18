@@ -158,6 +158,7 @@ async fn each_tenant_is_verified_with_its_own_secret_and_sees_only_its_payments(
         .assert_status(404);
     })
     .await;
+    common::scenario("S-TEN-001");
 }
 
 #[tokio::test]
@@ -200,4 +201,5 @@ async fn a_tenant_without_settings_never_falls_back_to_the_central_account() {
         .assert_status(401);
     })
     .await;
+    common::scenario("S-TEN-002");
 }

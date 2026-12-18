@@ -1,0 +1,226 @@
+{
+  "format": "1",
+  "suite": "egypay.money.from_decimal",
+  "profile": "core",
+  "notes": "A decimal amount in major units → minor units. More fraction digits than the currency's exponent is `invalid_request` (never rounded).",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: Money::from_decimal"
+  },
+  "cases": [
+    {
+      "id": "egypay.money.from_decimal.egp_whole",
+      "input": {
+        "amount": "100",
+        "currency": "EGP"
+      },
+      "expected": {
+        "result": {
+          "minor": "10000",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.money.from_decimal.egp_two_places",
+      "input": {
+        "amount": "100.50",
+        "currency": "EGP"
+      },
+      "expected": {
+        "result": {
+          "minor": "10050",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.money.from_decimal.egp_one_place",
+      "input": {
+        "amount": "100.5",
+        "currency": "EGP"
+      },
+      "expected": {
+        "result": {
+          "minor": "10050",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.money.from_decimal.egp_three_places",
+      "input": {
+        "amount": "100.505",
+        "currency": "EGP"
+      },
+      "expected": {
+        "error": "invalid_request"
+      }
+    },
+    {
+      "id": "egypay.money.from_decimal.egp_negative",
+      "input": {
+        "amount": "-1.25",
+        "currency": "EGP"
+      },
+      "expected": {
+        "result": {
+          "minor": "-125",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.money.from_decimal.egp_zero",
+      "input": {
+        "amount": "0",
+        "currency": "EGP"
+      },
+      "expected": {
+        "result": {
+          "minor": "0",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.money.from_decimal.egp_leading_dot",
+      "input": {
+        "amount": ".5",
+        "currency": "EGP"
+      },
+      "expected": {
+        "result": {
+          "minor": "50",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.money.from_decimal.egp_trailing_dot",
+      "input": {
+        "amount": "5.",
+        "currency": "EGP"
+      },
+      "expected": {
+        "result": {
+          "minor": "500",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.money.from_decimal.egp_spaces",
+      "input": {
+        "amount": " 5.00 ",
+        "currency": "EGP"
+      },
+      "expected": {
+        "result": {
+          "minor": "500",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.money.from_decimal.egp_text",
+      "input": {
+        "amount": "abc",
+        "currency": "EGP"
+      },
+      "expected": {
+        "error": "invalid_request"
+      }
+    },
+    {
+      "id": "egypay.money.from_decimal.egp_empty",
+      "input": {
+        "amount": "",
+        "currency": "EGP"
+      },
+      "expected": {
+        "error": "invalid_request"
+      }
+    },
+    {
+      "id": "egypay.money.from_decimal.egp_plus",
+      "input": {
+        "amount": "+5",
+        "currency": "EGP"
+      },
+      "expected": {
+        "error": "invalid_request"
+      }
+    },
+    {
+      "id": "egypay.money.from_decimal.kwd_three_places",
+      "input": {
+        "amount": "1.234",
+        "currency": "KWD"
+      },
+      "expected": {
+        "result": {
+          "minor": "1234",
+          "currency": "KWD"
+        }
+      }
+    },
+    {
+      "id": "egypay.money.from_decimal.kwd_four_places",
+      "input": {
+        "amount": "1.2345",
+        "currency": "KWD"
+      },
+      "expected": {
+        "error": "invalid_request"
+      }
+    },
+    {
+      "id": "egypay.money.from_decimal.jpy_whole",
+      "input": {
+        "amount": "500",
+        "currency": "JPY"
+      },
+      "expected": {
+        "result": {
+          "minor": "500",
+          "currency": "JPY"
+        }
+      }
+    },
+    {
+      "id": "egypay.money.from_decimal.jpy_fraction",
+      "input": {
+        "amount": "500.5",
+        "currency": "JPY"
+      },
+      "expected": {
+        "error": "invalid_request"
+      }
+    },
+    {
+      "id": "egypay.money.from_decimal.egp_large",
+      "input": {
+        "amount": "92233720368547758.07",
+        "currency": "EGP"
+      },
+      "expected": {
+        "result": {
+          "minor": "9223372036854775807",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.money.from_decimal.egp_overflow",
+      "input": {
+        "amount": "92233720368547758.08",
+        "currency": "EGP"
+      },
+      "expected": {
+        "error": "invalid_request"
+      }
+    }
+  ],
+  "operation": "money.from_decimal"
+}

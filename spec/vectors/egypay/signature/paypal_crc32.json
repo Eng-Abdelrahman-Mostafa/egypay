@@ -1,0 +1,69 @@
+{
+  "format": "1",
+  "suite": "egypay.signature.paypal_crc32",
+  "operation": "signature.paypal_crc32",
+  "profile": "extended",
+  "notes": "CRC-32 (IEEE, the zlib/PHP crc32() polynomial) of the raw body, rendered as an unsigned decimal: the last field of PayPal's signed message.",
+  "provenance": {
+    "proof": "known-answer",
+    "source": "rust: drivers/paypal.rs crc32",
+    "cross_check": "python zlib.crc32"
+  },
+  "cases": [
+    {
+      "id": "egypay.signature.paypal_crc32.vector_body",
+      "input": {
+        "body": {
+          "base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ=="
+        }
+      },
+      "expected": {
+        "crc32": "3832707729"
+      }
+    },
+    {
+      "id": "egypay.signature.paypal_crc32.empty_object",
+      "input": {
+        "body": {
+          "base64": "e30="
+        }
+      },
+      "expected": {
+        "crc32": "2745614147"
+      }
+    },
+    {
+      "id": "egypay.signature.paypal_crc32.compact_object",
+      "input": {
+        "body": {
+          "base64": "eyJhIjoxfQ=="
+        }
+      },
+      "expected": {
+        "crc32": "1444654255"
+      }
+    },
+    {
+      "id": "egypay.signature.paypal_crc32.trailing_newline",
+      "input": {
+        "body": {
+          "base64": "eyJhIjoxfQo="
+        }
+      },
+      "expected": {
+        "crc32": "1961403206"
+      }
+    },
+    {
+      "id": "egypay.signature.paypal_crc32.check_value",
+      "input": {
+        "body": {
+          "base64": "MTIzNDU2Nzg5"
+        }
+      },
+      "expected": {
+        "crc32": "3421780262"
+      }
+    }
+  ]
+}

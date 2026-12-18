@@ -1,0 +1,605 @@
+{
+  "format": "1",
+  "suite": "egypay.error.classify",
+  "profile": "core",
+  "notes": "How each error drives failover (R44: only errors that prove the provider did not take the payment move on to the next gateway), ambiguity (an in-doubt call is inquired, never retried elsewhere), the circuit breaker (R45, outages only) and the HTTP status a webhook delivery is answered with.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: Error::allows_failover/is_ambiguous/is_outage/is_signature_failure/webhook_status"
+  },
+  "cases": [
+    {
+      "id": "egypay.error.classify.unknown_driver",
+      "input": {
+        "error": {
+          "code": "unknown_driver"
+        }
+      },
+      "expected": {
+        "allows_failover": true,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "404"
+      }
+    },
+    {
+      "id": "egypay.error.classify.not_configured",
+      "input": {
+        "error": {
+          "code": "not_configured"
+        }
+      },
+      "expected": {
+        "allows_failover": true,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "401"
+      }
+    },
+    {
+      "id": "egypay.error.classify.invalid_request",
+      "input": {
+        "error": {
+          "code": "invalid_request"
+        }
+      },
+      "expected": {
+        "allows_failover": true,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "400"
+      }
+    },
+    {
+      "id": "egypay.error.classify.unsupported",
+      "input": {
+        "error": {
+          "code": "unsupported"
+        }
+      },
+      "expected": {
+        "allows_failover": true,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "400"
+      }
+    },
+    {
+      "id": "egypay.error.classify.circuit_open",
+      "input": {
+        "error": {
+          "code": "circuit_open"
+        }
+      },
+      "expected": {
+        "allows_failover": true,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "503"
+      }
+    },
+    {
+      "id": "egypay.error.classify.unavailable",
+      "input": {
+        "error": {
+          "code": "unavailable"
+        }
+      },
+      "expected": {
+        "allows_failover": true,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "400"
+      }
+    },
+    {
+      "id": "egypay.error.classify.decode",
+      "input": {
+        "error": {
+          "code": "decode"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": true,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "400"
+      }
+    },
+    {
+      "id": "egypay.error.classify.missing_signature",
+      "input": {
+        "error": {
+          "code": "missing_signature"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": true,
+        "webhook_status": "401"
+      }
+    },
+    {
+      "id": "egypay.error.classify.invalid_signature",
+      "input": {
+        "error": {
+          "code": "invalid_signature"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": true,
+        "webhook_status": "401"
+      }
+    },
+    {
+      "id": "egypay.error.classify.stale_callback",
+      "input": {
+        "error": {
+          "code": "stale_callback"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": true,
+        "webhook_status": "401"
+      }
+    },
+    {
+      "id": "egypay.error.classify.not_found",
+      "input": {
+        "error": {
+          "code": "not_found"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "404"
+      }
+    },
+    {
+      "id": "egypay.error.classify.idempotency_conflict",
+      "input": {
+        "error": {
+          "code": "idempotency_conflict"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "409"
+      }
+    },
+    {
+      "id": "egypay.error.classify.refund_exceeds_paid",
+      "input": {
+        "error": {
+          "code": "refund_exceeds_paid"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    },
+    {
+      "id": "egypay.error.classify.invalid_state",
+      "input": {
+        "error": {
+          "code": "invalid_state"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "409"
+      }
+    },
+    {
+      "id": "egypay.error.classify.config",
+      "input": {
+        "error": {
+          "code": "config"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    },
+    {
+      "id": "egypay.error.classify.fx",
+      "input": {
+        "error": {
+          "code": "fx"
+        }
+      },
+      "expected": {
+        "allows_failover": true,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "422"
+      }
+    },
+    {
+      "id": "egypay.error.classify.not_allowed",
+      "input": {
+        "error": {
+          "code": "not_allowed"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "403"
+      }
+    },
+    {
+      "id": "egypay.error.classify.no_gateway",
+      "input": {
+        "error": {
+          "code": "no_gateway"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "422"
+      }
+    },
+    {
+      "id": "egypay.error.classify.framework",
+      "input": {
+        "error": {
+          "code": "framework"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    },
+    {
+      "id": "egypay.error.classify.provider_400",
+      "input": {
+        "error": {
+          "code": "provider",
+          "status": "400"
+        }
+      },
+      "expected": {
+        "allows_failover": true,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    },
+    {
+      "id": "egypay.error.classify.provider_401",
+      "input": {
+        "error": {
+          "code": "provider",
+          "status": "401"
+        }
+      },
+      "expected": {
+        "allows_failover": true,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    },
+    {
+      "id": "egypay.error.classify.provider_402",
+      "input": {
+        "error": {
+          "code": "provider",
+          "status": "402"
+        }
+      },
+      "expected": {
+        "allows_failover": true,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    },
+    {
+      "id": "egypay.error.classify.provider_404",
+      "input": {
+        "error": {
+          "code": "provider",
+          "status": "404"
+        }
+      },
+      "expected": {
+        "allows_failover": true,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    },
+    {
+      "id": "egypay.error.classify.provider_408",
+      "input": {
+        "error": {
+          "code": "provider",
+          "status": "408"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": true,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    },
+    {
+      "id": "egypay.error.classify.provider_409",
+      "input": {
+        "error": {
+          "code": "provider",
+          "status": "409"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": true,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    },
+    {
+      "id": "egypay.error.classify.provider_422",
+      "input": {
+        "error": {
+          "code": "provider",
+          "status": "422"
+        }
+      },
+      "expected": {
+        "allows_failover": true,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    },
+    {
+      "id": "egypay.error.classify.provider_425",
+      "input": {
+        "error": {
+          "code": "provider",
+          "status": "425"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": true,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    },
+    {
+      "id": "egypay.error.classify.provider_429",
+      "input": {
+        "error": {
+          "code": "provider",
+          "status": "429"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": true,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    },
+    {
+      "id": "egypay.error.classify.provider_500",
+      "input": {
+        "error": {
+          "code": "provider",
+          "status": "500"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": true,
+        "is_outage": true,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    },
+    {
+      "id": "egypay.error.classify.provider_502",
+      "input": {
+        "error": {
+          "code": "provider",
+          "status": "502"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": true,
+        "is_outage": true,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    },
+    {
+      "id": "egypay.error.classify.provider_503",
+      "input": {
+        "error": {
+          "code": "provider",
+          "status": "503"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": true,
+        "is_outage": true,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    },
+    {
+      "id": "egypay.error.classify.provider_no_status",
+      "input": {
+        "error": {
+          "code": "provider"
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    },
+    {
+      "id": "egypay.error.classify.http_refused",
+      "input": {
+        "error": {
+          "code": "http",
+          "timeout": false,
+          "connected": false
+        }
+      },
+      "expected": {
+        "allows_failover": true,
+        "is_ambiguous": false,
+        "is_outage": true,
+        "is_signature_failure": false,
+        "webhook_status": "503"
+      }
+    },
+    {
+      "id": "egypay.error.classify.http_timeout",
+      "input": {
+        "error": {
+          "code": "http",
+          "timeout": true,
+          "connected": false
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": true,
+        "is_outage": true,
+        "is_signature_failure": false,
+        "webhook_status": "503"
+      }
+    },
+    {
+      "id": "egypay.error.classify.http_after_connect",
+      "input": {
+        "error": {
+          "code": "http",
+          "timeout": false,
+          "connected": true
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": true,
+        "is_outage": true,
+        "is_signature_failure": false,
+        "webhook_status": "503"
+      }
+    },
+    {
+      "id": "egypay.error.classify.http_timeout_after_connect",
+      "input": {
+        "error": {
+          "code": "http",
+          "timeout": true,
+          "connected": true
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": true,
+        "is_outage": true,
+        "is_signature_failure": false,
+        "webhook_status": "503"
+      }
+    },
+    {
+      "id": "egypay.error.classify.database_retryable",
+      "input": {
+        "error": {
+          "code": "database",
+          "retryable": true
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    },
+    {
+      "id": "egypay.error.classify.database",
+      "input": {
+        "error": {
+          "code": "database",
+          "retryable": false
+        }
+      },
+      "expected": {
+        "allows_failover": false,
+        "is_ambiguous": false,
+        "is_outage": false,
+        "is_signature_failure": false,
+        "webhook_status": "500"
+      }
+    }
+  ],
+  "operation": "error.classify"
+}

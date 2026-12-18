@@ -1,0 +1,160 @@
+{
+  "format": "1",
+  "suite": "egypay.webhook.paytabs",
+  "profile": "extended",
+  "notes": "`paytabs` webhooks: the provider's documented payload signed the way the provider signs it with the config's test secret (`paid`), the same bytes with a signed field changed (`tampered`), with no signature (`unsigned`), signed with another account's secret (`wrong_secret`) and, for providers that sign a timestamp, delivered after the tolerance (`stale`). The body bytes are exact (`utf8`); signatures are computed over them. `expected.result` is the parsed event (without the redacted payload) or `expected.error`. Every failure is fail-closed (R21).",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: testing::signed_webhook + Gateway::parse_webhook; tests/providers.rs::assert_webhook"
+  },
+  "cases": [
+    {
+      "id": "egypay.webhook.paytabs.paid",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "signature": "0d905bb2eb64f7245b9fc68c34d48810b0d8ffe6e711afe32383a9973e37c72c"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"tran_ref\":\"TST2105900091714\",\"cart_id\":\"pay_fixture\",\"cart_description\":\"Order pay_fixture\",\"cart_currency\":\"EGP\",\"cart_amount\":\"100.00\",\"tran_currency\":\"EGP\",\"tran_total\":\"100.00\",\"tran_type\":\"Sale\",\"tran_class\":\"ECom\",\"customer_details\":{\"name\":\"Test Customer\",\"email\":\"customer@example.com\",\"phone\":\"01234567891\",\"street1\":\"NA\",\"city\":\"Cairo\",\"state\":\"C\",\"country\":\"EG\"},\"payment_result\":{\"response_status\":\"A\",\"response_code\":\"G96376\",\"response_message\":\"Authorised\",\"transaction_time\":\"2024-02-21T05:16:48Z\"},\"payment_info\":{\"payment_method\":\"Visa\",\"card_type\":\"Credit\",\"card_scheme\":\"Visa\",\"payment_description\":\"4111 11## #### 1111\",\"expiryMonth\":12,\"expiryYear\":2030},\"serviceId\":2,\"profile_id\":12345,\"merchantId\":67890,\"trace\":\"PMNT0403.65D58A10.0001A2B3\"}"
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "provider": "paytabs",
+          "kind": "payment",
+          "reference": "pay_fixture",
+          "provider_reference": "TST2105900091714",
+          "transaction_id": "TST2105900091714",
+          "status": "paid",
+          "raw_status": "Sale:A",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "method": {
+            "type": "card"
+          },
+          "event_key": "TST2105900091714:A",
+          "signed_at": null,
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "dispute": null
+        }
+      }
+    },
+    {
+      "id": "egypay.webhook.paytabs.tampered",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "signature": "0d905bb2eb64f7245b9fc68c34d48810b0d8ffe6e711afe32383a9973e37c72c"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"tran_ref\":\"TST2105900091714\",\"cart_id\":\"pay_fixture\",\"cart_description\":\"Order pay_fixture\",\"cart_currency\":\"EGP\",\"cart_amount\":\"1.00\",\"tran_currency\":\"EGP\",\"tran_total\":\"100.00\",\"tran_type\":\"Sale\",\"tran_class\":\"ECom\",\"customer_details\":{\"name\":\"Test Customer\",\"email\":\"customer@example.com\",\"phone\":\"01234567891\",\"street1\":\"NA\",\"city\":\"Cairo\",\"state\":\"C\",\"country\":\"EG\"},\"payment_result\":{\"response_status\":\"A\",\"response_code\":\"G96376\",\"response_message\":\"Authorised\",\"transaction_time\":\"2024-02-21T05:16:48Z\"},\"payment_info\":{\"payment_method\":\"Visa\",\"card_type\":\"Credit\",\"card_scheme\":\"Visa\",\"payment_description\":\"4111 11## #### 1111\",\"expiryMonth\":12,\"expiryYear\":2030},\"serviceId\":2,\"profile_id\":12345,\"merchantId\":67890,\"trace\":\"PMNT0403.65D58A10.0001A2B3\"}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.paytabs.unsigned",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"tran_ref\":\"TST2105900091714\",\"cart_id\":\"pay_fixture\",\"cart_description\":\"Order pay_fixture\",\"cart_currency\":\"EGP\",\"cart_amount\":\"100.00\",\"tran_currency\":\"EGP\",\"tran_total\":\"100.00\",\"tran_type\":\"Sale\",\"tran_class\":\"ECom\",\"customer_details\":{\"name\":\"Test Customer\",\"email\":\"customer@example.com\",\"phone\":\"01234567891\",\"street1\":\"NA\",\"city\":\"Cairo\",\"state\":\"C\",\"country\":\"EG\"},\"payment_result\":{\"response_status\":\"A\",\"response_code\":\"G96376\",\"response_message\":\"Authorised\",\"transaction_time\":\"2024-02-21T05:16:48Z\"},\"payment_info\":{\"payment_method\":\"Visa\",\"card_type\":\"Credit\",\"card_scheme\":\"Visa\",\"payment_description\":\"4111 11## #### 1111\",\"expiryMonth\":12,\"expiryYear\":2030},\"serviceId\":2,\"profile_id\":12345,\"merchantId\":67890,\"trace\":\"PMNT0403.65D58A10.0001A2B3\"}"
+          }
+        }
+      },
+      "expected": {
+        "error": "missing_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.paytabs.wrong_secret",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "signature": "cd939b5741163fd0e41bcb83b6240c47f4a84b0748deaa7d65553893be646795"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"tran_ref\":\"TST2105900091714\",\"cart_id\":\"pay_fixture\",\"cart_description\":\"Order pay_fixture\",\"cart_currency\":\"EGP\",\"cart_amount\":\"100.00\",\"tran_currency\":\"EGP\",\"tran_total\":\"100.00\",\"tran_type\":\"Sale\",\"tran_class\":\"ECom\",\"customer_details\":{\"name\":\"Test Customer\",\"email\":\"customer@example.com\",\"phone\":\"01234567891\",\"street1\":\"NA\",\"city\":\"Cairo\",\"state\":\"C\",\"country\":\"EG\"},\"payment_result\":{\"response_status\":\"A\",\"response_code\":\"G96376\",\"response_message\":\"Authorised\",\"transaction_time\":\"2024-02-21T05:16:48Z\"},\"payment_info\":{\"payment_method\":\"Visa\",\"card_type\":\"Credit\",\"card_scheme\":\"Visa\",\"payment_description\":\"4111 11## #### 1111\",\"expiryMonth\":12,\"expiryYear\":2030},\"serviceId\":2,\"profile_id\":12345,\"merchantId\":67890,\"trace\":\"PMNT0403.65D58A10.0001A2B3\"}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    }
+  ]
+}

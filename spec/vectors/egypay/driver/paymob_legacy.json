@@ -1,0 +1,1242 @@
+{
+  "format": "1",
+  "suite": "egypay.driver.paymob_legacy",
+  "profile": "core",
+  "notes": "What the `paymob_legacy` driver sends for each operation and what it makes of the provider's documented answers. `responses` are the provider's answers by URL pattern (first match wins, `*` matches anything; fixtures under spec/fixtures); `expected.requests` are the HTTP calls in order (JSON bodies compared as JSON, form bodies as ordered pairs; headers the HTTP client adds itself are left out); `expected.result` is the normalised outcome without the redacted raw payloads, or `expected.error` the closed error code. Operations the provider has no API for return `unsupported`.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: every Gateway operation of the driver through the HTTP fake; tests/providers.rs asserts the same facts"
+  },
+  "cases": [
+    {
+      "id": "egypay.driver.paymob_legacy.checkout.default",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "paymob_legacy",
+          "driver": "paymob_legacy",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret"
+          },
+          "options": {
+            "iframe_id": "830123",
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/auth/tokens",
+            "fixture": "paymob/auth_tokens.json"
+          },
+          {
+            "pattern": "*/api/ecommerce/orders",
+            "fixture": "paymob/orders.json"
+          },
+          {
+            "pattern": "*/api/acceptance/payment_keys",
+            "fixture": "paymob/payment_keys.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "paymob_legacy",
+          "reference": "pay_fixture",
+          "provider_reference": "217503754",
+          "status": "pending",
+          "action": {
+            "type": "iframe",
+            "url": "https://accept.paymob.com/api/acceptance/iframes/830123?payment_token=ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.payment_key"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/auth/tokens",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "api_key": "test-api_key"
+              }
+            }
+          },
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/ecommerce/orders",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "auth_token": "ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+                "delivery_needed": false,
+                "amount_cents": 10000,
+                "currency": "EGP",
+                "merchant_order_id": "pay_fixture",
+                "items": [
+                  {
+                    "name": "Order 1001",
+                    "description": "Order 1001",
+                    "quantity": 1,
+                    "amount_cents": 10000
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/acceptance/payment_keys",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "auth_token": "ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+                "amount_cents": 10000,
+                "expiration": 3600,
+                "order_id": "217503754",
+                "billing_data": {
+                  "first_name": "Test",
+                  "last_name": "Customer",
+                  "email": "customer@example.com",
+                  "phone_number": "01234567891",
+                  "street": "NA",
+                  "building": "NA",
+                  "floor": "NA",
+                  "apartment": "NA",
+                  "city": "NA",
+                  "country": "EG",
+                  "state": "NA"
+                },
+                "currency": "EGP",
+                "integration_id": 4097558,
+                "lock_order_when_paid": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paymob_legacy.checkout.card",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "paymob_legacy",
+          "driver": "paymob_legacy",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret"
+          },
+          "options": {
+            "iframe_id": "830123",
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "card"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/auth/tokens",
+            "fixture": "paymob/auth_tokens.json"
+          },
+          {
+            "pattern": "*/api/ecommerce/orders",
+            "fixture": "paymob/orders.json"
+          },
+          {
+            "pattern": "*/api/acceptance/payment_keys",
+            "fixture": "paymob/payment_keys.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "paymob_legacy",
+          "reference": "pay_fixture",
+          "provider_reference": "217503754",
+          "status": "pending",
+          "action": {
+            "type": "iframe",
+            "url": "https://accept.paymob.com/api/acceptance/iframes/830123?payment_token=ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.payment_key"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/auth/tokens",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "api_key": "test-api_key"
+              }
+            }
+          },
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/ecommerce/orders",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "auth_token": "ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+                "delivery_needed": false,
+                "amount_cents": 10000,
+                "currency": "EGP",
+                "merchant_order_id": "pay_fixture",
+                "items": [
+                  {
+                    "name": "Order 1001",
+                    "description": "Order 1001",
+                    "quantity": 1,
+                    "amount_cents": 10000
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/acceptance/payment_keys",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "auth_token": "ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+                "amount_cents": 10000,
+                "expiration": 3600,
+                "order_id": "217503754",
+                "billing_data": {
+                  "first_name": "Test",
+                  "last_name": "Customer",
+                  "email": "customer@example.com",
+                  "phone_number": "01234567891",
+                  "street": "NA",
+                  "building": "NA",
+                  "floor": "NA",
+                  "apartment": "NA",
+                  "city": "NA",
+                  "country": "EG",
+                  "state": "NA"
+                },
+                "currency": "EGP",
+                "integration_id": 4097558,
+                "lock_order_when_paid": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paymob_legacy.checkout.wallet",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "paymob_legacy",
+          "driver": "paymob_legacy",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret"
+          },
+          "options": {
+            "iframe_id": "830123",
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "wallet",
+              "provider": "any"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/auth/tokens",
+            "fixture": "paymob/auth_tokens.json"
+          },
+          {
+            "pattern": "*/api/ecommerce/orders",
+            "fixture": "paymob/orders.json"
+          },
+          {
+            "pattern": "*/api/acceptance/payment_keys",
+            "fixture": "paymob/payment_keys.json"
+          },
+          {
+            "pattern": "*/api/acceptance/payments/pay",
+            "fixture": "paymob/pay.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "paymob_legacy",
+          "reference": "pay_fixture",
+          "provider_reference": "217503754",
+          "status": "requires_action",
+          "action": {
+            "type": "redirect",
+            "url": "https://accept.paymob.com/api/acceptance/wallet/checkout?token=fixture"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/auth/tokens",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "api_key": "test-api_key"
+              }
+            }
+          },
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/ecommerce/orders",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "auth_token": "ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+                "delivery_needed": false,
+                "amount_cents": 10000,
+                "currency": "EGP",
+                "merchant_order_id": "pay_fixture",
+                "items": [
+                  {
+                    "name": "Order 1001",
+                    "description": "Order 1001",
+                    "quantity": 1,
+                    "amount_cents": 10000
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/acceptance/payment_keys",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "auth_token": "ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+                "amount_cents": 10000,
+                "expiration": 3600,
+                "order_id": "217503754",
+                "billing_data": {
+                  "first_name": "Test",
+                  "last_name": "Customer",
+                  "email": "customer@example.com",
+                  "phone_number": "01234567891",
+                  "street": "NA",
+                  "building": "NA",
+                  "floor": "NA",
+                  "apartment": "NA",
+                  "city": "NA",
+                  "country": "EG",
+                  "state": "NA"
+                },
+                "currency": "EGP",
+                "integration_id": 4097559,
+                "lock_order_when_paid": true
+              }
+            }
+          },
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/acceptance/payments/pay",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "source": {
+                  "identifier": "01234567891",
+                  "subtype": "WALLET"
+                },
+                "payment_token": "ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.payment_key"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paymob_legacy.checkout.kiosk",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "paymob_legacy",
+          "driver": "paymob_legacy",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret"
+          },
+          "options": {
+            "iframe_id": "830123",
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "kiosk",
+              "network": "any"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/auth/tokens",
+            "fixture": "paymob/auth_tokens.json"
+          },
+          {
+            "pattern": "*/api/ecommerce/orders",
+            "fixture": "paymob/orders.json"
+          },
+          {
+            "pattern": "*/api/acceptance/payment_keys",
+            "fixture": "paymob/payment_keys.json"
+          },
+          {
+            "pattern": "*/api/acceptance/payments/pay",
+            "fixture": "paymob/pay.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "paymob_legacy",
+          "reference": "pay_fixture",
+          "provider_reference": "217503754",
+          "status": "pending",
+          "action": {
+            "type": "reference_code",
+            "code": "9876543",
+            "network": "kiosk",
+            "expires_at": null,
+            "qr_code": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/auth/tokens",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "api_key": "test-api_key"
+              }
+            }
+          },
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/ecommerce/orders",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "auth_token": "ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+                "delivery_needed": false,
+                "amount_cents": 10000,
+                "currency": "EGP",
+                "merchant_order_id": "pay_fixture",
+                "items": [
+                  {
+                    "name": "Order 1001",
+                    "description": "Order 1001",
+                    "quantity": 1,
+                    "amount_cents": 10000
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/acceptance/payment_keys",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "auth_token": "ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+                "amount_cents": 10000,
+                "expiration": 3600,
+                "order_id": "217503754",
+                "billing_data": {
+                  "first_name": "Test",
+                  "last_name": "Customer",
+                  "email": "customer@example.com",
+                  "phone_number": "01234567891",
+                  "street": "NA",
+                  "building": "NA",
+                  "floor": "NA",
+                  "apartment": "NA",
+                  "city": "NA",
+                  "country": "EG",
+                  "state": "NA"
+                },
+                "currency": "EGP",
+                "integration_id": 4097560,
+                "lock_order_when_paid": true
+              }
+            }
+          },
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/acceptance/payments/pay",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "source": {
+                  "identifier": "AGGREGATOR",
+                  "subtype": "AGGREGATOR"
+                },
+                "payment_token": "ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.payment_key"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paymob_legacy.inquire",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "paymob_legacy",
+          "driver": "paymob_legacy",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret"
+          },
+          "options": {
+            "iframe_id": "830123",
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "217503754",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/auth/tokens",
+            "fixture": "paymob/auth_tokens.json"
+          },
+          {
+            "pattern": "*/api/ecommerce/orders/transaction_inquiry",
+            "fixture": "paymob/transaction_inquiry.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "success",
+          "reference": "pay_fixture",
+          "provider_reference": "217503754",
+          "transaction_id": "192036465",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "refunded": {
+            "minor": "0",
+            "currency": "EGP"
+          },
+          "method": {
+            "type": "card"
+          },
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/auth/tokens",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "api_key": "test-api_key"
+              }
+            }
+          },
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/ecommerce/orders/transaction_inquiry",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "auth_token": "ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+                "merchant_order_id": "pay_fixture",
+                "order_id": "217503754"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paymob_legacy.inquire_after_webhook",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "paymob_legacy",
+          "driver": "paymob_legacy",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret"
+          },
+          "options": {
+            "iframe_id": "830123",
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "217503754",
+          "transaction_id": "192036465",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/auth/tokens",
+            "fixture": "paymob/auth_tokens.json"
+          },
+          {
+            "pattern": "*/api/ecommerce/orders/transaction_inquiry",
+            "fixture": "paymob/transaction_inquiry.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "success",
+          "reference": "pay_fixture",
+          "provider_reference": "217503754",
+          "transaction_id": "192036465",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "refunded": {
+            "minor": "0",
+            "currency": "EGP"
+          },
+          "method": {
+            "type": "card"
+          },
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/auth/tokens",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "api_key": "test-api_key"
+              }
+            }
+          },
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/ecommerce/orders/transaction_inquiry",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "auth_token": "ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture",
+                "merchant_order_id": "pay_fixture",
+                "order_id": "217503754"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paymob_legacy.refund",
+      "operation": "gateway.refund",
+      "input": {
+        "config": {
+          "name": "paymob_legacy",
+          "driver": "paymob_legacy",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret"
+          },
+          "options": {
+            "iframe_id": "830123",
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "217503754",
+          "transaction_id": "192036465",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "refund": {
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          },
+          "reason": "requested_by_customer",
+          "refund_reference": "ref_fixture_1"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/auth/tokens",
+            "fixture": "paymob/auth_tokens.json"
+          },
+          {
+            "pattern": "*/api/acceptance/void_refund/refund",
+            "fixture": "paymob/refund.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "succeeded",
+          "provider_id": "192036999",
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/auth/tokens",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "api_key": "test-api_key"
+              }
+            }
+          },
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/acceptance/void_refund/refund",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "transaction_id": "192036465",
+                "amount_cents": 2500,
+                "auth_token": "ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paymob_legacy.void",
+      "operation": "gateway.void",
+      "input": {
+        "config": {
+          "name": "paymob_legacy",
+          "driver": "paymob_legacy",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret"
+          },
+          "options": {
+            "iframe_id": "830123",
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "217503754",
+          "transaction_id": "192036465",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/auth/tokens",
+            "fixture": "paymob/auth_tokens.json"
+          },
+          {
+            "pattern": "*/api/acceptance/void_refund/void",
+            "fixture": "paymob/void.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "succeeded",
+          "provider_id": "192037001",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/auth/tokens",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "api_key": "test-api_key"
+              }
+            }
+          },
+          {
+            "method": "POST",
+            "url": "https://accept.paymob.com/api/acceptance/void_refund/void",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "transaction_id": "192036465",
+                "auth_token": "ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.fixture"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paymob_legacy.capture",
+      "operation": "gateway.capture",
+      "input": {
+        "config": {
+          "name": "paymob_legacy",
+          "driver": "paymob_legacy",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret"
+          },
+          "options": {
+            "iframe_id": "830123",
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "217503754",
+          "transaction_id": "192036465",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "capture",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.paymob_legacy.cancel",
+      "operation": "gateway.cancel",
+      "input": {
+        "config": {
+          "name": "paymob_legacy",
+          "driver": "paymob_legacy",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret"
+          },
+          "options": {
+            "iframe_id": "830123",
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "217503754",
+          "transaction_id": "192036465",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "cancel",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.paymob_legacy.complete",
+      "operation": "gateway.complete",
+      "input": {
+        "config": {
+          "name": "paymob_legacy",
+          "driver": "paymob_legacy",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret"
+          },
+          "options": {
+            "iframe_id": "830123",
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "217503754",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "complete",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.paymob_legacy.provider_methods",
+      "operation": "gateway.provider_methods",
+      "input": {
+        "config": {
+          "name": "paymob_legacy",
+          "driver": "paymob_legacy",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret"
+          },
+          "options": {
+            "iframe_id": "830123",
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560"
+          }
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "result": [],
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.paymob_legacy.charge_saved",
+      "operation": "gateway.charge_saved",
+      "input": {
+        "config": {
+          "name": "paymob_legacy",
+          "driver": "paymob_legacy",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret"
+          },
+          "options": {
+            "iframe_id": "830123",
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture_saved",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "card": {
+          "token": "tok_fixture",
+          "last_four": "4242",
+          "brand": "visa",
+          "expiry_month": null,
+          "expiry_year": null,
+          "provider_customer": "cus_fixture",
+          "kind": "card"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "charge_saved_card",
+        "requests": []
+      }
+    }
+  ]
+}

@@ -76,6 +76,7 @@ async fn an_egyptian_customer_pays_the_local_gateway_in_egp() {
             intl.assert_checkout_count(0);
         })
         .await;
+    common::scenario("S-RULE-001");
 }
 
 #[tokio::test]
@@ -125,6 +126,7 @@ async fn a_foreign_customer_pays_in_usd_at_the_locked_rate() {
             assert_ne!(other.status, PaymentStatus::Paid);
         })
         .await;
+    common::scenario("S-RULE-002");
 }
 
 #[tokio::test]
@@ -172,6 +174,7 @@ async fn the_rate_stays_locked_on_the_intent() {
             );
         })
         .await;
+    common::scenario("S-RULE-003");
 }
 
 #[tokio::test]
@@ -196,6 +199,7 @@ async fn an_unknown_country_takes_the_default_route() {
             assert!(decision.steps.iter().all(|step| !step.matched));
         })
         .await;
+    common::scenario("S-RULE-004");
 }
 
 #[tokio::test]
@@ -236,6 +240,7 @@ async fn execute_refuses_a_gateway_the_decision_does_not_offer() {
             assert_eq!(started.payment.provider, "fake");
         })
         .await;
+    common::scenario("S-RULE-005");
 }
 
 #[tokio::test]
@@ -319,6 +324,7 @@ async fn a_locked_central_rule_beats_the_tenants() {
             );
         })
         .await;
+    common::scenario("S-RULE-006");
 }
 
 #[tokio::test]
@@ -362,6 +368,7 @@ async fn an_intent_opened_before_any_rule_is_decided_when_used() {
             );
         })
         .await;
+    common::scenario("S-RULE-007");
 }
 
 #[tokio::test]
@@ -384,6 +391,7 @@ async fn simulate_explains_without_storing() {
             assert_eq!(decision.trace()["route"]["rule"], "world");
         })
         .await;
+    common::scenario("S-RULE-008");
 }
 
 #[tokio::test]
@@ -401,6 +409,7 @@ async fn unreadable_configured_rules_fail_closed() {
             local.assert_checkout_count(0);
         })
         .await;
+    common::scenario("S-RULE-009");
 }
 
 #[tokio::test]
@@ -445,6 +454,7 @@ async fn a_base_currency_refund_takes_the_proportional_share() {
             assert_eq!(rest.amount_minor, 13_82);
         })
         .await;
+    common::scenario("S-RULE-010");
 }
 
 #[tokio::test]
@@ -488,6 +498,7 @@ async fn routing_commands_simulate_validate_and_export() {
             .assert_error_output_contains("unknown_gateway");
     })
     .await;
+    common::scenario("S-RULE-011");
 }
 
 fn app_with(extra: &[(&str, &str)]) -> Application {
@@ -592,4 +603,5 @@ async fn the_routing_admin_routes_are_opt_in_and_gated() {
             .assert_status(200);
     })
     .await;
+    common::scenario("S-RULE-012");
 }

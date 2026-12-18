@@ -1,12 +1,26 @@
-name: CI
+name: Rust
 
 on:
   push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "rust/**"
+      - "spec/**"
+      - ".github/workflows/rust.yml"
   pull_request:
+    paths:
+      - "rust/**"
+      - "spec/**"
+      - ".github/workflows/rust.yml"
 
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
+
+defaults:
+  run:
+    working-directory: rust
 
 jobs:
   fmt:
@@ -26,6 +40,8 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
       - run: cargo clippy --all-targets --all-features -- -D warnings
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo clippy --all-targets --no-default-features --features sqlite -- -D warnings
@@ -71,6 +87,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      # The full build runs every conformance vector (tests/conformance) and every scenario test,
+      # and writes the conformance report to target/conformance.
       - run: cargo test --all-features
       - run: cargo test --all-features --tests
         env:
@@ -82,3 +102,30 @@ jobs:
       - run: cargo test --no-default-features --features mysql
       - run: cargo test --no-default-features --features sqlite
       - run: cargo test --no-default-features --features sqlite,tenancy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml jsonschema
+      # Parity: every conformance id is passed by Rust or exempted (spec/parity/rust.yaml); PHP and
+      # Go are checked against their exemption files. PARITY.md must be up to date.
+      - run: python3 spec/tools/parity/parity.py check --report rust=rust/target/conformance
+        working-directory: .
+      - run: python3 spec/tools/parity/parity.py render --report rust=rust/target/conformance --check
+        working-directory: .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rust-conformance
+          path: rust/target/conformance
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      # The crate ships its own copies of the shared fixtures; packaging proves nothing outside
+      # rust/ is needed.
+      - run: cargo package --locked --allow-dirty

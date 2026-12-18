@@ -199,8 +199,7 @@ mod u32_string {
 fn builtin_country_currency() -> &'static BTreeMap<String, String> {
     static TABLE: std::sync::OnceLock<BTreeMap<String, String>> = std::sync::OnceLock::new();
     TABLE.get_or_init(|| {
-        serde_json::from_str(include_str!("../../data/country-currency.json"))
-            .unwrap_or_default()
+        serde_json::from_str(include_str!("../../data/country-currency.json")).unwrap_or_default()
     })
 }
 

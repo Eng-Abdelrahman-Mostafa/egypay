@@ -2,7 +2,7 @@
   "format": "1",
   "suite": "egypay.signature.stripe",
   "operation": "signature.stripe",
-  "profile": "core",
+  "profile": "extended",
   "notes": "Stripe-Signature: HMAC-SHA256 over \"{t}.{raw body}\" with the endpoint secret, hex in v1 entries; only t and v1 are read; the timestamp is checked in both directions.",
   "cases": [
     {

@@ -1,0 +1,15 @@
+# The GO implementation: Go 1.27, go.laravel.com v0.4 (go/). Its runner writes go/conformance-report.json.
+#
+# Every id is listed as not yet implemented. As the port lands, narrow these globs (an exemption
+# that covers a passing id fails the check) until only real gaps remain, each with its reason.
+# Core ids can only be `todo`; `n/a` is for extended and platform ids a port decides not to offer.
+implementation: go
+version: null
+implements: 1.0.0
+exemptions:
+  - ids: "egypay.*"
+    status: todo
+    reason: "The GO port is scaffolded; its vector runner is not written yet."
+  - ids: "S-*"
+    status: todo
+    reason: "The GO port is scaffolded; its scenario tests are not written yet."

@@ -211,6 +211,7 @@ async fn parallel_stripe_webhooks_settle_once_and_disputes_fire_once() {
         assert_eq!(payment.refunded, usd(5_00));
     })
     .await;
+    common::scenario("S-INTL-001");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
@@ -306,6 +307,7 @@ async fn a_stripe_card_saved_from_the_webhook_alone_is_charged_off_session() {
         );
     })
     .await;
+    common::scenario("S-INTL-002");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
@@ -357,6 +359,7 @@ async fn a_card_from_another_country_flags_a_payment_settled_by_webhook() {
         assert_eq!(reviews, 1, "the review is announced once");
     })
     .await;
+    common::scenario("S-INTL-003");
 }
 
 #[cfg(feature = "paypal")]
@@ -422,6 +425,7 @@ async fn parallel_paypal_webhooks_settle_once() {
         );
     })
     .await;
+    common::scenario("S-INTL-004");
 }
 
 #[cfg(feature = "paypal")]
@@ -538,6 +542,7 @@ async fn an_approved_paypal_order_is_captured_once() {
         assert!(tokens <= 1, "{tokens} token requests");
     })
     .await;
+    common::scenario("S-INTL-005");
 }
 
 #[cfg(feature = "paypal")]
@@ -563,6 +568,7 @@ async fn parallel_paypal_approvals_capture_once() {
         events.assert_dispatched_times::<egypay::events::PaymentSucceeded>(1);
     })
     .await;
+    common::scenario("S-INTL-006");
 }
 
 #[cfg(feature = "paypal")]
@@ -613,4 +619,5 @@ async fn a_paypal_payer_from_another_country_is_flagged_once() {
         assert_eq!(reviews, 1, "the review is announced once");
     })
     .await;
+    common::scenario("S-INTL-007");
 }

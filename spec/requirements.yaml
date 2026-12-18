@@ -1,0 +1,511 @@
+# Every requirement of docs/REQUIREMENTS.md with its area, its profile and the vectors that pin it.
+# Scenarios (spec/scenarios/*.yaml) link themselves to requirements through their own
+# `requirements:` lists. A requirement with neither vectors nor scenarios must be `platform`.
+#
+# Profiles:
+#   core      a port is usable once every core id passes: one gateway at a time, webhooks that
+#             fail closed and settle exactly once, refunds, idempotency, the shared schema,
+#             tenant scoping, and the Paymob, Fawry and Kashier drivers.
+#   extended  everything else a full port has: the other drivers, routing, rules, FX, fees,
+#             saved cards, payouts, settings-table credentials, on-behalf collection.
+#   platform  specific to one implementation's framework (API shape, feature flags, tooling);
+#             not checked across languages.
+requirements:
+  - id: R1
+    title: "One driver interface (`Gateway`) for every provider: create checkout, inquire, refund (full/partial), …"
+    area: interface
+    profile: core
+    vectors:
+      - "egypay.driver.*"
+  - id: R2
+    title: "Manager: `Egypay::driver(\"paymob\")`, `Egypay::default_driver()` from config, `extend(name, factory)` for …"
+    area: interface
+    profile: platform
+  - id: R3
+    title: "Credentials per driver from config/env, with a pluggable `CredentialsResolver` (per tenant, per call)"
+    area: interface
+    profile: core
+    vectors:
+      - "egypay.settings.credentials.*"
+  - id: R4
+    title: "Sandbox/live mode per driver selecting the base URLs"
+    area: interface
+    profile: core
+    vectors:
+      - "egypay.driver.*"
+      - "egypay.config.parse.mode.*"
+  - id: R5
+    title: "Normalised `PaymentStatus` (pending, requires_action, authorized, paid, partially_refunded, refunded, …"
+    area: interface
+    profile: core
+    vectors:
+      - "egypay.status.*"
+  - id: R6
+    title: "Normalised `PaymentMethod`: card, wallet (Vodafone Cash, Orange Cash, Etisalat Cash, WE Pay, generic), …"
+    area: interface
+    profile: core
+    vectors:
+      - "egypay.driver.capabilities.*"
+  - id: R7
+    title: "Checkout result the frontends can use directly: one `CheckoutAction` among redirect URL, iframe URL, …"
+    area: interface
+    profile: core
+    vectors:
+      - "egypay.driver.*.checkout.*"
+  - id: R8
+    title: "Amounts in integer minor units with ISO-4217 currency and correct exponent (EGP 2, KWD/OMR/BHD/JOD 3, …)"
+    area: money
+    profile: core
+    vectors:
+      - "egypay.money.*"
+  - id: R9
+    title: "Raw request/response/payload kept on every result, with secrets redacted (by key name and by secret value)"
+    area: interface
+    profile: core
+    vectors:
+      - "egypay.secret.*"
+  - id: R10
+    title: "Paymob Intention API (unified checkout, wallets, kiosk, ValU via integration ids), inquiry, refund, void, …"
+    area: drivers
+    profile: core
+    vectors:
+      - "egypay.driver.paymob.*"
+      - "egypay.driver.paymob_legacy.*"
+      - "egypay.webhook.paymob.*"
+      - "egypay.webhook.paymob_legacy.*"
+      - "egypay.signature.paymob.*"
+      - "egypay.status_map.paymob.*"
+      - "egypay.return.paymob.*"
+      - "egypay.return.paymob_legacy.*"
+  - id: R11
+    title: "Fawry FawryPay: charge with reference code (PAYATFAWRY), card/wallet hosted checkout, status v2, refund, …"
+    area: drivers
+    profile: core
+    vectors:
+      - "egypay.driver.fawry.*"
+      - "egypay.webhook.fawry.*"
+      - "egypay.signature.fawry.*"
+      - "egypay.status_map.fawry.*"
+      - "egypay.return.fawry.*"
+  - id: R12
+    title: "Kashier hosted payment (sessions API and hosted page URL with order hash), inquiry, refund, webhook …"
+    area: drivers
+    profile: core
+    vectors:
+      - "egypay.driver.kashier.*"
+      - "egypay.webhook.kashier.*"
+      - "egypay.signature.kashier.*"
+      - "egypay.status_map.kashier.*"
+      - "egypay.return.kashier.*"
+  - id: R13
+    title: "Geidea session v2 + HPP, order inquiry, refund, void, cancel, signed callback"
+    area: drivers
+    profile: extended
+    vectors:
+      - "egypay.driver.geidea.*"
+      - "egypay.webhook.geidea.*"
+      - "egypay.signature.geidea.*"
+      - "egypay.status_map.geidea.*"
+      - "egypay.return.geidea.*"
+  - id: R14
+    title: "PaySky lightbox parameters + SecureHash, signed notification with the PaySky ack body, inquiry"
+    area: drivers
+    profile: extended
+    vectors:
+      - "egypay.driver.paysky.*"
+      - "egypay.webhook.paysky.*"
+      - "egypay.signature.paysky.*"
+      - "egypay.return.paysky.*"
+  - id: R15
+    title: "OPay cashier create, signed status, refund, callback HMAC-SHA3-512"
+    area: drivers
+    profile: extended
+    vectors:
+      - "egypay.driver.opay.*"
+      - "egypay.webhook.opay.*"
+      - "egypay.signature.opay.*"
+      - "egypay.status_map.opay.*"
+      - "egypay.return.opay.*"
+  - id: R16
+    title: "Fawaterak: payment methods, `invoiceInitPay` (redirect or Fawry / Meeza / Aman / Masary codes), invoice …"
+    area: drivers
+    profile: extended
+    vectors:
+      - "egypay.driver.fawaterak.*"
+      - "egypay.webhook.fawaterak.*"
+      - "egypay.signature.fawaterak.*"
+      - "egypay.return.fawaterak.*"
+  - id: R17
+    title: "PayTabs Egypt create, query, refund, void, capture, IPN signature, return signature"
+    area: drivers
+    profile: extended
+    vectors:
+      - "egypay.driver.paytabs.*"
+      - "egypay.webhook.paytabs.*"
+      - "egypay.signature.paytabs.*"
+      - "egypay.status_map.paytabs.*"
+      - "egypay.return.paytabs.*"
+  - id: R17a
+    title: "XPay Checkout Sessions, session inquiry, refund, void (cancel an uncaptured payment), `XPay-Signature` …"
+    area: drivers
+    profile: extended
+    vectors:
+      - "egypay.driver.xpay.*"
+      - "egypay.webhook.xpay.*"
+      - "egypay.signature.xpay.*"
+      - "egypay.status_map.xpay.*"
+      - "egypay.return.xpay.*"
+  - id: R17b
+    title: "MyFatoorah (0.2.1) v3 payment page, invoice inquiry (by invoice id or by the reference), refund, …"
+    area: drivers
+    profile: extended
+    vectors:
+      - "egypay.driver.myfatoorah.*"
+      - "egypay.webhook.myfatoorah.*"
+      - "egypay.signature.myfatoorah.*"
+      - "egypay.status_map.myfatoorah.*"
+      - "egypay.return.myfatoorah.*"
+  - id: R18
+    title: "Fake driver for application tests: deterministic checkout, scripted statuses, signed fake webhooks, …"
+    area: drivers
+    profile: core
+    vectors:
+      - "egypay.driver.capabilities.fake"
+  - id: R19
+    title: "Providers without public docs (ValU, Aman, Masary direct, Moyasar for EG, Easykash, Khazna) are …"
+    area: drivers
+    profile: platform
+  - id: R20
+    title: "Routes registered with one line (`egypay::routes(router)` or automatically by the service provider), raw …"
+    area: webhooks
+    profile: core
+  - id: R21
+    title: "Fail closed: unknown driver, missing credentials/secret, missing signature, bad signature → reject …"
+    area: webhooks
+    profile: core
+    vectors:
+      - "egypay.webhook.*"
+  - id: R22
+    title: "A valid signature is not proof of payment: drivers declare whether their signature covers status + amount"
+    area: webhooks
+    profile: core
+    vectors:
+      - "egypay.driver.capabilities.*"
+  - id: R23
+    title: "Settlement always checks amount + currency against the stored transaction"
+    area: webhooks
+    profile: core
+  - id: R24
+    title: "Tenant scoping: the webhook URL carries the tenant"
+    area: webhooks
+    profile: core
+  - id: R25
+    title: "Replay protection: every verified event is stored under a unique (provider, tenant, event key)"
+    area: webhooks
+    profile: core
+  - id: R26
+    title: "Idempotent processing: status transitions under a row lock, monotonic (a paid transaction never goes back …"
+    area: webhooks
+    profile: core
+    vectors:
+      - "egypay.status.transition.*"
+  - id: R27
+    title: "Events through the framework bus after commit: `PaymentSucceeded`, `PaymentFailed`, …"
+    area: webhooks
+    profile: core
+  - id: R28
+    title: "Queue-safe: optional queued processing job with tries/backoff"
+    area: webhooks
+    profile: extended
+  - id: R29
+    title: "The driver owns the acknowledgement body (PaySky's JSON ack, plain 200 elsewhere)"
+    area: webhooks
+    profile: core
+    vectors:
+      - "egypay.driver.capabilities.*"
+  - id: R30
+    title: "Return/redirect URLs never settle: the return route verifies what can be verified, runs an inquiry, then …"
+    area: webhooks
+    profile: core
+    vectors:
+      - "egypay.return.*"
+  - id: R31
+    title: "Migrations: `payment_transactions` (tenant, provider, reference, provider references, idempotency key, …"
+    area: persistence
+    profile: core
+    vectors:
+      - "egypay.db.schema.*"
+  - id: R32
+    title: "Idempotent create: the same idempotency key returns the stored checkout without calling the provider again …"
+    area: persistence
+    profile: core
+  - id: R33
+    title: "Refund bookkeeping: partial and full refunds, never above the paid amount, status becomes …"
+    area: persistence
+    profile: core
+  - id: R34
+    title: "Reconciliation: `egypay:reconcile` inquires pending transactions older than a threshold and applies the …"
+    area: persistence
+    profile: extended
+  - id: R35
+    title: "Status endpoint for polling (opt-in): `GET …/transactions/{reference}` returns status, amount, currency …"
+    area: persistence
+    profile: extended
+  - id: R36
+    title: "Fee rules (percentage in basis points or fixed minor amount, min/max, filters by provider, currency and …"
+    area: money
+    profile: extended
+    vectors:
+      - "egypay.fees.*"
+  - id: R37
+    title: "`money` feature: conversion between `egypay::Money` and the `laravel-rust-moneyable` type"
+    area: money
+    profile: platform
+  - id: R38
+    title: "`tenancy` feature (`laravel-rust-tenants` 0.4): per-tenant credentials from the tenant's data, tenant id …"
+    area: tenancy
+    profile: extended
+    vectors:
+      - "egypay.scope.parse.*"
+  - id: R39
+    title: "Commands: `egypay:drivers` (drivers, capabilities, configured or not), `egypay:reconcile`, …"
+    area: operations
+    profile: extended
+  - id: R40
+    title: "Testing utilities: fake driver (R18), HTTP fixtures per provider replayed through the framework's HTTP …"
+    area: operations
+    profile: platform
+  - id: R41
+    title: "Secrets never logged: `Secret` redacts in `Debug`/`Display`/serde, raw payloads redacted before storage, …"
+    area: operations
+    profile: core
+    vectors:
+      - "egypay.secret.*"
+  - id: R42
+    title: "HTTP behaviour: timeouts on every call, retries only for read-only inquiries, provider errors mapped to a …"
+    area: operations
+    profile: core
+    vectors:
+      - "egypay.error.classify.*"
+  - id: R43
+    title: "Availability"
+    area: routing
+    profile: extended
+  - id: R44
+    title: "Failover"
+    area: routing
+    profile: extended
+    vectors:
+      - "egypay.error.classify.*"
+  - id: R45
+    title: "Circuit breaker"
+    area: routing
+    profile: extended
+    vectors:
+      - "egypay.circuit.sequence.*"
+  - id: R46
+    title: "Picker"
+    area: routing
+    profile: extended
+  - id: R47
+    title: "Two-step checkout"
+    area: routing
+    profile: extended
+  - id: R48
+    title: "Verify, then look up"
+    area: webhooks
+    profile: core
+  - id: R49
+    title: "Amount policy"
+    area: webhooks
+    profile: core
+    vectors:
+      - "egypay.config.parse.amount_policy.*"
+  - id: R50
+    title: "Exactly-once settlement"
+    area: webhooks
+    profile: core
+  - id: R51
+    title: "Events through an outbox"
+    area: webhooks
+    profile: core
+  - id: R52
+    title: "No provider calls inside a database transaction"
+    area: webhooks
+    profile: core
+  - id: R53
+    title: "Rejections"
+    area: webhooks
+    profile: core
+    vectors:
+      - "egypay.webhook.*"
+  - id: R54
+    title: "Disabled is not deaf"
+    area: webhooks
+    profile: core
+  - id: R55
+    title: "Single webhook URL"
+    area: webhooks
+    profile: extended
+    vectors:
+      - "egypay.webhook.claims.*"
+  - id: R56
+    title: "Reconciliation everywhere"
+    area: persistence
+    profile: extended
+  - id: R57
+    title: "Scopes"
+    area: tenancy
+    profile: core
+    vectors:
+      - "egypay.scope.parse.*"
+  - id: R58
+    title: "Settings providers"
+    area: settings
+    profile: extended
+  - id: R59
+    title: "Credentials from a settings table"
+    area: settings
+    profile: extended
+    vectors:
+      - "egypay.settings.*"
+      - "egypay.crypt.*"
+      - "egypay.php.*"
+  - id: R60
+    title: "On behalf of a tenant"
+    area: tenancy
+    profile: extended
+  - id: R61
+    title: "Migrations per layout"
+    area: persistence
+    profile: core
+    vectors:
+      - "egypay.db.schema.*"
+  - id: R62
+    title: "Saved cards"
+    area: cards
+    profile: extended
+    vectors:
+      - "egypay.driver.*.charge_saved"
+      - "egypay.driver.*.checkout.save_card"
+  - id: R63
+    title: "Payouts"
+    area: cards
+    profile: extended
+  - id: R64
+    title: "Fee rules"
+    area: money
+    profile: extended
+    vectors:
+      - "egypay.fees.*"
+  - id: R65
+    title: "New gateways only where official public documentation and official signature code can be verified (see …"
+    area: drivers
+    profile: platform
+  - id: R66
+    title: "MyFatoorah (R17b)"
+    area: drivers
+    profile: extended
+    vectors:
+      - "egypay.webhook.myfatoorah.*"
+  - id: R67
+    title: "Gateway-listed methods"
+    area: drivers
+    profile: extended
+    vectors:
+      - "egypay.driver.*.provider_methods"
+  - id: R68
+    title: "Kashier saved cards (R62 on a real gateway)"
+    area: cards
+    profile: extended
+    vectors:
+      - "egypay.driver.kashier.charge_saved"
+      - "egypay.driver.kashier.checkout.save_card"
+  - id: R69
+    title: "Stripe"
+    area: drivers
+    profile: extended
+    vectors:
+      - "egypay.driver.stripe.*"
+      - "egypay.webhook.stripe.*"
+      - "egypay.signature.stripe.*"
+      - "egypay.return.stripe.*"
+  - id: R70
+    title: "PayPal"
+    area: drivers
+    profile: extended
+    vectors:
+      - "egypay.driver.paypal.*"
+      - "egypay.webhook.paypal.*"
+      - "egypay.signature.paypal.*"
+      - "egypay.signature.paypal_crc32.*"
+      - "egypay.return.paypal.*"
+  - id: R71
+    title: "Completion step"
+    area: drivers
+    profile: extended
+    vectors:
+      - "egypay.driver.paypal.complete"
+  - id: R72
+    title: "Asynchronous verification"
+    area: webhooks
+    profile: extended
+    vectors:
+      - "egypay.webhook.paypal.*"
+      - "egypay.signature.paypal.*"
+  - id: R73
+    title: "Routing rules"
+    area: rules
+    profile: extended
+    vectors:
+      - "egypay.routing.eval.*"
+      - "egypay.routing.validate.*"
+  - id: R74
+    title: "Rule sources and layering"
+    area: rules
+    profile: extended
+    vectors:
+      - "egypay.routing.merge.*"
+  - id: R75
+    title: "Decision snapshot"
+    area: rules
+    profile: extended
+    vectors:
+      - "egypay.routing.refilter.*"
+  - id: R76
+    title: "Multi-currency"
+    area: fx
+    profile: extended
+    vectors:
+      - "egypay.fx.*"
+      - "egypay.money.currency.*"
+  - id: R77
+    title: "Currency-aware limits and fees"
+    area: fx
+    profile: extended
+    vectors:
+      - "egypay.driver.capabilities.*"
+      - "egypay.routing.eval.*"
+  - id: R78
+    title: "Country signals"
+    area: rules
+    profile: extended
+    vectors:
+      - "egypay.routing.resolve_country.*"
+  - id: R79
+    title: "Validation and simulation"
+    area: rules
+    profile: extended
+    vectors:
+      - "egypay.routing.validate.*"
+  - id: R80
+    title: "Framework"
+    area: operations
+    profile: platform
+  - id: R81
+    title: "Disputes"
+    area: webhooks
+    profile: extended
+    vectors:
+      - "egypay.webhook.stripe.dispute"
+      - "egypay.webhook.paypal.capture_reversed"

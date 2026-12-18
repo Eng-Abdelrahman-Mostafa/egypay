@@ -1,0 +1,139 @@
+{
+  "format": "1",
+  "suite": "egypay.php.unserialize",
+  "operation": "php.unserialize",
+  "profile": "extended",
+  "notes": "PHP `unserialize()` into JSON: arrays with keys 0..n-1 in order become lists, others objects. Objects (`O:`), a wrong length or trailing bytes are refused (`config`).",
+  "provenance": {
+    "proof": "official-code-vector",
+    "source": "spec/fixtures/laravel-crypt.json (php_serialized) + recorded refusals"
+  },
+  "cases": [
+    {
+      "id": "egypay.php.unserialize.string",
+      "input": {
+        "serialized": "s:16:\"sk_live_9f8e7d6c\";"
+      },
+      "expected": {
+        "value": "sk_live_9f8e7d6c"
+      }
+    },
+    {
+      "id": "egypay.php.unserialize.unicode",
+      "input": {
+        "serialized": "s:24:\"مفتاح-سري-١٢٣\";"
+      },
+      "expected": {
+        "value": "مفتاح-سري-١٢٣"
+      }
+    },
+    {
+      "id": "egypay.php.unserialize.integer",
+      "input": {
+        "serialized": "i:1234567;"
+      },
+      "expected": {
+        "value": 1234567
+      }
+    },
+    {
+      "id": "egypay.php.unserialize.boolean",
+      "input": {
+        "serialized": "b:1;"
+      },
+      "expected": {
+        "value": true
+      }
+    },
+    {
+      "id": "egypay.php.unserialize.array",
+      "input": {
+        "serialized": "a:2:{s:11:\"merchant_id\";s:5:\"MID-1\";s:3:\"ids\";a:2:{i:0;i:10;i:1;i:20;}}"
+      },
+      "expected": {
+        "value": {
+          "merchant_id": "MID-1",
+          "ids": [
+            10,
+            20
+          ]
+        }
+      }
+    },
+    {
+      "id": "egypay.php.unserialize.list",
+      "input": {
+        "serialized": "a:2:{i:0;s:1:\"a\";i:1;s:1:\"b\";}"
+      },
+      "expected": {
+        "value": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    {
+      "id": "egypay.php.unserialize.null",
+      "input": {
+        "serialized": "N;"
+      },
+      "expected": {
+        "value": null
+      }
+    },
+    {
+      "id": "egypay.php.unserialize.float",
+      "input": {
+        "serialized": "d:1.5;"
+      },
+      "expected": {
+        "value": 1.5
+      }
+    },
+    {
+      "id": "egypay.php.unserialize.negative",
+      "input": {
+        "serialized": "i:-5;"
+      },
+      "expected": {
+        "value": -5
+      }
+    },
+    {
+      "id": "egypay.php.unserialize.false",
+      "input": {
+        "serialized": "b:0;"
+      },
+      "expected": {
+        "value": false
+      }
+    },
+    {
+      "id": "egypay.php.unserialize.bad_length",
+      "input": {
+        "serialized": "s:5:\"abc\";"
+      },
+      "expected": {
+        "error": "config"
+      }
+    },
+    {
+      "id": "egypay.php.unserialize.trailing",
+      "input": {
+        "serialized": "i:1;x"
+      },
+      "expected": {
+        "error": "config"
+      }
+    },
+    {
+      "id": "egypay.php.unserialize.object",
+      "input": {
+        "serialized": "O:8:\"stdClass\":0:{}"
+      },
+      "expected": {
+        "error": "config"
+      }
+    }
+  ]
+}

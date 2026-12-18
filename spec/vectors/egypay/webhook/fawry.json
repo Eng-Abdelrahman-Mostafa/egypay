@@ -1,0 +1,157 @@
+{
+  "format": "1",
+  "suite": "egypay.webhook.fawry",
+  "profile": "core",
+  "notes": "`fawry` webhooks: the provider's documented payload signed the way the provider signs it with the config's test secret (`paid`), the same bytes with a signed field changed (`tampered`), with no signature (`unsigned`), signed with another account's secret (`wrong_secret`) and, for providers that sign a timestamp, delivered after the tolerance (`stale`). The body bytes are exact (`utf8`); signatures are computed over them. `expected.result` is the parsed event (without the redacted payload) or `expected.error`. Every failure is fail-closed (R21).",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: testing::signed_webhook + Gateway::parse_webhook; tests/providers.rs::assert_webhook"
+  },
+  "cases": [
+    {
+      "id": "egypay.webhook.fawry.paid",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"requestId\":\"c72827d084ea4b88949d91dd2db4996e\",\"fawryRefNumber\":\"963455678\",\"merchantRefNumber\":\"pay_fixture\",\"customerMobile\":\"01234567891\",\"customerMail\":\"customer@example.com\",\"paymentAmount\":100.0,\"orderAmount\":100.0,\"fawryFees\":0.0,\"orderStatus\":\"PAID\",\"paymentMethod\":\"PAYATFAWRY\",\"paymentTime\":1718278424592,\"paymentRefrenceNumber\":\"1234567\",\"orderExpiryDate\":1718364824592,\"orderItems\":[{\"itemCode\":\"1\",\"price\":100.0,\"quantity\":1}],\"messageSignature\":\"bc2dc54f458d24da0d939b852636e0f703546301529dabae2b8e9dbcc90295ba\"}"
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "provider": "fawry",
+          "kind": "payment",
+          "reference": "pay_fixture",
+          "provider_reference": "963455678",
+          "transaction_id": "963455678",
+          "status": "paid",
+          "raw_status": "PAID",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "method": {
+            "type": "fawry_reference"
+          },
+          "event_key": "963455678:PAID",
+          "signed_at": null,
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "dispute": null
+        }
+      }
+    },
+    {
+      "id": "egypay.webhook.fawry.tampered",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"requestId\":\"c72827d084ea4b88949d91dd2db4996e\",\"fawryRefNumber\":\"963455678\",\"merchantRefNumber\":\"pay_fixture\",\"customerMobile\":\"01234567891\",\"customerMail\":\"customer@example.com\",\"paymentAmount\":100.0,\"orderAmount\":100.0,\"fawryFees\":0.0,\"orderStatus\":\"REFUNDED\",\"paymentMethod\":\"PAYATFAWRY\",\"paymentTime\":1718278424592,\"paymentRefrenceNumber\":\"1234567\",\"orderExpiryDate\":1718364824592,\"orderItems\":[{\"itemCode\":\"1\",\"price\":100.0,\"quantity\":1}],\"messageSignature\":\"bc2dc54f458d24da0d939b852636e0f703546301529dabae2b8e9dbcc90295ba\"}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.fawry.unsigned",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"requestId\":\"c72827d084ea4b88949d91dd2db4996e\",\"fawryRefNumber\":\"963455678\",\"merchantRefNumber\":\"pay_fixture\",\"customerMobile\":\"01234567891\",\"customerMail\":\"customer@example.com\",\"paymentAmount\":100.0,\"orderAmount\":100.0,\"fawryFees\":0.0,\"orderStatus\":\"PAID\",\"paymentMethod\":\"PAYATFAWRY\",\"paymentTime\":1718278424592,\"paymentRefrenceNumber\":\"1234567\",\"orderExpiryDate\":1718364824592,\"orderItems\":[{\"itemCode\":\"1\",\"price\":100.0,\"quantity\":1}]}"
+          }
+        }
+      },
+      "expected": {
+        "error": "missing_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.fawry.wrong_secret",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"requestId\":\"c72827d084ea4b88949d91dd2db4996e\",\"fawryRefNumber\":\"963455678\",\"merchantRefNumber\":\"pay_fixture\",\"customerMobile\":\"01234567891\",\"customerMail\":\"customer@example.com\",\"paymentAmount\":100.0,\"orderAmount\":100.0,\"fawryFees\":0.0,\"orderStatus\":\"PAID\",\"paymentMethod\":\"PAYATFAWRY\",\"paymentTime\":1718278424592,\"paymentRefrenceNumber\":\"1234567\",\"orderExpiryDate\":1718364824592,\"orderItems\":[{\"itemCode\":\"1\",\"price\":100.0,\"quantity\":1}],\"messageSignature\":\"bcd9502b9cb34d3c1f6855e68617c5de771bb925326e2740fa89b68b17c8909b\"}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    }
+  ]
+}

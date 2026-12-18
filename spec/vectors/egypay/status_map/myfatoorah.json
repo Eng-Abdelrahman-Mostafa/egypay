@@ -1,0 +1,615 @@
+{
+  "format": "1",
+  "suite": "egypay.status_map.myfatoorah",
+  "operation": "status_map.myfatoorah",
+  "profile": "extended",
+  "notes": "MyFatoorah invoice (GET /v3/invoices/…) → payment status. Function invoice_inquiry (invoice: the answer body, reference: the payment's reference, provider_reference?: the stored invoice id, amount: the payment's amount → expected.status and expected.raw = Invoice.Status uppercased). The answer must be this payment's: an Invoice.Id other than the stored one, an ExternalIdentifier other than the reference, or no Id/Status → expected.error `decode`. Then: PAID with a SUCCESS transaction → paid; any AUTHORIZE transaction (unless CANCELED) → authorized; CANCELED/CANCELLED/EXPIRED → expired; last transaction FAILED → failed; else pending.",
+  "provenance": {
+    "proof": "reference-implementation",
+    "source": "my-fatoorah/library 2.2.11 (paid only with a successful transaction); rust: drivers/myfatoorah.rs invoice_inquiry and its tests",
+    "cross_check": "n/a"
+  },
+  "cases": [
+    {
+      "id": "egypay.status_map.myfatoorah.invoice_inquiry.paid_fixture",
+      "input": {
+        "function": "invoice_inquiry",
+        "invoice": {
+          "IsSuccess": true,
+          "Message": "Invoice Retrieved Successfully",
+          "ValidationErrors": null,
+          "Data": {
+            "Invoice": {
+              "Id": "7323798",
+              "Status": "PAID",
+              "Reference": "2026008310",
+              "CreationDate": "2026-10-29T20:11:07.7495486Z",
+              "ExpirationDate": "2027-03-28T20:11:07.7495486Z",
+              "ExternalIdentifier": "pay_fixture",
+              "UserDefinedField": "",
+              "MetaData": null
+            },
+            "Transactions": [
+              {
+                "Id": "166166",
+                "Status": "SUCCESS",
+                "PaymentMethod": "VISA/MASTER",
+                "PaymentId": "07077323798392274173",
+                "ReferenceId": "630220165146",
+                "TrackId": "29-10-2026_3922741",
+                "AuthorizationId": "165146",
+                "TransactionDate": "2026-10-29T20:11:10.3524018Z",
+                "ECI": "",
+                "NetworkTransactionId": "777123456789",
+                "AgreementId": "",
+                "IP": {
+                  "Address": "",
+                  "Country": ""
+                },
+                "Error": {
+                  "Code": "",
+                  "Message": "",
+                  "ResponseCode": "00",
+                  "MerchantAdviceCode": ""
+                },
+                "Card": {
+                  "NameOnCard": "JOHN DOE",
+                  "Number": "222300xxxxxx0007",
+                  "Token": "",
+                  "PanHash": "c546530474ccebec86da0df2b3983a599c3348f497ab599548f206f73d4b736b",
+                  "ExpiryMonth": "01",
+                  "ExpiryYear": "39",
+                  "Brand": "Mastercard",
+                  "Issuer": "",
+                  "IssuerCountry": "",
+                  "FundingMethod": ""
+                }
+              }
+            ],
+            "Customer": {
+              "Name": "Anonymous",
+              "Mobile": "+20",
+              "Email": ""
+            },
+            "Amount": {
+              "BaseCurrency": "EGP",
+              "ValueInBaseCurrency": "100",
+              "ServiceCharge": "2.5",
+              "ServiceChargeVAT": "0.35",
+              "ReceivableAmount": "97.15",
+              "DisplayCurrency": "EGP",
+              "ValueInDisplayCurrency": "100",
+              "PayCurrency": "EGP",
+              "ValueInPayCurrency": "100"
+            },
+            "Suppliers": []
+          }
+        },
+        "reference": "pay_fixture",
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "provider_reference": "7323798"
+      },
+      "expected": {
+        "status": "paid",
+        "raw": "PAID"
+      },
+      "note": "spec/fixtures/myfatoorah/invoice.json"
+    },
+    {
+      "id": "egypay.status_map.myfatoorah.invoice_inquiry.paid_without_provider_reference",
+      "input": {
+        "function": "invoice_inquiry",
+        "invoice": {
+          "IsSuccess": true,
+          "Message": "Invoice Retrieved Successfully",
+          "ValidationErrors": null,
+          "Data": {
+            "Invoice": {
+              "Id": "7323798",
+              "Status": "PAID",
+              "Reference": "2026008310",
+              "CreationDate": "2026-10-29T20:11:07.7495486Z",
+              "ExpirationDate": "2027-03-28T20:11:07.7495486Z",
+              "ExternalIdentifier": "pay_fixture",
+              "UserDefinedField": "",
+              "MetaData": null
+            },
+            "Transactions": [
+              {
+                "Id": "166166",
+                "Status": "SUCCESS",
+                "PaymentMethod": "VISA/MASTER",
+                "PaymentId": "07077323798392274173",
+                "ReferenceId": "630220165146",
+                "TrackId": "29-10-2026_3922741",
+                "AuthorizationId": "165146",
+                "TransactionDate": "2026-10-29T20:11:10.3524018Z",
+                "ECI": "",
+                "NetworkTransactionId": "777123456789",
+                "AgreementId": "",
+                "IP": {
+                  "Address": "",
+                  "Country": ""
+                },
+                "Error": {
+                  "Code": "",
+                  "Message": "",
+                  "ResponseCode": "00",
+                  "MerchantAdviceCode": ""
+                },
+                "Card": {
+                  "NameOnCard": "JOHN DOE",
+                  "Number": "222300xxxxxx0007",
+                  "Token": "",
+                  "PanHash": "c546530474ccebec86da0df2b3983a599c3348f497ab599548f206f73d4b736b",
+                  "ExpiryMonth": "01",
+                  "ExpiryYear": "39",
+                  "Brand": "Mastercard",
+                  "Issuer": "",
+                  "IssuerCountry": "",
+                  "FundingMethod": ""
+                }
+              }
+            ],
+            "Customer": {
+              "Name": "Anonymous",
+              "Mobile": "+20",
+              "Email": ""
+            },
+            "Amount": {
+              "BaseCurrency": "EGP",
+              "ValueInBaseCurrency": "100",
+              "ServiceCharge": "2.5",
+              "ServiceChargeVAT": "0.35",
+              "ReceivableAmount": "97.15",
+              "DisplayCurrency": "EGP",
+              "ValueInDisplayCurrency": "100",
+              "PayCurrency": "EGP",
+              "ValueInPayCurrency": "100"
+            },
+            "Suppliers": []
+          }
+        },
+        "reference": "pay_fixture",
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        }
+      },
+      "expected": {
+        "status": "paid",
+        "raw": "PAID"
+      }
+    },
+    {
+      "id": "egypay.status_map.myfatoorah.invoice_inquiry.pending_invoice_failed_attempt",
+      "input": {
+        "function": "invoice_inquiry",
+        "invoice": {
+          "Data": {
+            "Invoice": {
+              "Id": "7323798",
+              "Status": "PENDING",
+              "ExternalIdentifier": "pay_fixture"
+            },
+            "Transactions": [
+              {
+                "Status": "FAILED"
+              }
+            ]
+          }
+        },
+        "reference": "pay_fixture",
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "provider_reference": "7323798"
+      },
+      "expected": {
+        "status": "failed",
+        "raw": "PENDING"
+      }
+    },
+    {
+      "id": "egypay.status_map.myfatoorah.invoice_inquiry.in_progress",
+      "input": {
+        "function": "invoice_inquiry",
+        "invoice": {
+          "Data": {
+            "Invoice": {
+              "Id": "7323798",
+              "Status": "PAID",
+              "ExternalIdentifier": "pay_fixture"
+            },
+            "Transactions": [
+              {
+                "Status": "INPROGRESS"
+              }
+            ]
+          }
+        },
+        "reference": "pay_fixture",
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "provider_reference": "7323798"
+      },
+      "expected": {
+        "status": "pending",
+        "raw": "PAID"
+      },
+      "note": "PAID without a SUCCESS transaction is not paid."
+    },
+    {
+      "id": "egypay.status_map.myfatoorah.invoice_inquiry.no_transactions",
+      "input": {
+        "function": "invoice_inquiry",
+        "invoice": {
+          "Data": {
+            "Invoice": {
+              "Id": "7323798",
+              "Status": "PENDING",
+              "ExternalIdentifier": "pay_fixture"
+            },
+            "Transactions": []
+          }
+        },
+        "reference": "pay_fixture",
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "provider_reference": "7323798"
+      },
+      "expected": {
+        "status": "pending",
+        "raw": "PENDING"
+      }
+    },
+    {
+      "id": "egypay.status_map.myfatoorah.invoice_inquiry.canceled",
+      "input": {
+        "function": "invoice_inquiry",
+        "invoice": {
+          "Data": {
+            "Invoice": {
+              "Id": "7323798",
+              "Status": "CANCELED",
+              "ExternalIdentifier": "pay_fixture"
+            },
+            "Transactions": [
+              {
+                "Status": "FAILED"
+              }
+            ]
+          }
+        },
+        "reference": "pay_fixture",
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "provider_reference": "7323798"
+      },
+      "expected": {
+        "status": "expired",
+        "raw": "CANCELED"
+      }
+    },
+    {
+      "id": "egypay.status_map.myfatoorah.invoice_inquiry.expired_lowercase",
+      "input": {
+        "function": "invoice_inquiry",
+        "invoice": {
+          "Data": {
+            "Invoice": {
+              "Id": "7323798",
+              "Status": "expired",
+              "ExternalIdentifier": "pay_fixture"
+            },
+            "Transactions": []
+          }
+        },
+        "reference": "pay_fixture",
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "provider_reference": "7323798"
+      },
+      "expected": {
+        "status": "expired",
+        "raw": "EXPIRED"
+      }
+    },
+    {
+      "id": "egypay.status_map.myfatoorah.invoice_inquiry.authorized",
+      "input": {
+        "function": "invoice_inquiry",
+        "invoice": {
+          "Data": {
+            "Invoice": {
+              "Id": "7323798",
+              "Status": "PENDING",
+              "ExternalIdentifier": "pay_fixture"
+            },
+            "Transactions": [
+              {
+                "Status": "AUTHORIZE"
+              }
+            ]
+          }
+        },
+        "reference": "pay_fixture",
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "provider_reference": "7323798"
+      },
+      "expected": {
+        "status": "authorized",
+        "raw": "PENDING"
+      }
+    },
+    {
+      "id": "egypay.status_map.myfatoorah.invoice_inquiry.canceled_authorization",
+      "input": {
+        "function": "invoice_inquiry",
+        "invoice": {
+          "Data": {
+            "Invoice": {
+              "Id": "7323798",
+              "Status": "CANCELED",
+              "ExternalIdentifier": "pay_fixture"
+            },
+            "Transactions": [
+              {
+                "Status": "AUTHORIZE"
+              }
+            ]
+          }
+        },
+        "reference": "pay_fixture",
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "provider_reference": "7323798"
+      },
+      "expected": {
+        "status": "expired",
+        "raw": "CANCELED"
+      }
+    },
+    {
+      "id": "egypay.status_map.myfatoorah.invoice_inquiry.another_payments_invoice",
+      "input": {
+        "function": "invoice_inquiry",
+        "invoice": {
+          "IsSuccess": true,
+          "Message": "Invoice Retrieved Successfully",
+          "ValidationErrors": null,
+          "Data": {
+            "Invoice": {
+              "Id": "7323798",
+              "Status": "PAID",
+              "Reference": "2026008310",
+              "CreationDate": "2026-10-29T20:11:07.7495486Z",
+              "ExpirationDate": "2027-03-28T20:11:07.7495486Z",
+              "ExternalIdentifier": "pay_fixture",
+              "UserDefinedField": "",
+              "MetaData": null
+            },
+            "Transactions": [
+              {
+                "Id": "166166",
+                "Status": "SUCCESS",
+                "PaymentMethod": "VISA/MASTER",
+                "PaymentId": "07077323798392274173",
+                "ReferenceId": "630220165146",
+                "TrackId": "29-10-2026_3922741",
+                "AuthorizationId": "165146",
+                "TransactionDate": "2026-10-29T20:11:10.3524018Z",
+                "ECI": "",
+                "NetworkTransactionId": "777123456789",
+                "AgreementId": "",
+                "IP": {
+                  "Address": "",
+                  "Country": ""
+                },
+                "Error": {
+                  "Code": "",
+                  "Message": "",
+                  "ResponseCode": "00",
+                  "MerchantAdviceCode": ""
+                },
+                "Card": {
+                  "NameOnCard": "JOHN DOE",
+                  "Number": "222300xxxxxx0007",
+                  "Token": "",
+                  "PanHash": "c546530474ccebec86da0df2b3983a599c3348f497ab599548f206f73d4b736b",
+                  "ExpiryMonth": "01",
+                  "ExpiryYear": "39",
+                  "Brand": "Mastercard",
+                  "Issuer": "",
+                  "IssuerCountry": "",
+                  "FundingMethod": ""
+                }
+              }
+            ],
+            "Customer": {
+              "Name": "Anonymous",
+              "Mobile": "+20",
+              "Email": ""
+            },
+            "Amount": {
+              "BaseCurrency": "EGP",
+              "ValueInBaseCurrency": "100",
+              "ServiceCharge": "2.5",
+              "ServiceChargeVAT": "0.35",
+              "ReceivableAmount": "97.15",
+              "DisplayCurrency": "EGP",
+              "ValueInDisplayCurrency": "100",
+              "PayCurrency": "EGP",
+              "ValueInPayCurrency": "100"
+            },
+            "Suppliers": []
+          }
+        },
+        "reference": "pay_other",
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "provider_reference": "7323798"
+      },
+      "expected": {
+        "error": "decode"
+      }
+    },
+    {
+      "id": "egypay.status_map.myfatoorah.invoice_inquiry.another_invoice_id",
+      "input": {
+        "function": "invoice_inquiry",
+        "invoice": {
+          "IsSuccess": true,
+          "Message": "Invoice Retrieved Successfully",
+          "ValidationErrors": null,
+          "Data": {
+            "Invoice": {
+              "Id": "7323798",
+              "Status": "PAID",
+              "Reference": "2026008310",
+              "CreationDate": "2026-10-29T20:11:07.7495486Z",
+              "ExpirationDate": "2027-03-28T20:11:07.7495486Z",
+              "ExternalIdentifier": "pay_fixture",
+              "UserDefinedField": "",
+              "MetaData": null
+            },
+            "Transactions": [
+              {
+                "Id": "166166",
+                "Status": "SUCCESS",
+                "PaymentMethod": "VISA/MASTER",
+                "PaymentId": "07077323798392274173",
+                "ReferenceId": "630220165146",
+                "TrackId": "29-10-2026_3922741",
+                "AuthorizationId": "165146",
+                "TransactionDate": "2026-10-29T20:11:10.3524018Z",
+                "ECI": "",
+                "NetworkTransactionId": "777123456789",
+                "AgreementId": "",
+                "IP": {
+                  "Address": "",
+                  "Country": ""
+                },
+                "Error": {
+                  "Code": "",
+                  "Message": "",
+                  "ResponseCode": "00",
+                  "MerchantAdviceCode": ""
+                },
+                "Card": {
+                  "NameOnCard": "JOHN DOE",
+                  "Number": "222300xxxxxx0007",
+                  "Token": "",
+                  "PanHash": "c546530474ccebec86da0df2b3983a599c3348f497ab599548f206f73d4b736b",
+                  "ExpiryMonth": "01",
+                  "ExpiryYear": "39",
+                  "Brand": "Mastercard",
+                  "Issuer": "",
+                  "IssuerCountry": "",
+                  "FundingMethod": ""
+                }
+              }
+            ],
+            "Customer": {
+              "Name": "Anonymous",
+              "Mobile": "+20",
+              "Email": ""
+            },
+            "Amount": {
+              "BaseCurrency": "EGP",
+              "ValueInBaseCurrency": "100",
+              "ServiceCharge": "2.5",
+              "ServiceChargeVAT": "0.35",
+              "ReceivableAmount": "97.15",
+              "DisplayCurrency": "EGP",
+              "ValueInDisplayCurrency": "100",
+              "PayCurrency": "EGP",
+              "ValueInPayCurrency": "100"
+            },
+            "Suppliers": []
+          }
+        },
+        "reference": "pay_fixture",
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "provider_reference": "1"
+      },
+      "expected": {
+        "error": "decode"
+      }
+    },
+    {
+      "id": "egypay.status_map.myfatoorah.invoice_inquiry.no_external_identifier",
+      "input": {
+        "function": "invoice_inquiry",
+        "invoice": {
+          "Data": {
+            "Invoice": {
+              "Id": "7323798",
+              "Status": "PAID"
+            },
+            "Transactions": [
+              {
+                "Status": "SUCCESS"
+              }
+            ]
+          }
+        },
+        "reference": "pay_fixture",
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "provider_reference": "7323798"
+      },
+      "expected": {
+        "status": "paid",
+        "raw": "PAID"
+      },
+      "note": "Without an ExternalIdentifier only the invoice id binds the answer."
+    },
+    {
+      "id": "egypay.status_map.myfatoorah.invoice_inquiry.no_status",
+      "input": {
+        "function": "invoice_inquiry",
+        "invoice": {
+          "Data": {
+            "Invoice": {
+              "Id": "7323798"
+            }
+          }
+        },
+        "reference": "pay_fixture",
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "provider_reference": "7323798"
+      },
+      "expected": {
+        "error": "decode"
+      }
+    }
+  ]
+}

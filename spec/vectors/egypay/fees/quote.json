@@ -1,0 +1,484 @@
+{
+  "format": "1",
+  "suite": "egypay.fees.quote",
+  "profile": "extended",
+  "notes": "A fee schedule's quote (R36, R64): the most specific matching gateway and commission rule each (provider, currency and method each add specificity; ties keep the first), the net, the names of the rules used, and the surcharge the customer would pay. Paid from a balance: no fees.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: FeeSchedule::quote, FeeSchedule::surcharge_for"
+  },
+  "cases": [
+    {
+      "id": "egypay.fees.quote.default_rule",
+      "input": {
+        "schedule": {
+          "gateway": [
+            {
+              "bps": "275",
+              "fixed_minor": "300",
+              "name": "default"
+            },
+            {
+              "bps": "200",
+              "provider": "kashier",
+              "name": "kashier"
+            },
+            {
+              "bps": "150",
+              "provider": "kashier",
+              "method": "wallet",
+              "name": "kashier wallet"
+            },
+            {
+              "bps": "300",
+              "currency": "USD",
+              "name": "usd"
+            }
+          ],
+          "commission": [
+            {
+              "bps": "100",
+              "name": "platform"
+            }
+          ],
+          "surcharge": [
+            {
+              "fixed_minor": "500",
+              "provider": "fawry",
+              "method": "kiosk",
+              "name": "kiosk fee"
+            }
+          ]
+        },
+        "provider": "paymob",
+        "method": null,
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "paid_from_balance": false
+      },
+      "expected": {
+        "quote": {
+          "gross": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "gateway_cost": {
+            "minor": "575",
+            "currency": "EGP"
+          },
+          "commission": {
+            "minor": "100",
+            "currency": "EGP"
+          },
+          "net": {
+            "minor": "9325",
+            "currency": "EGP"
+          },
+          "rules": [
+            "default",
+            "platform"
+          ]
+        },
+        "surcharge": {
+          "minor": "0",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.fees.quote.provider_rule",
+      "input": {
+        "schedule": {
+          "gateway": [
+            {
+              "bps": "275",
+              "fixed_minor": "300",
+              "name": "default"
+            },
+            {
+              "bps": "200",
+              "provider": "kashier",
+              "name": "kashier"
+            },
+            {
+              "bps": "150",
+              "provider": "kashier",
+              "method": "wallet",
+              "name": "kashier wallet"
+            },
+            {
+              "bps": "300",
+              "currency": "USD",
+              "name": "usd"
+            }
+          ],
+          "commission": [
+            {
+              "bps": "100",
+              "name": "platform"
+            }
+          ],
+          "surcharge": [
+            {
+              "fixed_minor": "500",
+              "provider": "fawry",
+              "method": "kiosk",
+              "name": "kiosk fee"
+            }
+          ]
+        },
+        "provider": "kashier",
+        "method": null,
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "paid_from_balance": false
+      },
+      "expected": {
+        "quote": {
+          "gross": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "gateway_cost": {
+            "minor": "200",
+            "currency": "EGP"
+          },
+          "commission": {
+            "minor": "100",
+            "currency": "EGP"
+          },
+          "net": {
+            "minor": "9700",
+            "currency": "EGP"
+          },
+          "rules": [
+            "kashier",
+            "platform"
+          ]
+        },
+        "surcharge": {
+          "minor": "0",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.fees.quote.most_specific_rule",
+      "input": {
+        "schedule": {
+          "gateway": [
+            {
+              "bps": "275",
+              "fixed_minor": "300",
+              "name": "default"
+            },
+            {
+              "bps": "200",
+              "provider": "kashier",
+              "name": "kashier"
+            },
+            {
+              "bps": "150",
+              "provider": "kashier",
+              "method": "wallet",
+              "name": "kashier wallet"
+            },
+            {
+              "bps": "300",
+              "currency": "USD",
+              "name": "usd"
+            }
+          ],
+          "commission": [
+            {
+              "bps": "100",
+              "name": "platform"
+            }
+          ],
+          "surcharge": [
+            {
+              "fixed_minor": "500",
+              "provider": "fawry",
+              "method": "kiosk",
+              "name": "kiosk fee"
+            }
+          ]
+        },
+        "provider": "kashier",
+        "method": "wallet",
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "paid_from_balance": false
+      },
+      "expected": {
+        "quote": {
+          "gross": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "gateway_cost": {
+            "minor": "150",
+            "currency": "EGP"
+          },
+          "commission": {
+            "minor": "100",
+            "currency": "EGP"
+          },
+          "net": {
+            "minor": "9750",
+            "currency": "EGP"
+          },
+          "rules": [
+            "kashier wallet",
+            "platform"
+          ]
+        },
+        "surcharge": {
+          "minor": "0",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.fees.quote.currency_rule",
+      "input": {
+        "schedule": {
+          "gateway": [
+            {
+              "bps": "275",
+              "fixed_minor": "300",
+              "name": "default"
+            },
+            {
+              "bps": "200",
+              "provider": "kashier",
+              "name": "kashier"
+            },
+            {
+              "bps": "150",
+              "provider": "kashier",
+              "method": "wallet",
+              "name": "kashier wallet"
+            },
+            {
+              "bps": "300",
+              "currency": "USD",
+              "name": "usd"
+            }
+          ],
+          "commission": [
+            {
+              "bps": "100",
+              "name": "platform"
+            }
+          ],
+          "surcharge": [
+            {
+              "fixed_minor": "500",
+              "provider": "fawry",
+              "method": "kiosk",
+              "name": "kiosk fee"
+            }
+          ]
+        },
+        "provider": "paymob",
+        "method": null,
+        "amount": {
+          "minor": "10000",
+          "currency": "USD"
+        },
+        "paid_from_balance": false
+      },
+      "expected": {
+        "quote": {
+          "gross": {
+            "minor": "10000",
+            "currency": "USD"
+          },
+          "gateway_cost": {
+            "minor": "300",
+            "currency": "USD"
+          },
+          "commission": {
+            "minor": "100",
+            "currency": "USD"
+          },
+          "net": {
+            "minor": "9600",
+            "currency": "USD"
+          },
+          "rules": [
+            "usd",
+            "platform"
+          ]
+        },
+        "surcharge": {
+          "minor": "0",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "id": "egypay.fees.quote.paid_from_balance",
+      "input": {
+        "schedule": {
+          "gateway": [
+            {
+              "bps": "275",
+              "fixed_minor": "300",
+              "name": "default"
+            },
+            {
+              "bps": "200",
+              "provider": "kashier",
+              "name": "kashier"
+            },
+            {
+              "bps": "150",
+              "provider": "kashier",
+              "method": "wallet",
+              "name": "kashier wallet"
+            },
+            {
+              "bps": "300",
+              "currency": "USD",
+              "name": "usd"
+            }
+          ],
+          "commission": [
+            {
+              "bps": "100",
+              "name": "platform"
+            }
+          ],
+          "surcharge": [
+            {
+              "fixed_minor": "500",
+              "provider": "fawry",
+              "method": "kiosk",
+              "name": "kiosk fee"
+            }
+          ]
+        },
+        "provider": "kashier",
+        "method": null,
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "paid_from_balance": true
+      },
+      "expected": {
+        "quote": {
+          "gross": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "gateway_cost": {
+            "minor": "0",
+            "currency": "EGP"
+          },
+          "commission": {
+            "minor": "0",
+            "currency": "EGP"
+          },
+          "net": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "rules": []
+        },
+        "surcharge": {
+          "minor": "0",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.fees.quote.surcharge",
+      "input": {
+        "schedule": {
+          "gateway": [
+            {
+              "bps": "275",
+              "fixed_minor": "300",
+              "name": "default"
+            },
+            {
+              "bps": "200",
+              "provider": "kashier",
+              "name": "kashier"
+            },
+            {
+              "bps": "150",
+              "provider": "kashier",
+              "method": "wallet",
+              "name": "kashier wallet"
+            },
+            {
+              "bps": "300",
+              "currency": "USD",
+              "name": "usd"
+            }
+          ],
+          "commission": [
+            {
+              "bps": "100",
+              "name": "platform"
+            }
+          ],
+          "surcharge": [
+            {
+              "fixed_minor": "500",
+              "provider": "fawry",
+              "method": "kiosk",
+              "name": "kiosk fee"
+            }
+          ]
+        },
+        "provider": "fawry",
+        "method": "kiosk",
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "paid_from_balance": false
+      },
+      "expected": {
+        "quote": {
+          "gross": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "gateway_cost": {
+            "minor": "575",
+            "currency": "EGP"
+          },
+          "commission": {
+            "minor": "100",
+            "currency": "EGP"
+          },
+          "net": {
+            "minor": "9325",
+            "currency": "EGP"
+          },
+          "rules": [
+            "default",
+            "platform"
+          ]
+        },
+        "surcharge": {
+          "minor": "500",
+          "currency": "EGP"
+        }
+      }
+    }
+  ],
+  "operation": "fees.quote"
+}

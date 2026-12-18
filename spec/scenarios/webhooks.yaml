@@ -1,0 +1,135 @@
+# Standard setup, unless a scenario says otherwise:
+# - egypay's tables (spec/schema.yaml) migrated on a fresh database; the application URL is
+#   https://shop.test and egypay's routes are mounted under /egypay; the queue runs jobs
+#   synchronously and events are recorded by an event fake;
+# - the default gateway is `fake` (the fake driver, R18): checkout returns a redirect to
+#   https://fake.egypay.test/checkout/<reference> with provider_reference `fake_<reference>`; its
+#   webhooks are JSON bodies signed with the hex HMAC-SHA256 of the raw body in the header
+#   `x-egypay-fake-signature`, test secret `egypay-fake-webhook-secret`; "the paid webhook" of a
+#   payment is {"event_id": "evt_<reference>_paid", "reference", "transaction_id":
+#   "txn_<reference>", "status": "paid", "amount_minor", "currency"} for its amount; the provider
+#   side is scripted by the test (the status, amount and refunds an inquiry reports; the next error
+#   a call returns);
+# - amounts are minor units of EGP unless a currency is named; "a paid payment" is one checked out,
+#   then settled by an inquiry that reports paid.
+# Error names are the closed error codes; statuses are the payment_transactions.status values.
+
+area: webhooks
+title: "The webhook, return and status routes, and the commands"
+scenarios:
+  - id: S-WH-001
+    title: "A signed webhook settles once and replays are acknowledged"
+    requirements: [R20, R25, R50, R27]
+    profile: core
+    rust: tests/webhooks.rs::a_signed_webhook_settles_once_and_replays_are_acknowledged
+    description: |
+      Given a pending payment of 25000.
+      When its paid webhook is POSTed to /egypay/webhooks/fake,
+      Then the response is 200, the payment is `paid`, PaymentSucceeded was dispatched once.
+      When the same webhook is POSTed again,
+      Then the response is 200, PaymentSucceeded is still dispatched once, WebhookReceived was dispatched
+      with duplicate = true, and payment_webhook_receipts holds exactly one row: status `processed`,
+      attempts 1.
+      And the same signed body sent with GET to the route answers 200.
+  - id: S-WH-002
+    title: "Forged, unsigned and unknown-driver webhooks are refused"
+    requirements: [R21, R53]
+    profile: core
+    rust: tests/webhooks.rs::forged_unsigned_and_unknown_webhooks_are_refused
+    description: |
+      Given a pending payment of 10000.
+      Each of these answers: unsigned JSON → 401; signed with another secret → 401; a valid signature
+      over a body changed afterwards (10000 → 1) → 401; a valid webhook to /egypay/webhooks/nope
+      (unknown driver) → 404; to /egypay/webhooks/paymob (known driver, not configured) → 401.
+      Then the payment is still `pending`, payment_webhook_receipts is empty, WebhookRejected was
+      dispatched 5 times (one with reason "invalid signature" and status 401), PaymentSucceeded never.
+  - id: S-WH-003
+    title: "Amounts must match; unknown payments are acknowledged and ignored"
+    requirements: [R23, R49, R48]
+    profile: core
+    rust: tests/webhooks.rs::amounts_must_match_and_unknown_payments_are_ignored
+    description: |
+      Given a pending payment of 30000.
+      When a signed paid webhook for 300 arrives,
+      Then it answers 200, the payment stays `pending` and AmountMismatch is dispatched once.
+      When a signed paid webhook without an amount arrives,
+      Then it answers 200, the payment stays `pending`, and an AmountMismatch with no received amount is
+      dispatched.
+      When a signed paid webhook for the unknown reference `pay_unknown` arrives,
+      Then it answers 200 and its payment_webhook_receipts row is stored with status `ignored`.
+  - id: S-WH-004
+    title: "Refund webhooks take the refunded total from the provider"
+    requirements: [R33, R27]
+    profile: core
+    rust: tests/webhooks.rs::refund_webhooks_take_totals_from_the_provider
+    description: |
+      Given a payment of 10000 settled by its paid webhook, then refunded 3000 through egypay.
+      When a signed webhook {"event_id":"r1","kind":"refund","status":"refunded","amount_minor":3000,
+      "currency":"EGP"} for it arrives,
+      Then the answer is 200, the payment is `partially_refunded` with refunded_minor 3000, and
+      PaymentRefunded was dispatched once (not twice).
+  - id: S-WH-005
+    title: "Queued processing; failed receipts are retried by the command"
+    requirements: [R28]
+    profile: extended
+    rust: tests/webhooks.rs::queued_processing_and_failed_receipts_are_retried
+    description: |
+      Given webhook processing on the queue (EGYPAY_WEBHOOK_QUEUE=true) and a pending payment of 4000.
+      When its paid webhook arrives,
+      Then it answers 200 and the payment is `paid`.
+      When a signed refund webhook (no amount, so it needs an inquiry) arrives while the provider's
+      inquiry fails with a connection reset,
+      Then its receipt row is stored with status `failed`.
+      When, 5 minutes later, `egypay:webhooks:retry --older-than 1` runs,
+      Then it succeeds reporting "1 retried, 1 processed" and the receipt row is `processed`.
+  - id: S-WH-006
+    title: "The return route inquires and never settles from the query"
+    requirements: [R30]
+    profile: core
+    rust: tests/webhooks.rs::the_return_route_inquires_and_never_settles_from_the_query
+    description: |
+      Given a pending payment of 6000 the provider reports pending.
+      When GET /egypay/return/fake?reference=<ref>&status=paid is requested,
+      Then it answers 303 to /pending?reference=<ref>&status=pending, the payment stays `pending` and one
+      inquiry was made.
+      When the provider reports paid and the same URL is requested,
+      Then it redirects to /paid?reference=<ref>&status=paid and the payment is `paid`.
+      And a payment the provider reports failed redirects to /failed?reference=<ref>&status=failed; an
+      unknown reference redirects to /pending?status=unknown.
+  - id: S-WH-007
+    title: "The status route is on by default and can be switched off"
+    requirements: [R35]
+    profile: extended
+    rust: tests/webhooks.rs::the_status_route_is_opt_in
+    description: |
+      Given a pending payment of 7000.
+      When GET /egypay/transactions/<ref> is requested,
+      Then it answers 200 with JSON status "pending", amount "70.00", link
+      https://fake.egypay.test/checkout/<ref>, and the header cache-control: no-store.
+      When GET /egypay/transactions/pay_missing is requested,
+      Then it answers 404.
+      When EGYPAY_STATUS_ROUTE=false,
+      Then the route answers 404 for an existing payment.
+  - id: S-WH-008
+    title: "Tenant webhook URLs without tenancy are not found"
+    requirements: [R24]
+    profile: platform
+    rust: tests/webhooks.rs::tenant_urls_without_tenancy_are_not_found
+    description: |
+      Given an application without tenancy (a build without the tenancy feature) and a pending payment
+      of 1000.
+      When its paid webhook is POSTed to /egypay/webhooks/fake/acme,
+      Then it answers 404 and the payment stays `pending`.
+  - id: S-WH-009
+    title: "The drivers and reconcile commands"
+    requirements: [R39, R34]
+    profile: extended
+    rust: tests/webhooks.rs::commands_list_drivers_and_reconcile
+    description: |
+      Given the standard setup.
+      When `egypay:drivers` runs,
+      Then it succeeds and lists `fake` and `paymob`.
+      Given a pending payment of 8000 the provider reports paid,
+      When `egypay:reconcile` runs 30 minutes later,
+      Then it reports "1 checked, 1 changed" and the payment is `paid`; run again it reports
+      "0 checked".

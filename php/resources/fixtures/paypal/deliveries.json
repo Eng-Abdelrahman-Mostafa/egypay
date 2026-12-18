@@ -1,0 +1,45 @@
+{
+  "notes": "Deliveries signed once for spec/fixtures/paypal/test-cert.pem (webhook id 1JE4291016473214C); the private key was not kept.",
+  "deliveries": {
+    "capture_completed": {
+      "body": "{\"id\":\"WH-TEST-1\",\"event_type\":\"PAYMENT.CAPTURE.COMPLETED\",\"resource\":{\"id\":\"2GG279541U471931P\",\"status\":\"COMPLETED\",\"amount\":{\"currency_code\":\"USD\",\"value\":\"20.73\"},\"custom_id\":\"pay_ABCDEFGHJKMNPQRSTVWXYZ23\",\"supplementary_data\":{\"related_ids\":{\"order_id\":\"5O190127TN364715T\"}}}}",
+      "headers": {
+        "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+        "paypal-transmission-time": "2026-12-18T10:00:00Z",
+        "paypal-transmission-sig": "dANlEslbIZgQs5NY3hTkJtZFV98D3WRvws9dyucs2eVCWkwXnozdFIYNHnWHpDRo/Is5poFJdpEcJmimaJmytEAQY71tFXlIoaIqoAdKA2C7CVjjzCGk1bKIxAKMjKdeT94lOOSwNfxuTiSf46CpDsndzH2rkL4dnZFjNsW+LqRudPLdJ5Q2AJPTUQO5DR/FILReq1OPnumu4yUbICJ45C/iv+SOfdalJuO8GKIuvDVVIzp3WyuH5DOncFK4y8m6YdN+RyBkb8O+XexhUZAnL2l5AVcbZik3k7Mcr8eeDuazdYwaP+cRZkw+9zqVZohTDfrA8OnUjiPZ/UtIjsnsxQ==",
+        "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+        "paypal-auth-algo": "SHA256withRSA"
+      }
+    },
+    "order_approved": {
+      "body": "{\"id\":\"WH-TEST-2\",\"event_type\":\"CHECKOUT.ORDER.APPROVED\",\"resource\":{\"id\":\"5O190127TN364715T\",\"status\":\"APPROVED\",\"intent\":\"CAPTURE\",\"payer\":{\"address\":{\"country_code\":\"DE\"}},\"purchase_units\":[{\"reference_id\":\"default\",\"custom_id\":\"pay_ABCDEFGHJKMNPQRSTVWXYZ23\",\"amount\":{\"currency_code\":\"USD\",\"value\":\"20.73\"}}]}}",
+      "headers": {
+        "paypal-transmission-id": "b2f30a21-cd25-11f0-9f5b-1d2c3e4f5a6b",
+        "paypal-transmission-time": "2026-12-18T10:00:00Z",
+        "paypal-transmission-sig": "nsIOYAzR+ZyxmLlB5MHTWl7vbZZeAm2ijplFEFG1zkcQwJSkaGDO4sxESuEHMlJM+a+ODJCAo9irCkLbcCRuQs3uK1QU2fPu0vwm8ckdQlkxfB2pyHBSjBF7HAkAoTE2O8KeSASnmAyfSw4Tc3So97fhlBuQ2KVNNF5QdoD9AhgF+IpFVOMWMBCHfuSjLoVcPzcqm5vNKeqTa9EkeiJyrcqBX7aeBaDZRCwrWnkkk5uem3faYJ13qvuwdiq7t4YmSdIZrkHbrA63KmGGpDBCHqQwdgdmz56QgHRccPWICqWO2SII/0Jvaj3C6BaJ7iLJRP1fiXFowHJzW+6U5sCyGA==",
+        "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+        "paypal-auth-algo": "SHA256withRSA"
+      }
+    },
+    "capture_refunded": {
+      "body": "{\"id\":\"WH-TEST-3\",\"event_type\":\"PAYMENT.CAPTURE.REFUNDED\",\"resource\":{\"id\":\"1JU08902781691411\",\"status\":\"COMPLETED\",\"amount\":{\"currency_code\":\"USD\",\"value\":\"5.00\"},\"custom_id\":\"pay_ABCDEFGHJKMNPQRSTVWXYZ23\",\"links\":[{\"href\":\"https://api-m.sandbox.paypal.com/v2/payments/captures/2GG279541U471931P\",\"rel\":\"up\",\"method\":\"GET\"}]}}",
+      "headers": {
+        "paypal-transmission-id": "b2f30a22-cd25-11f0-9f5b-1d2c3e4f5a6b",
+        "paypal-transmission-time": "2026-12-18T10:00:00Z",
+        "paypal-transmission-sig": "epSKZ+pB+dpdZgL1arE6fkEqSlEdibcJBJDprkMAqKcNhPFOqgROMx9FW/nP+fOPLbQk8JHrRYQ+6kbNuLVOHzuk7OZwVTyR/n21n46VjXBoaV6YXu8P2V8XcFV4MrqcLOAayGxC4ttWTtNfB3utipQ/Quqaa7G/2rLUSd31k9xVayxsKZ+5ZLW5dxfvneosGtThCOap0N90z/Dc7TN4d6Lw6RIxmeVksXBy+jjdNMKIRhIGO1iZM+u76uOSyndtEdH+XsQs9zo3Jjgp1Wo0hbcNRSUlf3b5BcDE3a/PUS68O5AUrTxw/JFcHmlxP03laL1zTl72KLyz8h/PxFY0Ug==",
+        "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+        "paypal-auth-algo": "SHA256withRSA"
+      }
+    },
+    "capture_reversed": {
+      "body": "{\"id\":\"WH-TEST-4\",\"event_type\":\"PAYMENT.CAPTURE.REVERSED\",\"resource\":{\"id\":\"8MC585209K746392H\",\"status\":\"COMPLETED\",\"amount\":{\"currency_code\":\"USD\",\"value\":\"20.73\"},\"note_to_payer\":\"Buyer dispute\",\"custom_id\":\"pay_ABCDEFGHJKMNPQRSTVWXYZ23\",\"links\":[{\"href\":\"https://api-m.sandbox.paypal.com/v2/payments/captures/2GG279541U471931P\",\"rel\":\"up\",\"method\":\"GET\"}]}}",
+      "headers": {
+        "paypal-transmission-id": "b2f30a23-cd25-11f0-9f5b-1d2c3e4f5a6b",
+        "paypal-transmission-time": "2026-12-18T10:00:00Z",
+        "paypal-transmission-sig": "jcJssOnB7Ne6v+o4zm25OMYnUaZfYJvzuPXrLVViCQXXRRJ2wxF1pgkC983FCpOJmKU+NOi1HCfjejkonVRJYYFYt+o0UVQ1fSF7wMM1aTkhWJXDBczy5q9JIy3MihYfpn9Vs/eYqmd92zJCbRCLwPUzX92SihuuGCxQFdJXa3rYwT8bInHJ5vSXM6XVWvnbAdxOQ5JKfPyqNgPTT+ODPAZrSBhYPGC9xQXyWFsKxOhnRC4F1J6tzwntKgJCg8wPkKkJK1LLYSC4R//5lkjwG1RAAQMAz4XK4nBN9UaHxAFIBaHD8rmUr2B8VJ79PDOwOVOcT/UDtr9u5KcSVPNXyA==",
+        "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+        "paypal-auth-algo": "SHA256withRSA"
+      }
+    }
+  }
+}

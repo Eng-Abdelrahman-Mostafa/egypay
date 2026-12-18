@@ -176,4 +176,5 @@ async fn zero_rules_reproduce_0_2() {
         );
     })
     .await;
+    common::scenario("S-RULE-013");
 }

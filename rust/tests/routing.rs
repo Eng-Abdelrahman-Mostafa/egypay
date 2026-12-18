@@ -64,6 +64,7 @@ async fn the_primary_takes_the_payment_when_it_can() {
         backup.assert_checkout_count(0);
     })
     .await;
+    common::scenario("S-ROUTE-001");
 }
 
 #[tokio::test]
@@ -90,6 +91,7 @@ async fn a_refused_connection_fails_over_and_is_reported() {
         assert_eq!(payments.attempts(&intent.reference).await.unwrap().len(), 2);
     })
     .await;
+    common::scenario("S-ROUTE-002");
 }
 
 #[tokio::test]
@@ -132,6 +134,7 @@ async fn an_explicit_refusal_fails_over_but_a_timeout_never_does() {
         backup.assert_checkout_count(1);
     })
     .await;
+    common::scenario("S-ROUTE-003");
 }
 
 #[tokio::test]
@@ -167,6 +170,7 @@ async fn a_retry_after_an_unknown_outcome_never_starts_a_second_attempt() {
         assert_eq!(retried.payment.provider, "fake");
     })
     .await;
+    common::scenario("S-ROUTE-004");
 }
 
 #[tokio::test]
@@ -188,6 +192,7 @@ async fn a_repeated_routed_checkout_returns_the_open_attempt() {
         assert!(matches!(conflict, Err(Error::IdempotencyConflict(_))));
     })
     .await;
+    common::scenario("S-ROUTE-005");
 }
 
 #[tokio::test]
@@ -223,6 +228,7 @@ async fn unavailable_gateways_are_skipped_without_a_call() {
         assert_eq!(started.payment.provider, "backup");
     })
     .await;
+    common::scenario("S-ROUTE-006");
 }
 
 #[tokio::test]
@@ -266,6 +272,7 @@ async fn a_disabled_gateway_still_settles_what_it_created() {
         );
     })
     .await;
+    common::scenario("S-ROUTE-007");
 }
 
 #[tokio::test]
@@ -291,6 +298,7 @@ async fn the_circuit_opens_after_repeated_outages_and_routing_moves_on() {
         backup.assert_checkout_count(3);
     })
     .await;
+    common::scenario("S-ROUTE-008");
 }
 
 #[tokio::test]
@@ -351,6 +359,7 @@ async fn the_picker_lists_gateways_and_methods_with_surcharges() {
         assert_eq!(again.payment.reference, started.payment.reference);
     })
     .await;
+    common::scenario("S-ROUTE-009");
 }
 
 #[tokio::test]
@@ -399,6 +408,7 @@ async fn a_second_paid_attempt_of_an_intent_is_flagged_for_review() {
         assert!(matches!(closed, Err(Error::InvalidState { .. })));
     })
     .await;
+    common::scenario("S-ROUTE-010");
 }
 
 #[tokio::test]
@@ -426,4 +436,5 @@ async fn a_payment_after_failure_needs_review() {
         events.assert_dispatched_times::<PaymentNeedsReview>(1);
     })
     .await;
+    common::scenario("S-ROUTE-011");
 }

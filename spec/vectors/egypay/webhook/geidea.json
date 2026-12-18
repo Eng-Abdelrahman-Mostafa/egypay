@@ -1,0 +1,157 @@
+{
+  "format": "1",
+  "suite": "egypay.webhook.geidea",
+  "profile": "extended",
+  "notes": "`geidea` webhooks: the provider's documented payload signed the way the provider signs it with the config's test secret (`paid`), the same bytes with a signed field changed (`tampered`), with no signature (`unsigned`), signed with another account's secret (`wrong_secret`) and, for providers that sign a timestamp, delivered after the tolerance (`stale`). The body bytes are exact (`utf8`); signatures are computed over them. `expected.result` is the parsed event (without the redacted payload) or `expected.error`. Every failure is fail-closed (R21).",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: testing::signed_webhook + Gateway::parse_webhook; tests/providers.rs::assert_webhook"
+  },
+  "cases": [
+    {
+      "id": "egypay.webhook.geidea.paid",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"order\":{\"orderId\":\"8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d\",\"amount\":100.0,\"currency\":\"EGP\",\"status\":\"Success\",\"detailedStatus\":\"Paid\",\"merchantReferenceId\":\"pay_fixture\",\"totalAuthorizedAmount\":100.0,\"totalCapturedAmount\":100.0,\"totalRefundedAmount\":0,\"createdDate\":\"2024-02-21T05:16:30.000Z\",\"paymentMethod\":{\"type\":\"Card\",\"brand\":\"Visa\",\"cardholderName\":\"TEST CARD\",\"maskedCardNumber\":\"411111******1111\"}},\"timeStamp\":\"2/21/2024 5:16:48 AM\",\"signature\":\"Of3ej6IU9HmE6zj2bLdefKkT847uRsTi9MlB/BfrZnw=\"}"
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "provider": "geidea",
+          "kind": "payment",
+          "reference": "pay_fixture",
+          "provider_reference": null,
+          "transaction_id": "8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d",
+          "status": "paid",
+          "raw_status": "Success/Paid",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "method": {
+            "type": "card"
+          },
+          "event_key": "8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d:Success/Paid",
+          "signed_at": null,
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "dispute": null
+        }
+      }
+    },
+    {
+      "id": "egypay.webhook.geidea.tampered",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"order\":{\"orderId\":\"8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d\",\"amount\":100.0,\"currency\":\"EGP\",\"status\":\"Failed\",\"detailedStatus\":\"Paid\",\"merchantReferenceId\":\"pay_fixture\",\"totalAuthorizedAmount\":100.0,\"totalCapturedAmount\":100.0,\"totalRefundedAmount\":0,\"createdDate\":\"2024-02-21T05:16:30.000Z\",\"paymentMethod\":{\"type\":\"Card\",\"brand\":\"Visa\",\"cardholderName\":\"TEST CARD\",\"maskedCardNumber\":\"411111******1111\"}},\"timeStamp\":\"2/21/2024 5:16:48 AM\",\"signature\":\"Of3ej6IU9HmE6zj2bLdefKkT847uRsTi9MlB/BfrZnw=\"}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.geidea.unsigned",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"order\":{\"orderId\":\"8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d\",\"amount\":100.0,\"currency\":\"EGP\",\"status\":\"Success\",\"detailedStatus\":\"Paid\",\"merchantReferenceId\":\"pay_fixture\",\"totalAuthorizedAmount\":100.0,\"totalCapturedAmount\":100.0,\"totalRefundedAmount\":0,\"createdDate\":\"2024-02-21T05:16:30.000Z\",\"paymentMethod\":{\"type\":\"Card\",\"brand\":\"Visa\",\"cardholderName\":\"TEST CARD\",\"maskedCardNumber\":\"411111******1111\"}},\"timeStamp\":\"2/21/2024 5:16:48 AM\"}"
+          }
+        }
+      },
+      "expected": {
+        "error": "missing_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.geidea.wrong_secret",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"order\":{\"orderId\":\"8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d\",\"amount\":100.0,\"currency\":\"EGP\",\"status\":\"Success\",\"detailedStatus\":\"Paid\",\"merchantReferenceId\":\"pay_fixture\",\"totalAuthorizedAmount\":100.0,\"totalCapturedAmount\":100.0,\"totalRefundedAmount\":0,\"createdDate\":\"2024-02-21T05:16:30.000Z\",\"paymentMethod\":{\"type\":\"Card\",\"brand\":\"Visa\",\"cardholderName\":\"TEST CARD\",\"maskedCardNumber\":\"411111******1111\"}},\"timeStamp\":\"2/21/2024 5:16:48 AM\",\"signature\":\"TNwVW9lTifYUXi+9T6BUn7p/vMXI0auKmxoR1lZti8k=\"}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    }
+  ]
+}

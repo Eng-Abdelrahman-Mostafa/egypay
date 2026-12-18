@@ -217,6 +217,7 @@ mod table {
             ));
         })
         .await;
+        common::scenario("S-SET-001");
     }
 
     #[tokio::test]
@@ -298,6 +299,7 @@ mod table {
             assert_eq!(routed.payment.provider, "backup");
         })
         .await;
+        common::scenario("S-SET-002");
     }
 
     #[tokio::test]
@@ -377,6 +379,7 @@ mod table {
             );
         })
         .await;
+        common::scenario("S-SET-003");
     }
 
     #[tokio::test]
@@ -422,5 +425,6 @@ mod table {
             );
         })
         .await;
+        common::scenario("S-SET-004");
     }
 }

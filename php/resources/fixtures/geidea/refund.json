@@ -1,0 +1,25 @@
+{
+  "responseMessage": "Success",
+  "detailedResponseMessage": "The operation was successful",
+  "language": "en",
+  "responseCode": "000",
+  "detailedResponseCode": "000",
+  "order": {
+    "orderId": "8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d",
+    "amount": 100.0,
+    "currency": "EGP",
+    "status": "Success",
+    "detailedStatus": "PartiallyRefunded",
+    "merchantReferenceId": "pay_fixture",
+    "totalAuthorizedAmount": 100.0,
+    "totalCapturedAmount": 100.0,
+    "totalRefundedAmount": 25.0,
+    "createdDate": "2024-02-21T05:16:30.000Z",
+    "paymentMethod": {
+      "type": "Card",
+      "brand": "Visa",
+      "cardholderName": "TEST CARD",
+      "maskedCardNumber": "411111******1111"
+    }
+  }
+}

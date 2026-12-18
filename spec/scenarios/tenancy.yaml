@@ -1,0 +1,93 @@
+# Standard setup, unless a scenario says otherwise:
+# - egypay's tables (spec/schema.yaml) migrated on a fresh database; the application URL is
+#   https://shop.test and egypay's routes are mounted under /egypay; the queue runs jobs
+#   synchronously and events are recorded by an event fake;
+# - the default gateway is `fake` (the fake driver, R18): checkout returns a redirect to
+#   https://fake.egypay.test/checkout/<reference> with provider_reference `fake_<reference>`; its
+#   webhooks are JSON bodies signed with the hex HMAC-SHA256 of the raw body in the header
+#   `x-egypay-fake-signature`, test secret `egypay-fake-webhook-secret`; "the paid webhook" of a
+#   payment is {"event_id": "evt_<reference>_paid", "reference", "transaction_id":
+#   "txn_<reference>", "status": "paid", "amount_minor", "currency"} for its amount; the provider
+#   side is scripted by the test (the status, amount and refunds an inquiry reports; the next error
+#   a call returns);
+# - amounts are minor units of EGP unless a currency is named; "a paid payment" is one checked out,
+#   then settled by an inquiry that reports paid.
+# Error names are the closed error codes; statuses are the payment_transactions.status values.
+#
+# Area setup: tenancy (`tenancy` feature); tenants are provisioned with tenant data
+# egypay = {"default": "fake", "drivers": {"fake": {"secret": <secret>}}}. A tenant's webhook URL
+# is /egypay/webhooks/fake/<tenant id>; webhooks are fake paid bodies
+# {"event_id": "evt_<reference>", "reference", "status": "paid", "amount_minor", "currency": "EGP"}
+# signed with the named secret.
+
+area: tenancy
+title: "Tenancy: scoping, per-tenant secrets and databases"
+scenarios:
+  - id: S-TEN-001
+    title: "Each tenant is verified with its own secret and sees only its payments"
+    requirements: [R24, R57, R38, R53]
+    profile: core
+    rust: tests/tenancy.rs::each_tenant_is_verified_with_its_own_secret_and_sees_only_its_payments
+    description: |
+      Given one shared database (rows carry tenant_id; '' is central), tenants acme (secret acme-secret) and globex (secret globex-secret), and a
+      checkout of 9000 made as acme.
+      Then the payment's tenant_id is acme's id and acme's webhook URL is
+      https://shop.test/egypay/webhooks/fake/<acme id>.
+      When it is POSTed to acme's URL signed with the central test secret, then with globex-secret,
+      Then both answer 401 and WebhookRejected was dispatched twice.
+      When it is POSTed to globex's URL signed with globex-secret, and to /egypay/webhooks/fake signed
+      with the central secret,
+      Then both answer 200 and PaymentSucceeded is not dispatched (neither owns the payment).
+      When it is POSTed to acme's URL signed with acme-secret,
+      Then it answers 200, PaymentSucceeded was dispatched once and acme sees the payment `paid`.
+      When it is POSTed to /egypay/webhooks/fake/999999 (no such tenant),
+      Then it answers 404.
+  - id: S-TEN-002
+    title: "A tenant without settings never falls back to the central account"
+    requirements: [R38, R21, R57]
+    profile: core
+    rust: tests/tenancy.rs::a_tenant_without_settings_never_falls_back_to_the_central_account
+    description: |
+      Given one shared database (rows carry tenant_id; '' is central) and a tenant with no egypay data.
+      When its `fake` credentials are resolved,
+      Then there is no secret (`not_configured`); only with fallback-to-central explicitly enabled is
+      the central secret used.
+      When a paid webhook signed with the central secret is POSTed to its URL,
+      Then it answers 401.
+  - id: S-TEN-003
+    title: "Checkout in a tenant uses the central tables by default"
+    requirements: [R61, R57]
+    profile: extended
+    rust: tests/database_per_tenant.rs::checkout_in_a_tenant_uses_the_central_tables
+    description: |
+      Given database-per-tenant isolation on SQLite files and tenant acme provisioned with fake secret "tenant-secret", and egypay's migrations run centrally (default storage).
+      When acme checks out 7500 (the default connection is acme's, tenancy_db_…),
+      Then the payment's tenant_id is acme's id and it is found again by reference; the central
+      payment_transactions table holds exactly 1 row.
+  - id: S-TEN-004
+    title: "With scoped storage the tables follow the tenant connection"
+    requirements: [R61]
+    profile: extended
+    rust: tests/database_per_tenant.rs::tables_in_each_tenant_database_follow_the_tenant_connection
+    description: |
+      Given database-per-tenant isolation on SQLite files and tenant acme provisioned with fake secret "tenant-secret", egypay's migrations run only as tenant migrations, and storage `scoped`.
+      When acme checks out 7500,
+      Then acme's own payment_transactions table holds exactly 1 row.
+  - id: S-TEN-005
+    title: "Storage comes from the environment"
+    requirements: [R61]
+    profile: extended
+    rust: tests/database_per_tenant.rs::storage_comes_from_the_environment
+    description: |
+      Given EGYPAY_STORAGE=scoped,
+      When the configuration is read,
+      Then storage is `scoped`.
+  - id: S-TEN-006
+    title: "Central storage is the default"
+    requirements: [R61]
+    profile: extended
+    rust: tests/database_per_tenant.rs::central_storage_is_the_default
+    description: |
+      Given no EGYPAY_STORAGE,
+      When the configuration is read,
+      Then storage is `central`.

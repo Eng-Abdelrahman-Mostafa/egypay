@@ -146,3 +146,24 @@ pub async fn egypay() -> Egypay {
 pub async fn fake() -> FakeGateway {
     egypay().await.fake("fake")
 }
+
+/// Record that a conformance scenario passed (`spec/scenarios`): call it as the last statement of
+/// the test, after every assertion. Writes `<target>/conformance/scenarios/<id>.json`.
+#[allow(dead_code)]
+pub fn scenario(id: &str) {
+    // A test whose database server isn't reachable returned early: it proved nothing.
+    if Backend::primary().database().is_none() {
+        return;
+    }
+    let target = std::env::var_os("CARGO_TARGET_DIR").map_or_else(
+        || std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target"),
+        std::path::PathBuf::from,
+    );
+    let directory = target.join("conformance").join("scenarios");
+    std::fs::create_dir_all(&directory).unwrap();
+    std::fs::write(
+        directory.join(format!("{id}.json")),
+        serde_json::json!({ "scenarios_passed": [id] }).to_string(),
+    )
+    .unwrap();
+}

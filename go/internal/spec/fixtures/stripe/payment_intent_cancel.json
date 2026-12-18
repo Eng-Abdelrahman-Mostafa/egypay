@@ -1,0 +1,7 @@
+{
+  "id": "pi_test_fixture",
+  "object": "payment_intent",
+  "status": "canceled",
+  "amount": 2073,
+  "currency": "usd"
+}

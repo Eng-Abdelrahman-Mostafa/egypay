@@ -104,6 +104,7 @@ async fn parallel_webhooks_settle_exactly_once() {
         events.assert_dispatched_times::<egypay::events::PaymentSucceeded>(1);
     })
     .await;
+    common::scenario("S-CONC-007");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
@@ -143,6 +144,7 @@ async fn parallel_refunds_never_exceed_the_payment() {
         assert_eq!(payment.status, PaymentStatus::PartiallyRefunded);
     })
     .await;
+    common::scenario("S-CONC-008");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
@@ -196,6 +198,7 @@ async fn two_paid_attempts_of_one_intent_pay_it_once() {
         assert_ne!(flagged[0].id, winner);
     })
     .await;
+    common::scenario("S-CONC-009");
 }
 
 /// The environment for a real driver's test credentials.
@@ -290,6 +293,7 @@ async fn parallel_myfatoorah_webhooks_settle_exactly_once() {
         events.assert_dispatched_times::<egypay::events::PaymentSucceeded>(1);
     })
     .await;
+    common::scenario("S-CONC-010");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
@@ -367,6 +371,7 @@ async fn parallel_kashier_webhooks_save_one_card_and_settle_once() {
         events.assert_dispatched_times::<egypay::events::PaymentSucceeded>(2);
     })
     .await;
+    common::scenario("S-CONC-011");
 }
 
 /// MyFatoorah's fixtures, with `refund_status` as the refund status answer.
@@ -458,6 +463,7 @@ async fn parallel_myfatoorah_refund_webhooks_count_the_refund_once() {
         ));
     })
     .await;
+    common::scenario("S-CONC-012");
 }
 
 /// Kashier's fixtures with the transaction record for `reference` (charged 100 EGP), after the
@@ -544,4 +550,5 @@ async fn parallel_webhooks_settle_a_3ds_token_charge_once() {
         events.assert_dispatched_times::<egypay::events::PaymentSucceeded>(2);
     })
     .await;
+    common::scenario("S-CONC-013");
 }

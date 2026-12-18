@@ -171,6 +171,7 @@ async fn waits_for_the_inquiry(driver: &str, inquiry: &str, from: &str, to: &str
 #[tokio::test]
 async fn paymob_settles_by_the_signed_order_id() {
     settles("paymob", &[]).await;
+    common::scenario("S-PIPE-001");
 }
 
 #[tokio::test]
@@ -180,16 +181,19 @@ async fn paymob_legacy_settles_by_the_signed_order_id() {
         &[("integration_ids", "card=4097558"), ("iframe_id", "830123")],
     )
     .await;
+    common::scenario("S-PIPE-002");
 }
 
 #[tokio::test]
 async fn fawry_settles() {
     settles("fawry", &[]).await;
+    common::scenario("S-PIPE-003");
 }
 
 #[tokio::test]
 async fn kashier_settles() {
     settles("kashier", &[]).await;
+    common::scenario("S-PIPE-004");
 }
 
 #[tokio::test]
@@ -202,6 +206,7 @@ async fn geidea_settles_by_inquiry() {
         "\"detailedStatus\": \"Pending\"",
     )
     .await;
+    common::scenario("S-PIPE-005");
 }
 
 #[tokio::test]
@@ -211,6 +216,7 @@ async fn paysky_settles_by_inquiry() {
         &[("merchant_id", "45374"), ("terminal_id", "84949616")],
     )
     .await;
+    common::scenario("S-PIPE-006");
 }
 
 #[tokio::test]
@@ -237,11 +243,13 @@ async fn paysky_waits_for_the_inquiry() {
         assert_eq!(status_of(&reference).await, PaymentStatus::Pending);
     })
     .await;
+    common::scenario("S-PIPE-007");
 }
 
 #[tokio::test]
 async fn opay_settles() {
     settles("opay", &[]).await;
+    common::scenario("S-PIPE-008");
 }
 
 #[tokio::test]
@@ -254,16 +262,19 @@ async fn fawaterak_settles_by_inquiry() {
         "\"paid\": 0",
     )
     .await;
+    common::scenario("S-PIPE-009");
 }
 
 #[tokio::test]
 async fn paytabs_settles() {
     settles("paytabs", &[("profile_id", "12345")]).await;
+    common::scenario("S-PIPE-010");
 }
 
 #[tokio::test]
 async fn xpay_settles() {
     settles("xpay", &[]).await;
+    common::scenario("S-PIPE-011");
 }
 
 #[tokio::test]
@@ -301,6 +312,7 @@ async fn xpay_returns_find_the_payment_by_session_and_refund_webhooks_are_accept
         assert_eq!(status_of(&reference).await, PaymentStatus::Paid);
     })
     .await;
+    common::scenario("S-PIPE-012");
 }
 
 #[tokio::test]
@@ -313,6 +325,7 @@ async fn myfatoorah_settles_by_inquiry() {
         "\"Status\": \"INPROGRESS\"",
     )
     .await;
+    common::scenario("S-PIPE-013");
 }
 
 #[tokio::test]
@@ -337,6 +350,7 @@ async fn myfatoorah_returns_settle_by_reference_and_refund_webhooks_are_accepted
         assert_eq!(status_of(&reference).await, PaymentStatus::Paid);
     })
     .await;
+    common::scenario("S-PIPE-014");
 }
 
 /// Kashier's fixtures, with the transaction record moved to `reference`.
@@ -427,6 +441,7 @@ async fn kashier_saves_the_card_from_its_records_then_charges_it() {
         });
     })
     .await;
+    common::scenario("S-PIPE-015");
 }
 
 #[tokio::test]
@@ -461,6 +476,7 @@ async fn kashier_does_not_keep_a_card_missing_from_the_customers_list() {
         );
     })
     .await;
+    common::scenario("S-PIPE-016");
 }
 
 fn save_card_checkout() -> CheckoutRequest {
@@ -512,6 +528,7 @@ async fn kashier_settles_from_the_signed_webhook_even_when_the_card_lookup_fails
         })
         .await;
     }
+    common::scenario("S-PIPE-017");
 }
 
 #[tokio::test]
@@ -590,6 +607,7 @@ async fn an_ambiguous_token_charge_stays_pending_and_is_never_sent_twice() {
         http.assert_not_sent(|r| r.url().contains("/v3/payment/sessions/"));
     })
     .await;
+    common::scenario("S-PIPE-018");
 }
 
 #[tokio::test]
@@ -653,6 +671,7 @@ async fn a_token_charge_awaiting_3ds_settles_from_its_webhook() {
         assert_eq!(paid_rows, 1);
     })
     .await;
+    common::scenario("S-PIPE-019");
 }
 
 #[tokio::test]
@@ -702,4 +721,5 @@ async fn the_single_callback_url_tells_myfatoorah_from_kashier() {
         );
     })
     .await;
+    common::scenario("S-PIPE-020");
 }

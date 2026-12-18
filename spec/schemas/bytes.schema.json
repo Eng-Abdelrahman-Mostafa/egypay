@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/spec/schemas/bytes.schema.json",
+  "title": "Bytes",
+  "description": "Raw bytes: UTF-8 text or base64.",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "utf8"
+      ],
+      "properties": {
+        "utf8": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "base64"
+      ],
+      "properties": {
+        "base64": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/spec/schemas/vector-file.schema.json",
+  "title": "egypay conformance vector file",
+  "description": "One suite of language-neutral conformance cases. Integers and amounts are decimal strings; money is {minor, currency}; bytes are {utf8} or {base64}; errors are {error: <closed code>} (spec/behaviour/errors.md).",
+  "type": "object",
+  "required": [
+    "format",
+    "suite",
+    "cases"
+  ],
+  "properties": {
+    "format": {
+      "const": "1"
+    },
+    "suite": {
+      "type": "string",
+      "pattern": "^egypay(\\.[a-z0-9_]+)+$"
+    },
+    "operation": {
+      "type": "string",
+      "pattern": "^[a-z_]+(\\.[a-z0-9_]+)+$"
+    },
+    "profile": {
+      "enum": [
+        "core",
+        "extended",
+        "platform"
+      ]
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "string"
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "proof"
+      ],
+      "properties": {
+        "proof": {
+          "enum": [
+            "official-code-vector",
+            "known-answer",
+            "documented",
+            "reference-implementation",
+            "recorded",
+            "self-consistent",
+            "hand-written"
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "cross_check": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/case"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "case": {
+      "type": "object",
+      "required": [
+        "id",
+        "input",
+        "expected"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^egypay(\\.[A-Za-z0-9_\\-]+)+$"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "profile": {
+          "enum": [
+            "core",
+            "extended",
+            "platform"
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "proof": {
+          "type": "string"
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mutations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "input": {},
+        "expected": {}
+      },
+      "additionalProperties": false
+    }
+  }
+}

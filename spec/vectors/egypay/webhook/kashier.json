@@ -1,0 +1,164 @@
+{
+  "format": "1",
+  "suite": "egypay.webhook.kashier",
+  "profile": "core",
+  "notes": "`kashier` webhooks: the provider's documented payload signed the way the provider signs it with the config's test secret (`paid`), the same bytes with a signed field changed (`tampered`), with no signature (`unsigned`), signed with another account's secret (`wrong_secret`) and, for providers that sign a timestamp, delivered after the tolerance (`stale`). The body bytes are exact (`utf8`); signatures are computed over them. `expected.result` is the parsed event (without the redacted payload) or `expected.error`. Every failure is fail-closed (R21).",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: testing::signed_webhook + Gateway::parse_webhook; tests/providers.rs::assert_webhook"
+  },
+  "cases": [
+    {
+      "id": "egypay.webhook.kashier.paid",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "x-kashier-signature": "703b83078644562db4bc83d0420961b04ef2ddcdcbf43bc0efc6568fddd895b4"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"event\":\"pay\",\"data\":{\"amount\":100,\"channel\":\"online | e-commerce\",\"currency\":\"EGP\",\"kashierOrderId\":\"9ad06b17-755b-4e21-9774-aff3e2726ac9\",\"merchantOrderId\":\"pay_fixture\",\"method\":\"card\",\"orderReference\":\"TEST-ORD-38855\",\"status\":\"SUCCESS\",\"transactionId\":\"TX-249893963\",\"transactionResponseCode\":\"00\",\"signatureKeys\":[\"amount\",\"channel\",\"currency\",\"kashierOrderId\",\"merchantOrderId\",\"method\",\"orderReference\",\"status\",\"transactionId\",\"transactionResponseCode\"]}}"
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "provider": "kashier",
+          "kind": "payment",
+          "reference": "pay_fixture",
+          "provider_reference": "9ad06b17-755b-4e21-9774-aff3e2726ac9",
+          "transaction_id": "9ad06b17-755b-4e21-9774-aff3e2726ac9:TX-249893963",
+          "status": "paid",
+          "raw_status": "pay:SUCCESS",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "method": {
+            "type": "card"
+          },
+          "event_key": "TX-249893963:pay:SUCCESS",
+          "signed_at": null,
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "dispute": null
+        }
+      }
+    },
+    {
+      "id": "egypay.webhook.kashier.tampered",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "x-kashier-signature": "703b83078644562db4bc83d0420961b04ef2ddcdcbf43bc0efc6568fddd895b4"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"event\":\"pay\",\"data\":{\"amount\":100,\"channel\":\"online | e-commerce\",\"currency\":\"EGP\",\"kashierOrderId\":\"9ad06b17-755b-4e21-9774-aff3e2726ac9\",\"merchantOrderId\":\"pay_fixture\",\"method\":\"card\",\"orderReference\":\"TEST-ORD-38855\",\"status\":\"FAILURE\",\"transactionId\":\"TX-249893963\",\"transactionResponseCode\":\"00\",\"signatureKeys\":[\"amount\",\"channel\",\"currency\",\"kashierOrderId\",\"merchantOrderId\",\"method\",\"orderReference\",\"status\",\"transactionId\",\"transactionResponseCode\"]}}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.kashier.unsigned",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"event\":\"pay\",\"data\":{\"amount\":100,\"channel\":\"online | e-commerce\",\"currency\":\"EGP\",\"kashierOrderId\":\"9ad06b17-755b-4e21-9774-aff3e2726ac9\",\"merchantOrderId\":\"pay_fixture\",\"method\":\"card\",\"orderReference\":\"TEST-ORD-38855\",\"status\":\"SUCCESS\",\"transactionId\":\"TX-249893963\",\"transactionResponseCode\":\"00\",\"signatureKeys\":[\"amount\",\"channel\",\"currency\",\"kashierOrderId\",\"merchantOrderId\",\"method\",\"orderReference\",\"status\",\"transactionId\",\"transactionResponseCode\"]}}"
+          }
+        }
+      },
+      "expected": {
+        "error": "missing_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.kashier.wrong_secret",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "x-kashier-signature": "d777aa0b0101ede7c0185ea0226c422c30e32d6d9b1fef05f653cadbf49f99ff"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"event\":\"pay\",\"data\":{\"amount\":100,\"channel\":\"online | e-commerce\",\"currency\":\"EGP\",\"kashierOrderId\":\"9ad06b17-755b-4e21-9774-aff3e2726ac9\",\"merchantOrderId\":\"pay_fixture\",\"method\":\"card\",\"orderReference\":\"TEST-ORD-38855\",\"status\":\"SUCCESS\",\"transactionId\":\"TX-249893963\",\"transactionResponseCode\":\"00\",\"signatureKeys\":[\"amount\",\"channel\",\"currency\",\"kashierOrderId\",\"merchantOrderId\",\"method\",\"orderReference\",\"status\",\"transactionId\",\"transactionResponseCode\"]}}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    }
+  ]
+}

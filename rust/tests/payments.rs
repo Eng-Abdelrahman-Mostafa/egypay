@@ -85,6 +85,7 @@ async fn checkout_stores_a_pending_payment_with_its_action() {
         ));
     })
     .await;
+    common::scenario("S-PAY-001");
 }
 
 #[tokio::test]
@@ -167,6 +168,7 @@ async fn idempotency_keys_replay_conflict_and_allow_retry_after_failure() {
         assert!(matches!(reused, Err(Error::InvalidRequest(_))));
     })
     .await;
+    common::scenario("S-PAY-002");
 }
 
 #[tokio::test]
@@ -194,6 +196,7 @@ async fn inquiries_settle_with_events_and_never_go_backwards() {
         assert_eq!(payments.history(&reference).await.unwrap().len(), 2);
     })
     .await;
+    common::scenario("S-PAY-003");
 }
 
 #[tokio::test]
@@ -229,6 +232,7 @@ async fn a_different_amount_is_recorded_and_never_settled() {
         );
     })
     .await;
+    common::scenario("S-PAY-004");
 }
 
 #[tokio::test]
@@ -308,6 +312,7 @@ async fn refunds_are_reserved_bounded_idempotent_and_tracked() {
         assert!(matches!(after, Err(Error::InvalidState { .. })));
     })
     .await;
+    common::scenario("S-PAY-005");
 }
 
 #[tokio::test]
@@ -340,6 +345,7 @@ async fn a_failed_provider_refund_releases_the_reservation() {
         );
     })
     .await;
+    common::scenario("S-PAY-006");
 }
 
 #[tokio::test]
@@ -405,6 +411,7 @@ async fn void_capture_cancel_and_manual_marks_follow_the_status_machine() {
         assert!(matches!(backwards, Err(Error::InvalidState { .. })));
     })
     .await;
+    common::scenario("S-PAY-007");
 }
 
 #[tokio::test]
@@ -455,6 +462,7 @@ async fn reconcile_inquires_stale_open_payments() {
         );
     })
     .await;
+    common::scenario("S-PAY-008");
 }
 
 #[tokio::test]
@@ -500,6 +508,7 @@ async fn an_ambiguous_refund_failure_keeps_the_reservation() {
         );
     })
     .await;
+    common::scenario("S-PAY-009");
 }
 
 #[tokio::test]
@@ -536,4 +545,33 @@ async fn a_refund_an_inquiry_already_counted_is_not_counted_twice() {
         assert_eq!(payment.status, PaymentStatus::PartiallyRefunded);
     })
     .await;
+    common::scenario("S-PAY-010");
+}
+
+#[tokio::test]
+async fn provider_calls_are_refused_inside_a_database_transaction() {
+    let app = common::app();
+    app.scope(async || {
+        let fake = common::fake().await;
+        let result = egypay::store::transaction(async || {
+            let payments = Payments::current().await?;
+            payments
+                .checkout("fake", CheckoutRequest::new(Money::egp(100_00)))
+                .await
+        })
+        .await;
+        assert!(matches!(result, Err(Error::Framework(_))), "{result:?}");
+        // Nothing reached the provider.
+        assert!(fake.checkouts().is_empty());
+
+        // Outside the transaction the same checkout goes through.
+        let payments = Payments::current().await.unwrap();
+        payments
+            .checkout("fake", CheckoutRequest::new(Money::egp(100_00)))
+            .await
+            .unwrap();
+        assert_eq!(fake.checkouts().len(), 1);
+    })
+    .await;
+    common::scenario("S-PAY-011");
 }

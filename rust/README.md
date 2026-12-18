@@ -6,8 +6,13 @@
 
 [![crates.io](https://img.shields.io/crates/v/egypay.svg)](https://crates.io/crates/egypay)
 [![docs.rs](https://img.shields.io/docsrs/egypay)](https://docs.rs/egypay)
-[![CI](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/ci.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Rust](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/rust.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/rust.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/blob/main/LICENSE)
+
+The Rust implementation of [egypay](https://github.com/Eng-Abdelrahman-Mostafa/egypay), for
+[laravel-rust](https://crates.io/crates/laravel-rust). PHP (Laravel) and Go (Laravel Go) ports of the
+same [specification](https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/spec) live in the
+same repository and share its database schema.
 
 ## Support
 
@@ -85,8 +90,8 @@ through an outbox; fees and surcharges; central, per-tenant and on-behalf-of pay
 accounts from code, the environment or a `spatie/laravel-settings` table; saved cards; a payouts
 interface; and a fake driver with fixtures for your tests.
 
-Upgrading from 0.2? See [the upgrade guide in the changelog](CHANGELOG.md#upgrading-from-02)
-(from 0.1: [here](CHANGELOG.md#upgrading-from-01)).
+Upgrading from 0.2? See [the upgrade guide in the changelog](https://github.com/Eng-Abdelrahman-Mostafa/egypay/blob/main/rust/CHANGELOG.md#upgrading-from-02)
+(from 0.1: [here](https://github.com/Eng-Abdelrahman-Mostafa/egypay/blob/main/rust/CHANGELOG.md#upgrading-from-01)).
 
 > **Status: 0.3, verify before production.** The drivers and the test fixtures are built from
 > each provider's *published documentation* and official SDK/plugin code, not from recorded
@@ -96,7 +101,7 @@ Upgrading from 0.2? See [the upgrade guide in the changelog](CHANGELOG.md#upgrad
 > official plugin, SDK or documentation-sample code. **Run every provider you use through its
 > sandbox (checkout, webhook, inquiry, refund) before going live.**
 > Points not confirmed by the providers' docs, each configurable (details in
-> [`docs/PROVIDERS.md`](docs/PROVIDERS.md)):
+> [`docs/PROVIDERS.md`](https://github.com/Eng-Abdelrahman-Mostafa/egypay/blob/main/docs/PROVIDERS.md)):
 >
 > - **Paymob**: the default checkout URL `accept.paymob.com/unifiedcheckout/` comes from the official Postman
 >   collection, while the docs page shows `eg.checkout.paymob.com` (`checkout_url`).
@@ -180,11 +185,11 @@ Upgrading from 0.2? See [the upgrade guide in the changelog](CHANGELOG.md#upgrad
 | Operations | `egypay:drivers`, `egypay:reconcile`, `egypay:webhooks:retry`, `egypay:outbox`, `egypay:routing:validate`, `egypay:routing:simulate`, `egypay:routing:export`; opt-in, gated admin routes |
 | Testing | `Egypay::fake`, signed webhooks for every provider, provider responses replayed through the framework's HTTP fake |
 
-Docs: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) (what and why),
-[`docs/DESIGN.md`](docs/DESIGN.md) (how), [`docs/PROVIDERS.md`](docs/PROVIDERS.md) (every provider's
+Docs: [`docs/REQUIREMENTS.md`](https://github.com/Eng-Abdelrahman-Mostafa/egypay/blob/main/docs/REQUIREMENTS.md) (what and why),
+[`docs/DESIGN.md`](https://github.com/Eng-Abdelrahman-Mostafa/egypay/blob/main/docs/DESIGN.md) (how), [`docs/PROVIDERS.md`](https://github.com/Eng-Abdelrahman-Mostafa/egypay/blob/main/docs/PROVIDERS.md) (every provider's
 endpoints and signatures, with links to the official documentation),
-[`docs/ROUTING.md`](docs/ROUTING.md) (routing rules, currencies and countries). The rule documents
-and conformance vectors in [`spec/`](spec) are language-neutral.
+[`docs/ROUTING.md`](https://github.com/Eng-Abdelrahman-Mostafa/egypay/blob/main/docs/ROUTING.md) (routing rules, currencies and countries). The rule documents
+and conformance vectors in [`spec/`](https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/spec) are language-neutral: the PHP and Go ports implement the same specification.
 
 ## Install
 
@@ -534,7 +539,7 @@ the tenant's rules, then the other central rules).
   that refuse every request until you install a gate with `set_routing_admin_gate`.
 
 The full reference, with every attribute, operator and validation code, is
-[`docs/ROUTING.md`](docs/ROUTING.md).
+[`docs/ROUTING.md`](https://github.com/Eng-Abdelrahman-Mostafa/egypay/blob/main/docs/ROUTING.md).
 
 ## Stored payments
 
@@ -652,7 +657,7 @@ let started = payments
 ```
 
 A card is charged on the gateway that saved it, for the customer it belongs to only. Which drivers
-can charge a saved card is listed in [`docs/PROVIDERS.md`](docs/PROVIDERS.md); the others return
+can charge a saved card is listed in [`docs/PROVIDERS.md`](https://github.com/Eng-Abdelrahman-Mostafa/egypay/blob/main/docs/PROVIDERS.md); the others return
 `Error::Unsupported`.
 
 Kashier: the checkout asks the payment session to save the card under the customer's id

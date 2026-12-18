@@ -17,18 +17,23 @@ use laravel::testing::prelude::*;
 #[cfg(feature = "postgres")]
 #[tokio::test]
 async fn payments_refunds_and_webhooks_on_postgres() {
-    flow(Backend::Postgres).await;
+    if flow(Backend::Postgres).await {
+        common::scenario("S-DB-001");
+    }
 }
 
 #[cfg(feature = "mysql")]
 #[tokio::test]
 async fn payments_refunds_and_webhooks_on_mysql() {
-    flow(Backend::Mysql).await;
+    if flow(Backend::Mysql).await {
+        common::scenario("S-DB-002");
+    }
 }
 
-async fn flow(backend: Backend) {
+/// Whether the backend was reachable (and the flow ran).
+async fn flow(backend: Backend) -> bool {
     let Some((connection, url)) = backend.database() else {
-        return;
+        return false;
     };
     let app = common::configure(&[("DB_CONNECTION", connection), ("DATABASE_URL", &url)]).create();
     app.scope(async || {
@@ -92,4 +97,5 @@ async fn flow(backend: Backend) {
         assert_eq!((report.checked, report.changed), (1, 1));
     })
     .await;
+    true
 }

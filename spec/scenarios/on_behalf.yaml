@@ -1,0 +1,81 @@
+# Standard setup, unless a scenario says otherwise:
+# - egypay's tables (spec/schema.yaml) migrated on a fresh database; the application URL is
+#   https://shop.test and egypay's routes are mounted under /egypay; the queue runs jobs
+#   synchronously and events are recorded by an event fake;
+# - the default gateway is `fake` (the fake driver, R18): checkout returns a redirect to
+#   https://fake.egypay.test/checkout/<reference> with provider_reference `fake_<reference>`; its
+#   webhooks are JSON bodies signed with the hex HMAC-SHA256 of the raw body in the header
+#   `x-egypay-fake-signature`, test secret `egypay-fake-webhook-secret`; "the paid webhook" of a
+#   payment is {"event_id": "evt_<reference>_paid", "reference", "transaction_id":
+#   "txn_<reference>", "status": "paid", "amount_minor", "currency"} for its amount; the provider
+#   side is scripted by the test (the status, amount and refunds an inquiry reports; the next error
+#   a call returns);
+# - amounts are minor units of EGP unless a currency is named; "a paid payment" is one checked out,
+#   then settled by an inquiry that reports paid.
+# Error names are the closed error codes; statuses are the payment_transactions.status values.
+#
+# Area setup: tenancy with one shared database (rows carry tenant_id; '' is central) unless a
+# scenario says otherwise; one provisioned tenant "acme"; the `fake` gateway configured for the
+# central application only; a PaymentSucceeded listener recording (payment owner, tenant scope the
+# listener ran in).
+
+area: on_behalf
+title: "Collecting on behalf of a tenant, and the outbox"
+scenarios:
+  - id: S-BEHALF-001
+    title: "A payment collected for a tenant is mirrored and announced in its scope"
+    requirements: [R60, R51, R57]
+    profile: extended
+    rust: tests/on_behalf.rs::a_payment_collected_for_a_tenant_is_mirrored_and_announced_in_its_scope
+    description: |
+      Given the area setup.
+      When the central application checks out 40000 on behalf of acme,
+      Then the payment's beneficiary_id is acme's id, and in acme's scope the same reference is a mirror
+      row (mirror_of = the reference) that is `pending`.
+      When its paid webhook is handled centrally,
+      Then the response is 200; the central row and acme's mirror are both `paid`; the listener ran
+      exactly twice: owner '' with no tenant scope, and owner acme in acme's scope.
+      When the same webhook is handled in acme's scope,
+      Then the response is 401 (acme has no fake account).
+      And in acme's scope, refunding 100 or marking the mirror refunded fails with `invalid_state`.
+      When the central application refunds 40000,
+      Then acme's mirror is `refunded`.
+  - id: S-BEHALF-002
+    title: "Only the central application collects, and only for real tenants"
+    requirements: [R60]
+    profile: extended
+    rust: tests/on_behalf.rs::only_the_central_application_collects_and_only_for_real_tenants
+    description: |
+      Given the area setup.
+      When the central application checks out 1000 on behalf of tenant "999999" (not provisioned),
+      Then it fails with `not_found`.
+      When acme's own scope checks out 1000 on behalf of acme,
+      Then it fails with `invalid_request`.
+  - id: S-BEHALF-003
+    title: "A failing listener is retried from the outbox"
+    requirements: [R51, R27]
+    profile: core
+    rust: tests/on_behalf.rs::a_failing_listener_is_retried_from_the_outbox
+    description: |
+      Given the area setup, a payment of 6000 the provider reports paid, and the listener failing once
+      for it.
+      When the payment is synced,
+      Then it is `paid`; it has exactly one payment_outbox row, status `pending` with last_error set; the
+      listener recorded nothing.
+      When the outbox is delivered (rows due now, limit 10),
+      Then 1 is tried and 1 delivered; the listener recorded it once; the row is `delivered`.
+      When the outbox is delivered again,
+      Then 0 are tried and the listener records nothing more.
+  - id: S-BEHALF-004
+    title: "With a database per tenant the mirror lives in the tenant database"
+    requirements: [R60, R61]
+    profile: extended
+    rust: tests/on_behalf.rs::with_a_database_per_tenant_the_mirror_lives_in_the_tenant_database
+    description: |
+      Given the area setup with database-per-tenant isolation (SQLite files), storage `scoped`, and
+      egypay's tenant migrations run in each tenant database.
+      When the central application checks out 40000 on behalf of acme,
+      Then acme's scope finds a mirror.
+      When its paid webhook is handled centrally,
+      Then the response is 200; acme's mirror is `paid`; acme's own database holds exactly 1
+      payment_transactions row; the listener ran once centrally and once in acme's scope.

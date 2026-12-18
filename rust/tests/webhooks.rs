@@ -96,6 +96,7 @@ async fn a_signed_webhook_settles_once_and_replays_are_acknowledged() {
             .assert_status(200);
     })
     .await;
+    common::scenario("S-WH-001");
 }
 
 #[tokio::test]
@@ -147,6 +148,7 @@ async fn forged_unsigned_and_unknown_webhooks_are_refused() {
         events.assert_not_dispatched::<PaymentSucceeded>();
     })
     .await;
+    common::scenario("S-WH-002");
 }
 
 #[tokio::test]
@@ -179,6 +181,7 @@ async fn amounts_must_match_and_unknown_payments_are_ignored() {
         assert_eq!(stored.last().unwrap().0, "ignored");
     })
     .await;
+    common::scenario("S-WH-003");
 }
 
 #[tokio::test]
@@ -212,6 +215,7 @@ async fn refund_webhooks_take_totals_from_the_provider() {
         events.assert_dispatched_times::<PaymentRefunded>(1);
     })
     .await;
+    common::scenario("S-WH-004");
 }
 
 #[tokio::test]
@@ -249,6 +253,7 @@ async fn queued_processing_and_failed_receipts_are_retried() {
         assert_eq!(receipts().await.last().unwrap().0, "processed");
     })
     .await;
+    common::scenario("S-WH-005");
 }
 
 #[tokio::test]
@@ -285,6 +290,7 @@ async fn the_return_route_inquires_and_never_settles_from_the_query() {
             .assert_redirect_to("/pending?status=unknown");
     })
     .await;
+    common::scenario("S-WH-006");
 }
 
 #[tokio::test]
@@ -320,6 +326,7 @@ async fn the_status_route_is_opt_in() {
                 .assert_status(404);
         })
         .await;
+    common::scenario("S-WH-007");
 }
 
 #[cfg(not(feature = "tenancy"))]
@@ -335,6 +342,7 @@ async fn tenant_urls_without_tenancy_are_not_found() {
         assert_eq!(status_of(&reference).await, PaymentStatus::Pending);
     })
     .await;
+    common::scenario("S-WH-008");
 }
 
 #[tokio::test]
@@ -364,4 +372,5 @@ async fn commands_list_drivers_and_reconcile() {
             .assert_output_contains("0 checked");
     })
     .await;
+    common::scenario("S-WH-009");
 }

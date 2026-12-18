@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/spec/schemas/error.schema.json",
+  "title": "Error",
+  "description": "An error in the closed vocabulary (spec/behaviour/errors.md), with the details a port must match.",
+  "type": "object",
+  "required": [
+    "error"
+  ],
+  "properties": {
+    "error": {
+      "type": "string",
+      "pattern": "^(unknown_driver|not_configured|invalid_request|unsupported|provider|http|circuit_open|unavailable|decode|missing_signature|invalid_signature|stale_callback|not_found|idempotency_conflict|refund_exceeds_paid|invalid_state|config|fx:[a-z_]+|not_allowed|no_gateway|framework|database)$"
+    },
+    "missing": {
+      "type": "string"
+    },
+    "operation": {
+      "type": "string"
+    },
+    "status": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

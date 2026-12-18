@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/spec/schemas/checkout.schema.json",
+  "title": "Checkout",
+  "description": "A started payment: the provider's id for it and the one action the frontend takes (R7).",
+  "type": "object",
+  "required": [
+    "provider",
+    "reference",
+    "status",
+    "action",
+    "amount"
+  ],
+  "properties": {
+    "provider": {
+      "type": "string"
+    },
+    "reference": {
+      "type": "string"
+    },
+    "provider_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "$ref": "payment-status.schema.json"
+    },
+    "action": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "redirect",
+            "iframe",
+            "hosted_session",
+            "lightbox",
+            "reference_code",
+            "await_approval"
+          ]
+        }
+      }
+    },
+    "amount": {
+      "$ref": "money.schema.json"
+    }
+  }
+}

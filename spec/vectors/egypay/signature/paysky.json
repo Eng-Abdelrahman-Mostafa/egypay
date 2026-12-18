@@ -1,0 +1,50 @@
+{
+  "format": "1",
+  "suite": "egypay.signature.paysky",
+  "operation": "signature.paysky",
+  "profile": "extended",
+  "notes": "PaySky SecureHash. Function secure_hash (secret_hex: the merchant secret as hex, fields: name → value → expected.signature = uppercase hex HMAC-SHA256(hex-decoded secret, the fields sorted by name as `name=value` joined with `&`); a secret that isn't hex → expected.error `config`).",
+  "provenance": {
+    "proof": "known-answer",
+    "source": "PaySky notification guide (key, message and result); rust: drivers/paysky.rs tests",
+    "cross_check": "python hmac sha256"
+  },
+  "cases": [
+    {
+      "id": "egypay.signature.paysky.secure_hash.documented",
+      "input": {
+        "function": "secure_hash",
+        "secret_hex": "34376635346431302D353564662D346334652D623965302D656239653030306637323161",
+        "fields": {
+          "Amount": "100",
+          "Currency": "818",
+          "DateTimeLocalTrxn": "20180311035022",
+          "MerchantId": "45374",
+          "TerminalId": "84949616"
+        }
+      },
+      "expected": {
+        "signature": "395A323FD7A67A7CEF2C056CF2C56262AE0EE0D2A0C0302AD129439CB6CF9DF9"
+      },
+      "note": "The signed message is `Amount=100&Currency=818&DateTimeLocalTrxn=20180311035022&MerchantId=45374&TerminalId=84949616`."
+    },
+    {
+      "id": "egypay.signature.paysky.secure_hash.secret_not_hex",
+      "input": {
+        "function": "secure_hash",
+        "secret_hex": "not hex",
+        "fields": {
+          "Amount": "100",
+          "Currency": "818",
+          "DateTimeLocalTrxn": "20180311035022",
+          "MerchantId": "45374",
+          "TerminalId": "84949616"
+        }
+      },
+      "expected": {
+        "error": "config"
+      },
+      "proof": "reference-implementation"
+    }
+  ]
+}

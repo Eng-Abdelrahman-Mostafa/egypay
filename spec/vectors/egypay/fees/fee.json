@@ -1,0 +1,178 @@
+{
+  "format": "1",
+  "suite": "egypay.fees.fee",
+  "profile": "extended",
+  "notes": "One fee rule on an amount (R36, R64): `round_half_up(gross × bps / 10000) + fixed`, then the minimum and maximum, then clamped to 0..gross.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: FeeRule::fee"
+  },
+  "cases": [
+    {
+      "id": "egypay.fees.fee.percent",
+      "input": {
+        "rule": {
+          "bps": "275"
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        }
+      },
+      "expected": {
+        "fee": {
+          "minor": "275",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.fees.fee.percent_rounds_half_up",
+      "input": {
+        "rule": {
+          "bps": "250"
+        },
+        "amount": {
+          "minor": "1",
+          "currency": "EGP"
+        }
+      },
+      "expected": {
+        "fee": {
+          "minor": "0",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.fees.fee.percent_rounds_down",
+      "input": {
+        "rule": {
+          "bps": "149"
+        },
+        "amount": {
+          "minor": "100",
+          "currency": "EGP"
+        }
+      },
+      "expected": {
+        "fee": {
+          "minor": "1",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.fees.fee.fixed",
+      "input": {
+        "rule": {
+          "fixed_minor": "300"
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        }
+      },
+      "expected": {
+        "fee": {
+          "minor": "300",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.fees.fee.percent_plus_fixed",
+      "input": {
+        "rule": {
+          "bps": "275",
+          "fixed_minor": "300"
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        }
+      },
+      "expected": {
+        "fee": {
+          "minor": "575",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.fees.fee.minimum",
+      "input": {
+        "rule": {
+          "bps": "100",
+          "min_minor": "500"
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        }
+      },
+      "expected": {
+        "fee": {
+          "minor": "500",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.fees.fee.maximum",
+      "input": {
+        "rule": {
+          "bps": "500",
+          "max_minor": "200"
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        }
+      },
+      "expected": {
+        "fee": {
+          "minor": "200",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.fees.fee.never_more_than_gross",
+      "input": {
+        "rule": {
+          "fixed_minor": "500"
+        },
+        "amount": {
+          "minor": "100",
+          "currency": "EGP"
+        }
+      },
+      "expected": {
+        "fee": {
+          "minor": "100",
+          "currency": "EGP"
+        }
+      }
+    },
+    {
+      "id": "egypay.fees.fee.negative_amount",
+      "input": {
+        "rule": {
+          "bps": "100"
+        },
+        "amount": {
+          "minor": "-100",
+          "currency": "EGP"
+        }
+      },
+      "expected": {
+        "fee": {
+          "minor": "0",
+          "currency": "EGP"
+        }
+      }
+    }
+  ],
+  "operation": "fees.fee"
+}

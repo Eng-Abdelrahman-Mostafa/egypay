@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/spec/schemas/webhook-event.schema.json",
+  "title": "WebhookEvent",
+  "description": "A verified, parsed provider event (R21–R25). `event_key` is the replay key stored in payment_webhook_receipts.",
+  "type": "object",
+  "required": [
+    "provider",
+    "kind",
+    "reference",
+    "status",
+    "event_key"
+  ],
+  "properties": {
+    "provider": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "payment",
+        "refund",
+        "void",
+        "dispute"
+      ]
+    },
+    "reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "provider_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "transaction_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "$ref": "payment-status.schema.json"
+    },
+    "raw_status": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "amount": {
+      "oneOf": [
+        {
+          "$ref": "money.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "method": {},
+    "event_key": {
+      "type": "string"
+    },
+    "signed_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "card": {},
+    "completion": {},
+    "payer_country": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "dispute": {}
+  }
+}

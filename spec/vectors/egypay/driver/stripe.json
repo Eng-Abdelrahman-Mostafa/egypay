@@ -1,0 +1,1417 @@
+{
+  "format": "1",
+  "suite": "egypay.driver.stripe",
+  "profile": "extended",
+  "notes": "What the `stripe` driver sends for each operation and what it makes of the provider's documented answers. `responses` are the provider's answers by URL pattern (first match wins, `*` matches anything; fixtures under spec/fixtures); `expected.requests` are the HTTP calls in order (JSON bodies compared as JSON, form bodies as ordered pairs; headers the HTTP client adds itself are left out); `expected.result` is the normalised outcome without the redacted raw payloads, or `expected.error` the closed error code. Operations the provider has no API for return `unsupported`.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: every Gateway operation of the driver through the HTTP fake; tests/providers.rs asserts the same facts"
+  },
+  "cases": [
+    {
+      "id": "egypay.driver.stripe.checkout.default",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "stripe",
+          "driver": "stripe",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "sk_test_egypay",
+            "webhook_secret": "whsec_test_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/checkout/sessions",
+            "fixture": "stripe/checkout_session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "stripe",
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_fixture",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://checkout.stripe.com/c/pay/cs_test_fixture"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.stripe.com/v1/checkout/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer sk_test_egypay",
+              "stripe-version": "2026-12-16.endive",
+              "idempotency-key": "egypay:pay_fixture:checkout",
+              "content-type": "application/x-www-form-urlencoded"
+            },
+            "body": {
+              "form": [
+                [
+                  "mode",
+                  "payment"
+                ],
+                [
+                  "client_reference_id",
+                  "pay_fixture"
+                ],
+                [
+                  "metadata[egypay_reference]",
+                  "pay_fixture"
+                ],
+                [
+                  "payment_intent_data[metadata][egypay_reference]",
+                  "pay_fixture"
+                ],
+                [
+                  "locale",
+                  "ar"
+                ],
+                [
+                  "line_items[0][quantity]",
+                  "1"
+                ],
+                [
+                  "line_items[0][price_data][currency]",
+                  "egp"
+                ],
+                [
+                  "line_items[0][price_data][unit_amount]",
+                  "10000"
+                ],
+                [
+                  "line_items[0][price_data][product_data][name]",
+                  "Order 1001"
+                ],
+                [
+                  "success_url",
+                  "https://shop.test/egypay/return/x?session_id={CHECKOUT_SESSION_ID}"
+                ],
+                [
+                  "cancel_url",
+                  "https://shop.test/egypay/return/x?cancelled=1"
+                ],
+                [
+                  "expires_at",
+                  "1797674400"
+                ],
+                [
+                  "customer_email",
+                  "customer@example.com"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.stripe.checkout.card",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "stripe",
+          "driver": "stripe",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "sk_test_egypay",
+            "webhook_secret": "whsec_test_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "card"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/checkout/sessions",
+            "fixture": "stripe/checkout_session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "stripe",
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_fixture",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://checkout.stripe.com/c/pay/cs_test_fixture"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.stripe.com/v1/checkout/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer sk_test_egypay",
+              "stripe-version": "2026-12-16.endive",
+              "idempotency-key": "egypay:pay_fixture:checkout",
+              "content-type": "application/x-www-form-urlencoded"
+            },
+            "body": {
+              "form": [
+                [
+                  "mode",
+                  "payment"
+                ],
+                [
+                  "client_reference_id",
+                  "pay_fixture"
+                ],
+                [
+                  "metadata[egypay_reference]",
+                  "pay_fixture"
+                ],
+                [
+                  "payment_intent_data[metadata][egypay_reference]",
+                  "pay_fixture"
+                ],
+                [
+                  "locale",
+                  "ar"
+                ],
+                [
+                  "line_items[0][quantity]",
+                  "1"
+                ],
+                [
+                  "line_items[0][price_data][currency]",
+                  "egp"
+                ],
+                [
+                  "line_items[0][price_data][unit_amount]",
+                  "10000"
+                ],
+                [
+                  "line_items[0][price_data][product_data][name]",
+                  "Order 1001"
+                ],
+                [
+                  "success_url",
+                  "https://shop.test/egypay/return/x?session_id={CHECKOUT_SESSION_ID}"
+                ],
+                [
+                  "cancel_url",
+                  "https://shop.test/egypay/return/x?cancelled=1"
+                ],
+                [
+                  "expires_at",
+                  "1797674400"
+                ],
+                [
+                  "customer_email",
+                  "customer@example.com"
+                ],
+                [
+                  "payment_method_types[0]",
+                  "card"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.stripe.checkout.apple_pay",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "stripe",
+          "driver": "stripe",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "sk_test_egypay",
+            "webhook_secret": "whsec_test_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "apple_pay"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/checkout/sessions",
+            "fixture": "stripe/checkout_session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "stripe",
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_fixture",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://checkout.stripe.com/c/pay/cs_test_fixture"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.stripe.com/v1/checkout/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer sk_test_egypay",
+              "stripe-version": "2026-12-16.endive",
+              "idempotency-key": "egypay:pay_fixture:checkout",
+              "content-type": "application/x-www-form-urlencoded"
+            },
+            "body": {
+              "form": [
+                [
+                  "mode",
+                  "payment"
+                ],
+                [
+                  "client_reference_id",
+                  "pay_fixture"
+                ],
+                [
+                  "metadata[egypay_reference]",
+                  "pay_fixture"
+                ],
+                [
+                  "payment_intent_data[metadata][egypay_reference]",
+                  "pay_fixture"
+                ],
+                [
+                  "locale",
+                  "ar"
+                ],
+                [
+                  "line_items[0][quantity]",
+                  "1"
+                ],
+                [
+                  "line_items[0][price_data][currency]",
+                  "egp"
+                ],
+                [
+                  "line_items[0][price_data][unit_amount]",
+                  "10000"
+                ],
+                [
+                  "line_items[0][price_data][product_data][name]",
+                  "Order 1001"
+                ],
+                [
+                  "success_url",
+                  "https://shop.test/egypay/return/x?session_id={CHECKOUT_SESSION_ID}"
+                ],
+                [
+                  "cancel_url",
+                  "https://shop.test/egypay/return/x?cancelled=1"
+                ],
+                [
+                  "expires_at",
+                  "1797674400"
+                ],
+                [
+                  "customer_email",
+                  "customer@example.com"
+                ],
+                [
+                  "payment_method_types[0]",
+                  "card"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.stripe.checkout.google_pay",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "stripe",
+          "driver": "stripe",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "sk_test_egypay",
+            "webhook_secret": "whsec_test_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "google_pay"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/checkout/sessions",
+            "fixture": "stripe/checkout_session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "stripe",
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_fixture",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://checkout.stripe.com/c/pay/cs_test_fixture"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.stripe.com/v1/checkout/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer sk_test_egypay",
+              "stripe-version": "2026-12-16.endive",
+              "idempotency-key": "egypay:pay_fixture:checkout",
+              "content-type": "application/x-www-form-urlencoded"
+            },
+            "body": {
+              "form": [
+                [
+                  "mode",
+                  "payment"
+                ],
+                [
+                  "client_reference_id",
+                  "pay_fixture"
+                ],
+                [
+                  "metadata[egypay_reference]",
+                  "pay_fixture"
+                ],
+                [
+                  "payment_intent_data[metadata][egypay_reference]",
+                  "pay_fixture"
+                ],
+                [
+                  "locale",
+                  "ar"
+                ],
+                [
+                  "line_items[0][quantity]",
+                  "1"
+                ],
+                [
+                  "line_items[0][price_data][currency]",
+                  "egp"
+                ],
+                [
+                  "line_items[0][price_data][unit_amount]",
+                  "10000"
+                ],
+                [
+                  "line_items[0][price_data][product_data][name]",
+                  "Order 1001"
+                ],
+                [
+                  "success_url",
+                  "https://shop.test/egypay/return/x?session_id={CHECKOUT_SESSION_ID}"
+                ],
+                [
+                  "cancel_url",
+                  "https://shop.test/egypay/return/x?cancelled=1"
+                ],
+                [
+                  "expires_at",
+                  "1797674400"
+                ],
+                [
+                  "customer_email",
+                  "customer@example.com"
+                ],
+                [
+                  "payment_method_types[0]",
+                  "card"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.stripe.checkout.link",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "stripe",
+          "driver": "stripe",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "sk_test_egypay",
+            "webhook_secret": "whsec_test_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "link"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/checkout/sessions",
+            "fixture": "stripe/checkout_session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "stripe",
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_fixture",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://checkout.stripe.com/c/pay/cs_test_fixture"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.stripe.com/v1/checkout/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer sk_test_egypay",
+              "stripe-version": "2026-12-16.endive",
+              "idempotency-key": "egypay:pay_fixture:checkout",
+              "content-type": "application/x-www-form-urlencoded"
+            },
+            "body": {
+              "form": [
+                [
+                  "mode",
+                  "payment"
+                ],
+                [
+                  "client_reference_id",
+                  "pay_fixture"
+                ],
+                [
+                  "metadata[egypay_reference]",
+                  "pay_fixture"
+                ],
+                [
+                  "payment_intent_data[metadata][egypay_reference]",
+                  "pay_fixture"
+                ],
+                [
+                  "locale",
+                  "ar"
+                ],
+                [
+                  "line_items[0][quantity]",
+                  "1"
+                ],
+                [
+                  "line_items[0][price_data][currency]",
+                  "egp"
+                ],
+                [
+                  "line_items[0][price_data][unit_amount]",
+                  "10000"
+                ],
+                [
+                  "line_items[0][price_data][product_data][name]",
+                  "Order 1001"
+                ],
+                [
+                  "success_url",
+                  "https://shop.test/egypay/return/x?session_id={CHECKOUT_SESSION_ID}"
+                ],
+                [
+                  "cancel_url",
+                  "https://shop.test/egypay/return/x?cancelled=1"
+                ],
+                [
+                  "expires_at",
+                  "1797674400"
+                ],
+                [
+                  "customer_email",
+                  "customer@example.com"
+                ],
+                [
+                  "payment_method_types[0]",
+                  "link"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.stripe.checkout.save_card",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "stripe",
+          "driver": "stripe",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "sk_test_egypay",
+            "webhook_secret": "whsec_test_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "card"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {
+            "save_card": true
+          },
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/checkout/sessions",
+            "fixture": "stripe/checkout_session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "stripe",
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_fixture",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://checkout.stripe.com/c/pay/cs_test_fixture"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.stripe.com/v1/checkout/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer sk_test_egypay",
+              "stripe-version": "2026-12-16.endive",
+              "idempotency-key": "egypay:pay_fixture:checkout",
+              "content-type": "application/x-www-form-urlencoded"
+            },
+            "body": {
+              "form": [
+                [
+                  "mode",
+                  "payment"
+                ],
+                [
+                  "client_reference_id",
+                  "pay_fixture"
+                ],
+                [
+                  "metadata[egypay_reference]",
+                  "pay_fixture"
+                ],
+                [
+                  "payment_intent_data[metadata][egypay_reference]",
+                  "pay_fixture"
+                ],
+                [
+                  "locale",
+                  "ar"
+                ],
+                [
+                  "line_items[0][quantity]",
+                  "1"
+                ],
+                [
+                  "line_items[0][price_data][currency]",
+                  "egp"
+                ],
+                [
+                  "line_items[0][price_data][unit_amount]",
+                  "10000"
+                ],
+                [
+                  "line_items[0][price_data][product_data][name]",
+                  "Order 1001"
+                ],
+                [
+                  "success_url",
+                  "https://shop.test/egypay/return/x?session_id={CHECKOUT_SESSION_ID}"
+                ],
+                [
+                  "cancel_url",
+                  "https://shop.test/egypay/return/x?cancelled=1"
+                ],
+                [
+                  "expires_at",
+                  "1797674400"
+                ],
+                [
+                  "customer_email",
+                  "customer@example.com"
+                ],
+                [
+                  "customer_creation",
+                  "always"
+                ],
+                [
+                  "payment_intent_data[setup_future_usage]",
+                  "off_session"
+                ],
+                [
+                  "payment_method_types[0]",
+                  "card"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.stripe.inquire",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "stripe",
+          "driver": "stripe",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "sk_test_egypay",
+            "webhook_secret": "whsec_test_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_fixture",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/checkout/sessions/*",
+            "fixture": "stripe/checkout_session_paid.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "complete:paid",
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_fixture",
+          "transaction_id": "pi_test_fixture",
+          "amount": {
+            "minor": "2073",
+            "currency": "USD"
+          },
+          "refunded": null,
+          "method": {
+            "type": "card"
+          },
+          "card": {
+            "token": "pm_test_fixture",
+            "last_four": "4242",
+            "brand": "visa",
+            "expiry_month": 12,
+            "expiry_year": 2030,
+            "provider_customer": "cus_test_fixture",
+            "kind": "card"
+          },
+          "completion": null,
+          "payer_country": "DE",
+          "settled": {
+            "minor": "1983",
+            "currency": "USD"
+          },
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "https://api.stripe.com/v1/checkout/sessions/cs_test_fixture?expand%5B%5D=payment_intent&expand%5B%5D=payment_intent.latest_charge.balance_transaction&expand%5B%5D=payment_intent.payment_method",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer sk_test_egypay",
+              "stripe-version": "2026-12-16.endive"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.stripe.inquire_after_webhook",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "stripe",
+          "driver": "stripe",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "sk_test_egypay",
+            "webhook_secret": "whsec_test_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_fixture",
+          "transaction_id": "pi_test_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/checkout/sessions/*",
+            "fixture": "stripe/checkout_session_paid.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "complete:paid",
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_fixture",
+          "transaction_id": "pi_test_fixture",
+          "amount": {
+            "minor": "2073",
+            "currency": "USD"
+          },
+          "refunded": null,
+          "method": {
+            "type": "card"
+          },
+          "card": {
+            "token": "pm_test_fixture",
+            "last_four": "4242",
+            "brand": "visa",
+            "expiry_month": 12,
+            "expiry_year": 2030,
+            "provider_customer": "cus_test_fixture",
+            "kind": "card"
+          },
+          "completion": null,
+          "payer_country": "DE",
+          "settled": {
+            "minor": "1983",
+            "currency": "USD"
+          },
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "https://api.stripe.com/v1/checkout/sessions/cs_test_fixture?expand%5B%5D=payment_intent&expand%5B%5D=payment_intent.latest_charge.balance_transaction&expand%5B%5D=payment_intent.payment_method",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer sk_test_egypay",
+              "stripe-version": "2026-12-16.endive"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.stripe.refund",
+      "operation": "gateway.refund",
+      "input": {
+        "config": {
+          "name": "stripe",
+          "driver": "stripe",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "sk_test_egypay",
+            "webhook_secret": "whsec_test_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_fixture",
+          "transaction_id": "pi_test_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "refund": {
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          },
+          "reason": "requested_by_customer",
+          "refund_reference": "ref_fixture_1"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/refunds",
+            "fixture": "stripe/refund.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "succeeded",
+          "provider_id": "re_test_fixture",
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.stripe.com/v1/refunds",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer sk_test_egypay",
+              "stripe-version": "2026-12-16.endive",
+              "idempotency-key": "egypay:ref_fixture_1:refund",
+              "content-type": "application/x-www-form-urlencoded"
+            },
+            "body": {
+              "form": [
+                [
+                  "payment_intent",
+                  "pi_test_fixture"
+                ],
+                [
+                  "amount",
+                  "2500"
+                ],
+                [
+                  "metadata[egypay_reference]",
+                  "pay_fixture"
+                ],
+                [
+                  "metadata[egypay_refund]",
+                  "ref_fixture_1"
+                ],
+                [
+                  "reason",
+                  "requested_by_customer"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.stripe.void",
+      "operation": "gateway.void",
+      "input": {
+        "config": {
+          "name": "stripe",
+          "driver": "stripe",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "sk_test_egypay",
+            "webhook_secret": "whsec_test_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_fixture",
+          "transaction_id": "pi_test_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/payment_intents/*/cancel",
+            "fixture": "stripe/payment_intent_cancel.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "succeeded",
+          "provider_id": "pi_test_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.stripe.com/v1/payment_intents/pi_test_fixture/cancel",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer sk_test_egypay",
+              "stripe-version": "2026-12-16.endive",
+              "idempotency-key": "egypay:pay_fixture:cancel",
+              "content-type": "application/x-www-form-urlencoded"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.stripe.cancel",
+      "operation": "gateway.cancel",
+      "input": {
+        "config": {
+          "name": "stripe",
+          "driver": "stripe",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "sk_test_egypay",
+            "webhook_secret": "whsec_test_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_fixture",
+          "transaction_id": "pi_test_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/checkout/sessions/*",
+            "fixture": "stripe/checkout_session_paid.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "failed",
+          "provider_id": "cs_test_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.stripe.com/v1/checkout/sessions/cs_test_fixture/expire",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer sk_test_egypay",
+              "stripe-version": "2026-12-16.endive",
+              "idempotency-key": "egypay:pay_fixture:cancel",
+              "content-type": "application/x-www-form-urlencoded"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.stripe.complete",
+      "operation": "gateway.complete",
+      "input": {
+        "config": {
+          "name": "stripe",
+          "driver": "stripe",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "sk_test_egypay",
+            "webhook_secret": "whsec_test_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_fixture",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "complete",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.stripe.provider_methods",
+      "operation": "gateway.provider_methods",
+      "input": {
+        "config": {
+          "name": "stripe",
+          "driver": "stripe",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "sk_test_egypay",
+            "webhook_secret": "whsec_test_secret"
+          },
+          "options": {}
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "result": [],
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.stripe.charge_saved",
+      "operation": "gateway.charge_saved",
+      "input": {
+        "config": {
+          "name": "stripe",
+          "driver": "stripe",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "sk_test_egypay",
+            "webhook_secret": "whsec_test_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture_saved",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "card": {
+          "token": "tok_fixture",
+          "last_four": "4242",
+          "brand": "visa",
+          "expiry_month": null,
+          "expiry_year": null,
+          "provider_customer": "cus_fixture",
+          "kind": "card"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/payment_intents",
+            "fixture": "stripe/payment_intent.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "stripe",
+          "reference": "pay_fixture_saved",
+          "provider_reference": "pi_test_charge",
+          "status": "paid",
+          "action": {
+            "type": "await_approval",
+            "channel": "card",
+            "qr_code": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.stripe.com/v1/payment_intents",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer sk_test_egypay",
+              "stripe-version": "2026-12-16.endive",
+              "idempotency-key": "egypay:pay_fixture_saved:charge",
+              "content-type": "application/x-www-form-urlencoded"
+            },
+            "body": {
+              "form": [
+                [
+                  "amount",
+                  "10000"
+                ],
+                [
+                  "currency",
+                  "egp"
+                ],
+                [
+                  "customer",
+                  "cus_fixture"
+                ],
+                [
+                  "payment_method",
+                  "tok_fixture"
+                ],
+                [
+                  "off_session",
+                  "true"
+                ],
+                [
+                  "confirm",
+                  "true"
+                ],
+                [
+                  "metadata[egypay_reference]",
+                  "pay_fixture_saved"
+                ],
+                [
+                  "metadata[egypay_flow]",
+                  "off_session"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

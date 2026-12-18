@@ -2,7 +2,7 @@
   "format": "1",
   "suite": "egypay.routing.merge",
   "operation": "routing.merge",
-  "profile": "core",
+  "profile": "extended",
   "cases": [
     {
       "id": "egypay.routing.merge.order_layer_priority_position",

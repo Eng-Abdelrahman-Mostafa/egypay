@@ -93,6 +93,7 @@ async fn identical_webhooks_in_parallel_settle_once() {
         assert_eq!(receipts, 1);
     })
     .await;
+    common::scenario("S-CONC-001");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
@@ -132,6 +133,7 @@ async fn distinct_events_racing_to_paid_settle_once() {
         events.assert_dispatched_times::<PaymentSucceeded>(1);
     })
     .await;
+    common::scenario("S-CONC-002");
 }
 
 #[tokio::test]
@@ -160,6 +162,7 @@ async fn out_of_order_webhooks_never_move_a_payment_backwards() {
         events.assert_dispatched_times::<PaymentStatusChanged>(1);
     })
     .await;
+    common::scenario("S-CONC-003");
 }
 
 #[tokio::test]
@@ -205,6 +208,7 @@ async fn forged_webhooks_are_rejected_and_never_stored() {
         events.assert_not_dispatched::<PaymentSucceeded>();
     })
     .await;
+    common::scenario("S-CONC-004");
 }
 
 #[tokio::test]
@@ -234,6 +238,7 @@ async fn a_webhook_for_another_gateway_s_payment_is_ignored() {
         );
     })
     .await;
+    common::scenario("S-CONC-005");
 }
 
 #[tokio::test]
@@ -286,4 +291,5 @@ async fn the_single_callback_url_identifies_the_gateway_by_signature() {
         );
     })
     .await;
+    common::scenario("S-CONC-006");
 }

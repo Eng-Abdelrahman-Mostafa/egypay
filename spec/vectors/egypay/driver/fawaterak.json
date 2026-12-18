@@ -1,0 +1,1057 @@
+{
+  "format": "1",
+  "suite": "egypay.driver.fawaterak",
+  "profile": "extended",
+  "notes": "What the `fawaterak` driver sends for each operation and what it makes of the provider's documented answers. `responses` are the provider's answers by URL pattern (first match wins, `*` matches anything; fixtures under spec/fixtures); `expected.requests` are the HTTP calls in order (JSON bodies compared as JSON, form bodies as ordered pairs; headers the HTTP client adds itself are left out); `expected.result` is the normalised outcome without the redacted raw payloads, or `expected.error` the closed error code. Operations the provider has no API for return `unsupported`.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: every Gateway operation of the driver through the HTTP fake; tests/providers.rs asserts the same facts"
+  },
+  "cases": [
+    {
+      "id": "egypay.driver.fawaterak.checkout.default",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/v2/invoiceInitPay",
+            "fixture": "fawaterak/invoice_init_pay.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "fawaterak",
+          "reference": "pay_fixture",
+          "provider_reference": "1000460",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://staging.fawaterk.com/link/eESoaX8Gr2B5xmH"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://staging.fawaterk.com/api/v2/invoiceInitPay",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "payment_method_id": 2,
+                "cartTotal": 100.0,
+                "currency": "EGP",
+                "customer": {
+                  "first_name": "Test",
+                  "last_name": "Customer",
+                  "email": "customer@example.com",
+                  "phone": "01234567891",
+                  "address": "NA"
+                },
+                "redirectionUrls": {
+                  "successUrl": "https://shop.test/egypay/return/x",
+                  "failUrl": "https://shop.test/egypay/return/x",
+                  "pendingUrl": "https://shop.test/egypay/return/x",
+                  "webhookUrl": "https://shop.test/egypay/webhooks/x"
+                },
+                "cartItems": [
+                  {
+                    "name": "Order 1001",
+                    "price": "100.00",
+                    "quantity": "1"
+                  }
+                ],
+                "payLoad": {
+                  "reference": "pay_fixture"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.fawaterak.checkout.card",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "card"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/v2/invoiceInitPay",
+            "fixture": "fawaterak/invoice_init_pay.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "fawaterak",
+          "reference": "pay_fixture",
+          "provider_reference": "1000460",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://staging.fawaterk.com/link/eESoaX8Gr2B5xmH"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://staging.fawaterk.com/api/v2/invoiceInitPay",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "payment_method_id": 2,
+                "cartTotal": 100.0,
+                "currency": "EGP",
+                "customer": {
+                  "first_name": "Test",
+                  "last_name": "Customer",
+                  "email": "customer@example.com",
+                  "phone": "01234567891",
+                  "address": "NA"
+                },
+                "redirectionUrls": {
+                  "successUrl": "https://shop.test/egypay/return/x",
+                  "failUrl": "https://shop.test/egypay/return/x",
+                  "pendingUrl": "https://shop.test/egypay/return/x",
+                  "webhookUrl": "https://shop.test/egypay/webhooks/x"
+                },
+                "cartItems": [
+                  {
+                    "name": "Order 1001",
+                    "price": "100.00",
+                    "quantity": "1"
+                  }
+                ],
+                "payLoad": {
+                  "reference": "pay_fixture"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.fawaterak.checkout.wallet",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "wallet",
+              "provider": "any"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/v2/invoiceInitPay",
+            "fixture": "fawaterak/invoice_init_pay.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "fawaterak",
+          "reference": "pay_fixture",
+          "provider_reference": "1000460",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://staging.fawaterk.com/link/eESoaX8Gr2B5xmH"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://staging.fawaterk.com/api/v2/invoiceInitPay",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "payment_method_id": 4,
+                "cartTotal": 100.0,
+                "currency": "EGP",
+                "customer": {
+                  "first_name": "Test",
+                  "last_name": "Customer",
+                  "email": "customer@example.com",
+                  "phone": "01234567891",
+                  "address": "NA"
+                },
+                "redirectionUrls": {
+                  "successUrl": "https://shop.test/egypay/return/x",
+                  "failUrl": "https://shop.test/egypay/return/x",
+                  "pendingUrl": "https://shop.test/egypay/return/x",
+                  "webhookUrl": "https://shop.test/egypay/webhooks/x"
+                },
+                "cartItems": [
+                  {
+                    "name": "Order 1001",
+                    "price": "100.00",
+                    "quantity": "1"
+                  }
+                ],
+                "payLoad": {
+                  "reference": "pay_fixture"
+                },
+                "mobileWalletNumber": "01234567891"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.fawaterak.checkout.fawry_reference",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "fawry_reference"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/v2/invoiceInitPay",
+            "fixture": "fawaterak/invoice_init_pay.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "fawaterak",
+          "reference": "pay_fixture",
+          "provider_reference": "1000460",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://staging.fawaterk.com/link/eESoaX8Gr2B5xmH"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://staging.fawaterk.com/api/v2/invoiceInitPay",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "payment_method_id": 3,
+                "cartTotal": 100.0,
+                "currency": "EGP",
+                "customer": {
+                  "first_name": "Test",
+                  "last_name": "Customer",
+                  "email": "customer@example.com",
+                  "phone": "01234567891",
+                  "address": "NA"
+                },
+                "redirectionUrls": {
+                  "successUrl": "https://shop.test/egypay/return/x",
+                  "failUrl": "https://shop.test/egypay/return/x",
+                  "pendingUrl": "https://shop.test/egypay/return/x",
+                  "webhookUrl": "https://shop.test/egypay/webhooks/x"
+                },
+                "cartItems": [
+                  {
+                    "name": "Order 1001",
+                    "price": "100.00",
+                    "quantity": "1"
+                  }
+                ],
+                "payLoad": {
+                  "reference": "pay_fixture"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.fawaterak.checkout.meeza",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "meeza"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/v2/invoiceInitPay",
+            "fixture": "fawaterak/invoice_init_pay.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "fawaterak",
+          "reference": "pay_fixture",
+          "provider_reference": "1000460",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://staging.fawaterk.com/link/eESoaX8Gr2B5xmH"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://staging.fawaterk.com/api/v2/invoiceInitPay",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "payment_method_id": 4,
+                "cartTotal": 100.0,
+                "currency": "EGP",
+                "customer": {
+                  "first_name": "Test",
+                  "last_name": "Customer",
+                  "email": "customer@example.com",
+                  "phone": "01234567891",
+                  "address": "NA"
+                },
+                "redirectionUrls": {
+                  "successUrl": "https://shop.test/egypay/return/x",
+                  "failUrl": "https://shop.test/egypay/return/x",
+                  "pendingUrl": "https://shop.test/egypay/return/x",
+                  "webhookUrl": "https://shop.test/egypay/webhooks/x"
+                },
+                "cartItems": [
+                  {
+                    "name": "Order 1001",
+                    "price": "100.00",
+                    "quantity": "1"
+                  }
+                ],
+                "payLoad": {
+                  "reference": "pay_fixture"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.fawaterak.checkout.kiosk",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "kiosk",
+              "network": "any"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "invalid_request",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.fawaterak.checkout.bnpl",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "bnpl",
+              "provider": "valu"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "invalid_request",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.fawaterak.inquire",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "1000460",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/v2/getInvoiceData/*",
+            "fixture": "fawaterak/invoice_data.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "paid",
+          "reference": "pay_fixture",
+          "provider_reference": "1000460",
+          "transaction_id": "1000460123",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "refunded": null,
+          "method": {
+            "type": "card"
+          },
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "https://staging.fawaterk.com/api/v2/getInvoiceData/1000460",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-api_key"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.fawaterak.inquire_after_webhook",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "1000460",
+          "transaction_id": "1000460123",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/v2/getInvoiceData/*",
+            "fixture": "fawaterak/invoice_data.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "paid",
+          "reference": "pay_fixture",
+          "provider_reference": "1000460",
+          "transaction_id": "1000460123",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "refunded": null,
+          "method": {
+            "type": "card"
+          },
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "https://staging.fawaterk.com/api/v2/getInvoiceData/1000460",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-api_key"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.fawaterak.refund",
+      "operation": "gateway.refund",
+      "input": {
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "1000460",
+          "transaction_id": "1000460123",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "refund": {
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          },
+          "reason": "requested_by_customer",
+          "refund_reference": "ref_fixture_1"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "refund",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.fawaterak.void",
+      "operation": "gateway.void",
+      "input": {
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "1000460",
+          "transaction_id": "1000460123",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "void",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.fawaterak.capture",
+      "operation": "gateway.capture",
+      "input": {
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "1000460",
+          "transaction_id": "1000460123",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "capture",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.fawaterak.cancel",
+      "operation": "gateway.cancel",
+      "input": {
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "1000460",
+          "transaction_id": "1000460123",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "cancel",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.fawaterak.complete",
+      "operation": "gateway.complete",
+      "input": {
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "1000460",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "complete",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.fawaterak.provider_methods",
+      "operation": "gateway.provider_methods",
+      "input": {
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "result": [],
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.fawaterak.charge_saved",
+      "operation": "gateway.charge_saved",
+      "input": {
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture_saved",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "card": {
+          "token": "tok_fixture",
+          "last_four": "4242",
+          "brand": "visa",
+          "expiry_month": null,
+          "expiry_year": null,
+          "provider_customer": "cus_fixture",
+          "kind": "card"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "charge_saved_card",
+        "requests": []
+      }
+    }
+  ]
+}

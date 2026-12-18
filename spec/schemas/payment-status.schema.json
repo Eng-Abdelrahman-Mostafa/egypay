@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/spec/schemas/payment-status.schema.json",
+  "title": "PaymentStatus",
+  "description": "The normalised payment status (R5). Transitions: spec/vectors/egypay/status/transition.json.",
+  "enum": [
+    "pending",
+    "requires_action",
+    "authorized",
+    "paid",
+    "partially_refunded",
+    "refunded",
+    "voided",
+    "failed",
+    "expired",
+    "cancelled"
+  ]
+}

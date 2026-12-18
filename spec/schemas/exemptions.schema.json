@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/spec/schemas/exemptions.schema.json",
+  "title": "Parity exemptions",
+  "description": "spec/parity/<implementation>.yaml.",
+  "type": "object",
+  "required": [
+    "implementation",
+    "exemptions"
+  ],
+  "properties": {
+    "implementation": {
+      "type": "string"
+    },
+    "version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "implements": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "exemptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ids",
+          "status",
+          "reason"
+        ],
+        "properties": {
+          "ids": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "todo",
+              "n/a"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3
+          },
+          "issue": {
+            "type": "string"
+          },
+          "until_spec": {
+            "type": "string"
+          },
+          "profile": {
+            "enum": [
+              "core",
+              "extended",
+              "platform"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

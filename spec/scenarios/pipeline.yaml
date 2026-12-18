@@ -1,0 +1,244 @@
+# Standard setup, unless a scenario says otherwise:
+# - egypay's tables (spec/schema.yaml) migrated on a fresh database; the application URL is
+#   https://shop.test and egypay's routes are mounted under /egypay; the queue runs jobs
+#   synchronously and events are recorded by an event fake;
+# - the default gateway is `fake` (the fake driver, R18): checkout returns a redirect to
+#   https://fake.egypay.test/checkout/<reference> with provider_reference `fake_<reference>`; its
+#   webhooks are JSON bodies signed with the hex HMAC-SHA256 of the raw body in the header
+#   `x-egypay-fake-signature`, test secret `egypay-fake-webhook-secret`; "the paid webhook" of a
+#   payment is {"event_id": "evt_<reference>_paid", "reference", "transaction_id":
+#   "txn_<reference>", "status": "paid", "amount_minor", "currency"} for its amount; the provider
+#   side is scripted by the test (the status, amount and refunds an inquiry reports; the next error
+#   a call returns);
+# - amounts are minor units of EGP unless a currency is named; "a paid payment" is one checked out,
+#   then settled by an inquiry that reports paid.
+# Error names are the closed error codes; statuses are the payment_transactions.status values.
+#
+# Area setup: the driver configured from its test config (spec/vectors/egypay/driver/<driver>.json)
+# plus the options a scenario names; provider HTTP answered from the recorded fixtures in
+# spec/fixtures/<driver>, any other request refused. Webhooks are POSTed over HTTP to
+# /egypay/webhooks/<driver>, signed as the provider signs them.
+# "It settles" means: a checkout of 10000 EGP with reference pay_fixture (customer Test Customer,
+# customer@example.com, 01234567891) is `pending`; the fixture webhook_paid.json POSTed answers 2xx
+# and the payment is `paid`; POSTed again it answers 2xx and the payment stays `paid`.
+# "The saved-card checkout" (Kashier) is a save-card checkout of 10000 EGP, reference pay_fixture,
+# customer id 01000000000, followed by the signed kashier/webhook_paid.json POSTed (2xx), with the
+# Kashier transaction record's merchantOrderId set to the payment's reference.
+
+area: pipeline
+title: "Driver pipelines end to end over HTTP"
+scenarios:
+  - id: S-PIPE-001
+    title: "Paymob settles by the signed order id"
+    requirements: [R10, R48, R23, R25]
+    profile: core
+    rust: tests/pipeline.rs::paymob_settles_by_the_signed_order_id
+    description: |
+      Given the area setup for `paymob`.
+      When the checkout and its paid webhook run,
+      Then it settles.
+  - id: S-PIPE-002
+    title: "Paymob (legacy) settles by the signed order id"
+    requirements: [R10, R48, R23, R25]
+    profile: core
+    rust: tests/pipeline.rs::paymob_legacy_settles_by_the_signed_order_id
+    description: |
+      Given the area setup for `paymob_legacy` with integration_ids card=4097558 and iframe_id 830123 (the paymob fixtures).
+      When the checkout and its paid webhook run,
+      Then it settles.
+  - id: S-PIPE-003
+    title: "Fawry settles"
+    requirements: [R11, R48, R23, R25]
+    profile: core
+    rust: tests/pipeline.rs::fawry_settles
+    description: |
+      Given the area setup for `fawry`.
+      When the checkout and its paid webhook run,
+      Then it settles.
+  - id: S-PIPE-004
+    title: "Kashier settles"
+    requirements: [R12, R48, R23, R25]
+    profile: core
+    rust: tests/pipeline.rs::kashier_settles
+    description: |
+      Given the area setup for `kashier`.
+      When the checkout and its paid webhook run,
+      Then it settles.
+  - id: S-PIPE-005
+    title: "Geidea settles by inquiry, never by the webhook alone"
+    requirements: [R13, R22, R48, R23]
+    profile: extended
+    rust: tests/pipeline.rs::geidea_settles_by_inquiry
+    description: |
+      Given the area setup for `geidea`.
+      When the checkout and its paid webhook run,
+      Then it settles.
+      When, with the order inquiry (geidea/order.json) answering "detailedStatus": "Pending" instead of "Paid", the signed paid webhook is POSTed for a new checkout,
+      Then it answers 2xx and the payment stays `pending` (a webhook alone never settles).
+  - id: S-PIPE-006
+    title: "PaySky settles by inquiry"
+    requirements: [R14, R48, R23, R25]
+    profile: extended
+    rust: tests/pipeline.rs::paysky_settles_by_inquiry
+    description: |
+      Given the area setup for `paysky` with merchant_id 45374 and terminal_id 84949616.
+      When the checkout and its paid webhook run,
+      Then it settles.
+  - id: S-PIPE-007
+    title: "PaySky waits for the inquiry"
+    requirements: [R14, R22, R48]
+    profile: extended
+    rust: tests/pipeline.rs::paysky_waits_for_the_inquiry
+    description: |
+      Given the area setup for `paysky` (merchant_id 45374, terminal_id 84949616) with FilterTransactions
+      answering {"Success": true, "Message": "", "TotalCountAllTransaction": 0, "Transactions": []}.
+      When a checkout is made and the signed paid webhook is POSTed,
+      Then it answers 2xx and the payment stays `pending`.
+  - id: S-PIPE-008
+    title: "OPay settles"
+    requirements: [R15, R48, R23, R25]
+    profile: extended
+    rust: tests/pipeline.rs::opay_settles
+    description: |
+      Given the area setup for `opay`.
+      When the checkout and its paid webhook run,
+      Then it settles.
+  - id: S-PIPE-009
+    title: "Fawaterak settles by inquiry, never by the webhook alone"
+    requirements: [R16, R22, R48, R23]
+    profile: extended
+    rust: tests/pipeline.rs::fawaterak_settles_by_inquiry
+    description: |
+      Given the area setup for `fawaterak`.
+      When the checkout and its paid webhook run,
+      Then it settles.
+      When, with the invoice inquiry (fawaterak/invoice_data.json) answering "paid": 0, the signed paid webhook is POSTed for a new checkout,
+      Then it answers 2xx and the payment stays `pending` (a webhook alone never settles).
+  - id: S-PIPE-010
+    title: "PayTabs settles"
+    requirements: [R17, R48, R23, R25]
+    profile: extended
+    rust: tests/pipeline.rs::paytabs_settles
+    description: |
+      Given the area setup for `paytabs` with profile_id 12345.
+      When the checkout and its paid webhook run,
+      Then it settles.
+  - id: S-PIPE-011
+    title: "XPay settles"
+    requirements: [R17a, R48, R23, R25]
+    profile: extended
+    rust: tests/pipeline.rs::xpay_settles
+    description: |
+      Given the area setup for `xpay`.
+      When the checkout and its paid webhook run,
+      Then it settles.
+  - id: S-PIPE-012
+    title: "XPay returns find the payment by session; refund webhooks are accepted"
+    requirements: [R17a, R30]
+    profile: extended
+    rust: tests/pipeline.rs::xpay_returns_find_the_payment_by_session_and_refund_webhooks_are_accepted
+    description: |
+      Given the area setup for `xpay` and a checkout as in "it settles".
+      When GET /egypay/return/xpay?session_id=cs_test_a1b2c3d4e5f6 is requested,
+      Then it answers 303 and the payment is `paid` (found by its session, settled by the inquiry).
+      When a signed charge.refunded event (amount 10000, amountRefunded 2500, refunded false) is POSTed,
+      Then it answers 2xx and the payment stays `paid`.
+  - id: S-PIPE-013
+    title: "MyFatoorah settles by inquiry, never by the webhook alone"
+    requirements: [R17b, R66, R22, R48]
+    profile: extended
+    rust: tests/pipeline.rs::myfatoorah_settles_by_inquiry
+    description: |
+      Given the area setup for `myfatoorah`.
+      When the checkout and its paid webhook run,
+      Then it settles.
+      When, with the invoice inquiry (myfatoorah/invoice.json) answering "Status": "INPROGRESS", the signed paid webhook is POSTed for a new checkout,
+      Then it answers 2xx and the payment stays `pending` (a webhook alone never settles).
+  - id: S-PIPE-014
+    title: "MyFatoorah returns settle by reference; refund webhooks are accepted"
+    requirements: [R17b, R66, R30]
+    profile: extended
+    rust: tests/pipeline.rs::myfatoorah_returns_settle_by_reference_and_refund_webhooks_are_accepted
+    description: |
+      Given the area setup for `myfatoorah` and a checkout as in "it settles".
+      When GET /egypay/return/myfatoorah?reference=pay_fixture&paymentId=07077323798392274173 is requested,
+      Then it answers 303 and the payment is `paid`.
+      When the signed myfatoorah/webhook_refund.json is POSTed,
+      Then it answers 2xx and the payment stays `paid`.
+  - id: S-PIPE-015
+    title: "Kashier saves the card from its records, then charges it"
+    requirements: [R68, R62]
+    profile: extended
+    rust: tests/pipeline.rs::kashier_saves_the_card_from_its_records_then_charges_it
+    description: |
+      Given the area setup for `kashier`.
+      When the saved-card checkout runs,
+      Then the payment is `paid`, the customer's cards were fetched (/v3/cards/customer), and customer
+      01000000000 has one saved card on `kashier` with last four 2346.
+      When the same webhook is POSTed again,
+      Then the customer still has one card.
+      When the card is charged 10000 (reference pay_charge),
+      Then the payment is `paid` with provider_reference 00000000-0000-4000-8000-000000000008, and POST
+      https://test-fep.kashier.io/v3/orders carried paymentMethod.card.cardToken
+      00000000-0000-4000-8000-000000000001.
+  - id: S-PIPE-016
+    title: "Kashier does not keep a card missing from the customer's list"
+    requirements: [R68, R62]
+    profile: extended
+    rust: tests/pipeline.rs::kashier_does_not_keep_a_card_missing_from_the_customers_list
+    description: |
+      Given the area setup for `kashier`.
+      When the saved-card checkout runs for customer id another-customer (not in the fixture's card list),
+      Then the payment is `paid` and another-customer has no saved card.
+  - id: S-PIPE-017
+    title: "Kashier settles from the signed webhook even when the card lookup fails"
+    requirements: [R68, R23]
+    profile: extended
+    rust: tests/pipeline.rs::kashier_settles_from_the_signed_webhook_even_when_the_card_lookup_fails
+    description: |
+      Given the area setup for `kashier`, with the session-payment lookup and the transaction search
+      both answering HTTP 500 (first run) or an empty body list (second run).
+      When the saved-card checkout runs,
+      Then, each time, the payment is `paid`, no card is saved, and the customer's card list
+      (/v3/cards/customer) is never requested.
+  - id: S-PIPE-018
+    title: "An ambiguous token charge stays pending and is never sent twice"
+    requirements: [R68, R42, R32]
+    profile: extended
+    rust: tests/pipeline.rs::an_ambiguous_token_charge_stays_pending_and_is_never_sent_twice
+    description: |
+      Given the area setup for `kashier`, a card saved by the saved-card checkout, then POST
+      …/v3/orders answering 502 and the transaction search reporting pay_charge captured (100).
+      When the card is charged 10000 (reference pay_charge),
+      Then it fails with an ambiguous error that does not allow failover; the payment is `pending` with
+      no provider_reference.
+      When it is charged again,
+      Then nothing is sent: exactly one POST https://test-fep.kashier.io/v3/orders in all.
+      When pay_charge is synced,
+      Then the transaction search (search=pay_charge, no session lookup) makes it `paid` with
+      provider_reference 00000000-0000-4000-8000-000000000002.
+  - id: S-PIPE-019
+    title: "A token charge awaiting 3-D Secure settles from its webhook, once"
+    requirements: [R68, R50]
+    profile: extended
+    rust: tests/pipeline.rs::a_token_charge_awaiting_3ds_settles_from_its_webhook
+    description: |
+      Given the area setup for `kashier`, a card saved by the saved-card checkout, then POST …/v3/orders
+      answering status AUTHENTICATION_INITIATED with a 3-D Secure redirect URL.
+      When the card is charged 10000 (reference pay_3ds),
+      Then the payment is `requires_action`.
+      When a signed paid webhook for merchantOrderId pay_3ds (kashierOrderId
+      00000000-0000-4000-8000-000000000008, transactionId TX-3DS) is POSTed twice,
+      Then both answer 2xx; pay_3ds is `paid` with exactly one payment_transaction_events row to `paid`.
+  - id: S-PIPE-020
+    title: "The single callback URL tells MyFatoorah from Kashier"
+    requirements: [R55, R66, R21]
+    profile: extended
+    rust: tests/pipeline.rs::the_single_callback_url_tells_myfatoorah_from_kashier
+    description: |
+      Given `kashier` and `myfatoorah` both configured from their test configs,
+      EGYPAY_CALLBACK_GATEWAYS=kashier,myfatoorah, and a myfatoorah checkout as in "it settles".
+      When the signed myfatoorah/webhook_paid.json is handled by the shared callback (no gateway named),
+      Then it answers 200 and the payment is `paid`.
+      When the same payload signed with webhook_secret "not-the-secret" is handled by the shared callback,
+      Then it answers 401.

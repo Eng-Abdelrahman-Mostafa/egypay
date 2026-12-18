@@ -1,0 +1,1608 @@
+{
+  "format": "1",
+  "suite": "egypay.db.schema.postgres",
+  "profile": "core",
+  "notes": "The tables, columns and indexes egypay's migrations (with the spatie `settings` table) create on postgres, read from the engine's catalogue: the golden snapshot every port's migrations must reproduce so that apps in different languages can share one database. `spec/schema.yaml` describes the same tables engine-neutrally. Column types are as the engine reports them; index names are part of the contract (`(primary)` and `(u)`/`(pk)` mark unnamed ones).",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: database/migrations and database/settings, migrated on a fresh database"
+  },
+  "cases": [
+    {
+      "id": "egypay.db.schema.postgres.tables",
+      "input": {
+        "engine": "postgres"
+      },
+      "expected": {
+        "payment_fx_quotes": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "bigint",
+              "nullable": false,
+              "default": "nextval('payment_fx_quotes_id_seq'::regclass)"
+            },
+            {
+              "name": "tenant_id",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": "''::character varying"
+            },
+            {
+              "name": "reference",
+              "type": "character varying(32)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "intent_id",
+              "type": "bigint",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "generation",
+              "type": "integer",
+              "nullable": false,
+              "default": "1"
+            },
+            {
+              "name": "base_minor",
+              "type": "bigint",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "base_currency",
+              "type": "character varying(3)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "presentment_currency",
+              "type": "character varying(3)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "rate",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "per",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "rate_date",
+              "type": "character varying(10)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "rate_provider",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "rounding",
+              "type": "character varying(16)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "markup_bps",
+              "type": "integer",
+              "nullable": false,
+              "default": "0"
+            },
+            {
+              "name": "expires_at",
+              "type": "timestamp without time zone",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            }
+          ],
+          "indexes": [
+            {
+              "name": "payment_fx_quotes_intent_currency_unique",
+              "columns": [
+                "tenant_id",
+                "intent_id",
+                "presentment_currency",
+                "generation"
+              ],
+              "unique": true
+            },
+            {
+              "name": "(primary)",
+              "columns": [
+                "id"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_fx_quotes_tenant_reference_unique",
+              "columns": [
+                "tenant_id",
+                "reference"
+              ],
+              "unique": true
+            }
+          ]
+        },
+        "payment_intents": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "bigint",
+              "nullable": false,
+              "default": "nextval('payment_intents_id_seq'::regclass)"
+            },
+            {
+              "name": "tenant_id",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": "''::character varying"
+            },
+            {
+              "name": "reference",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "idempotency_key",
+              "type": "character varying(255)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "fingerprint",
+              "type": "character varying(64)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "amount_minor",
+              "type": "bigint",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "currency",
+              "type": "character varying(3)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "status",
+              "type": "character varying(32)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "description",
+              "type": "character varying(255)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "customer",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "items",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "metadata",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "options",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "beneficiary_id",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": "''::character varying"
+            },
+            {
+              "name": "paid_transaction_id",
+              "type": "bigint",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "paid_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "routing_decision",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "rules_hash",
+              "type": "character varying(64)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "country",
+              "type": "character varying(2)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "context",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            }
+          ],
+          "indexes": [
+            {
+              "name": "(primary)",
+              "columns": [
+                "id"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_intents_tenant_idempotency_unique",
+              "columns": [
+                "tenant_id",
+                "idempotency_key"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_intents_tenant_reference_unique",
+              "columns": [
+                "tenant_id",
+                "reference"
+              ],
+              "unique": true
+            }
+          ]
+        },
+        "payment_outbox": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "bigint",
+              "nullable": false,
+              "default": "nextval('payment_outbox_id_seq'::regclass)"
+            },
+            {
+              "name": "tenant_id",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": "''::character varying"
+            },
+            {
+              "name": "payment_transaction_id",
+              "type": "bigint",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "kind",
+              "type": "character varying(32)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "dedupe_key",
+              "type": "character varying(191)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "payload",
+              "type": "text",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "status",
+              "type": "character varying(16)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "attempts",
+              "type": "integer",
+              "nullable": false,
+              "default": "0"
+            },
+            {
+              "name": "last_error",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "claimed_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "delivered_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            }
+          ],
+          "indexes": [
+            {
+              "name": "(primary)",
+              "columns": [
+                "id"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_outbox_status_updated_index",
+              "columns": [
+                "status",
+                "updated_at"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_outbox_tenant_dedupe_unique",
+              "columns": [
+                "tenant_id",
+                "dedupe_key"
+              ],
+              "unique": true
+            }
+          ]
+        },
+        "payment_payouts": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "bigint",
+              "nullable": false,
+              "default": "nextval('payment_payouts_id_seq'::regclass)"
+            },
+            {
+              "name": "tenant_id",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": "''::character varying"
+            },
+            {
+              "name": "provider",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "reference",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "idempotency_key",
+              "type": "character varying(191)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "amount_minor",
+              "type": "bigint",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "currency",
+              "type": "character varying(3)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "method",
+              "type": "character varying(32)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "destination",
+              "type": "text",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "destination_hint",
+              "type": "character varying(64)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "status",
+              "type": "character varying(16)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "provider_reference",
+              "type": "character varying(255)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "raw",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "last_error",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "completed_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            }
+          ],
+          "indexes": [
+            {
+              "name": "(primary)",
+              "columns": [
+                "id"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_payouts_status_updated_index",
+              "columns": [
+                "status",
+                "updated_at"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_payouts_tenant_idempotency_unique",
+              "columns": [
+                "tenant_id",
+                "idempotency_key"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_payouts_tenant_reference_unique",
+              "columns": [
+                "tenant_id",
+                "reference"
+              ],
+              "unique": true
+            }
+          ]
+        },
+        "payment_provider_customers": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "bigint",
+              "nullable": false,
+              "default": "nextval('payment_provider_customers_id_seq'::regclass)"
+            },
+            {
+              "name": "tenant_id",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": "''::character varying"
+            },
+            {
+              "name": "provider",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "customer",
+              "type": "character varying(191)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "provider_customer_id",
+              "type": "character varying(191)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            }
+          ],
+          "indexes": [
+            {
+              "name": "(primary)",
+              "columns": [
+                "id"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_provider_customers_unique",
+              "columns": [
+                "tenant_id",
+                "provider",
+                "customer"
+              ],
+              "unique": true
+            }
+          ]
+        },
+        "payment_refunds": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "bigint",
+              "nullable": false,
+              "default": "nextval('payment_refunds_id_seq'::regclass)"
+            },
+            {
+              "name": "payment_transaction_id",
+              "type": "bigint",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "tenant_id",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": "''::character varying"
+            },
+            {
+              "name": "refund_reference",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "idempotency_key",
+              "type": "character varying(255)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "amount_minor",
+              "type": "bigint",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "currency",
+              "type": "character varying(3)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "status",
+              "type": "character varying(32)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "reason",
+              "type": "character varying(255)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "provider_id",
+              "type": "character varying(255)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "raw",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "last_error",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "base_amount_minor",
+              "type": "bigint",
+              "nullable": true,
+              "default": null
+            }
+          ],
+          "indexes": [
+            {
+              "name": "(primary)",
+              "columns": [
+                "id"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_refunds_tenant_reference_unique",
+              "columns": [
+                "tenant_id",
+                "refund_reference"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_refunds_tx_idempotency_unique",
+              "columns": [
+                "payment_transaction_id",
+                "idempotency_key"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_refunds_tx_index",
+              "columns": [
+                "payment_transaction_id"
+              ],
+              "unique": false
+            }
+          ]
+        },
+        "payment_routing_rules": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "bigint",
+              "nullable": false,
+              "default": "nextval('payment_routing_rules_id_seq'::regclass)"
+            },
+            {
+              "name": "tenant_id",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": "''::character varying"
+            },
+            {
+              "name": "rule_id",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "position",
+              "type": "integer",
+              "nullable": false,
+              "default": "0"
+            },
+            {
+              "name": "priority",
+              "type": "bigint",
+              "nullable": false,
+              "default": "0"
+            },
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "nullable": false,
+              "default": "true"
+            },
+            {
+              "name": "locked",
+              "type": "boolean",
+              "nullable": false,
+              "default": "false"
+            },
+            {
+              "name": "body",
+              "type": "text",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "version",
+              "type": "integer",
+              "nullable": false,
+              "default": "1"
+            },
+            {
+              "name": "updated_by",
+              "type": "character varying(191)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            }
+          ],
+          "indexes": [
+            {
+              "name": "(primary)",
+              "columns": [
+                "id"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_routing_rules_tenant_enabled_index",
+              "columns": [
+                "tenant_id",
+                "enabled"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_routing_rules_tenant_rule_unique",
+              "columns": [
+                "tenant_id",
+                "rule_id"
+              ],
+              "unique": true
+            }
+          ]
+        },
+        "payment_saved_cards": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "bigint",
+              "nullable": false,
+              "default": "nextval('payment_saved_cards_id_seq'::regclass)"
+            },
+            {
+              "name": "tenant_id",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": "''::character varying"
+            },
+            {
+              "name": "provider",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "customer",
+              "type": "character varying(191)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "reference",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "status",
+              "type": "character varying(16)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "token",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "token_hash",
+              "type": "character varying(64)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "last_four",
+              "type": "character varying(4)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "brand",
+              "type": "character varying(32)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "expiry_month",
+              "type": "integer",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "expiry_year",
+              "type": "integer",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "is_default",
+              "type": "boolean",
+              "nullable": false,
+              "default": "false"
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "provider_customer",
+              "type": "character varying(191)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "kind",
+              "type": "character varying(16)",
+              "nullable": false,
+              "default": "'card'::character varying"
+            }
+          ],
+          "indexes": [
+            {
+              "name": "payment_cards_tenant_customer_index",
+              "columns": [
+                "tenant_id",
+                "provider",
+                "customer"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_cards_tenant_reference_unique",
+              "columns": [
+                "tenant_id",
+                "reference"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_cards_tenant_token_index",
+              "columns": [
+                "tenant_id",
+                "provider",
+                "token_hash"
+              ],
+              "unique": false
+            },
+            {
+              "name": "(primary)",
+              "columns": [
+                "id"
+              ],
+              "unique": true
+            }
+          ]
+        },
+        "payment_transaction_events": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "bigint",
+              "nullable": false,
+              "default": "nextval('payment_transaction_events_id_seq'::regclass)"
+            },
+            {
+              "name": "payment_transaction_id",
+              "type": "bigint",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "from_status",
+              "type": "character varying(32)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "to_status",
+              "type": "character varying(32)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "source",
+              "type": "character varying(32)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "raw_status",
+              "type": "character varying(255)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "note",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "payload",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "tenant_id",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": "''::character varying"
+            }
+          ],
+          "indexes": [
+            {
+              "name": "(primary)",
+              "columns": [
+                "id"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_tx_events_tx_index",
+              "columns": [
+                "payment_transaction_id"
+              ],
+              "unique": false
+            }
+          ]
+        },
+        "payment_transactions": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "bigint",
+              "nullable": false,
+              "default": "nextval('payment_transactions_id_seq'::regclass)"
+            },
+            {
+              "name": "tenant_id",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": "''::character varying"
+            },
+            {
+              "name": "provider",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "driver",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "reference",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "provider_reference",
+              "type": "character varying(255)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "transaction_id",
+              "type": "character varying(255)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "idempotency_key",
+              "type": "character varying(255)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "fingerprint",
+              "type": "character varying(64)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "amount_minor",
+              "type": "bigint",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "refunded_minor",
+              "type": "bigint",
+              "nullable": false,
+              "default": "0"
+            },
+            {
+              "name": "currency",
+              "type": "character varying(3)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "status",
+              "type": "character varying(32)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "raw_status",
+              "type": "character varying(255)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "method",
+              "type": "character varying(255)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "description",
+              "type": "character varying(255)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "action",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "customer",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "metadata",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "raw_request",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "raw_response",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "last_error",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "authorized_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "paid_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "failed_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "refunded_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "voided_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "expired_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "cancelled_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "intent_id",
+              "type": "bigint",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "collector",
+              "type": "character varying(16)",
+              "nullable": false,
+              "default": "''::character varying"
+            },
+            {
+              "name": "beneficiary_id",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": "''::character varying"
+            },
+            {
+              "name": "mirror_of",
+              "type": "character varying(64)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "needs_review",
+              "type": "boolean",
+              "nullable": false,
+              "default": "false"
+            },
+            {
+              "name": "review_reason",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "paid_minor",
+              "type": "bigint",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "fx_quote_id",
+              "type": "bigint",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "base_amount_minor",
+              "type": "bigint",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "base_currency",
+              "type": "character varying(3)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "routing_rule",
+              "type": "character varying(64)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "settled_minor",
+              "type": "bigint",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "settled_currency",
+              "type": "character varying(3)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "payer_country",
+              "type": "character varying(2)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "customer_paid_minor",
+              "type": "bigint",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "customer_paid_currency",
+              "type": "character varying(3)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "completion_requested_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            }
+          ],
+          "indexes": [
+            {
+              "name": "(primary)",
+              "columns": [
+                "id"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_tx_beneficiary_index",
+              "columns": [
+                "beneficiary_id"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_tx_status_created_index",
+              "columns": [
+                "status",
+                "created_at"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_tx_tenant_idempotency_unique",
+              "columns": [
+                "tenant_id",
+                "idempotency_key"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_tx_tenant_intent_index",
+              "columns": [
+                "tenant_id",
+                "intent_id"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_tx_tenant_provider_ref_index",
+              "columns": [
+                "tenant_id",
+                "provider",
+                "provider_reference"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_tx_tenant_provider_txn_index",
+              "columns": [
+                "tenant_id",
+                "provider",
+                "transaction_id"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_tx_tenant_reference_unique",
+              "columns": [
+                "tenant_id",
+                "reference"
+              ],
+              "unique": true
+            }
+          ]
+        },
+        "payment_webhook_receipts": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "bigint",
+              "nullable": false,
+              "default": "nextval('payment_webhook_receipts_id_seq'::regclass)"
+            },
+            {
+              "name": "tenant_id",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": "''::character varying"
+            },
+            {
+              "name": "provider",
+              "type": "character varying(64)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "event_key",
+              "type": "character varying(191)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "status",
+              "type": "character varying(32)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "reference",
+              "type": "character varying(255)",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "attempts",
+              "type": "integer",
+              "nullable": false,
+              "default": "0"
+            },
+            {
+              "name": "event",
+              "type": "text",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "last_error",
+              "type": "text",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "processed_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "claimed_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "format",
+              "type": "character varying(64)",
+              "nullable": true,
+              "default": null
+            }
+          ],
+          "indexes": [
+            {
+              "name": "(primary)",
+              "columns": [
+                "id"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_webhooks_provider_tenant_event_unique",
+              "columns": [
+                "provider",
+                "tenant_id",
+                "event_key"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_webhooks_status_updated_index",
+              "columns": [
+                "status",
+                "updated_at"
+              ],
+              "unique": false
+            }
+          ]
+        },
+        "settings": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "bigint",
+              "nullable": false,
+              "default": "nextval('settings_id_seq'::regclass)"
+            },
+            {
+              "name": "group",
+              "type": "character varying(255)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "name",
+              "type": "character varying(255)",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "locked",
+              "type": "boolean",
+              "nullable": false,
+              "default": "false"
+            },
+            {
+              "name": "payload",
+              "type": "json",
+              "nullable": false,
+              "default": null
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp without time zone",
+              "nullable": true,
+              "default": null
+            }
+          ],
+          "indexes": [
+            {
+              "name": "settings_group_name_unique",
+              "columns": [
+                "group",
+                "name"
+              ],
+              "unique": true
+            },
+            {
+              "name": "(primary)",
+              "columns": [
+                "id"
+              ],
+              "unique": true
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "operation": "db.schema"
+}

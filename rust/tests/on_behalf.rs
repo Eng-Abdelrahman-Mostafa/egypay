@@ -167,6 +167,7 @@ async fn a_payment_collected_for_a_tenant_is_mirrored_and_announced_in_its_scope
         );
     })
     .await;
+    common::scenario("S-BEHALF-001");
 }
 
 #[tokio::test]
@@ -195,6 +196,7 @@ async fn only_the_central_application_collects_and_only_for_real_tenants() {
         assert!(matches!(from_tenant, Err(Error::InvalidRequest(_))));
     })
     .await;
+    common::scenario("S-BEHALF-002");
 }
 
 #[tokio::test]
@@ -244,6 +246,7 @@ async fn a_failing_listener_is_retried_from_the_outbox() {
         assert!(seen(&reference).is_empty());
     })
     .await;
+    common::scenario("S-BEHALF-003");
 }
 
 #[tokio::test]
@@ -307,4 +310,5 @@ async fn with_a_database_per_tenant_the_mirror_lives_in_the_tenant_database() {
         );
     })
     .await;
+    common::scenario("S-BEHALF-004");
 }

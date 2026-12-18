@@ -1,0 +1,952 @@
+{
+  "format": "1",
+  "suite": "egypay.driver.fawry",
+  "profile": "core",
+  "notes": "What the `fawry` driver sends for each operation and what it makes of the provider's documented answers. `responses` are the provider's answers by URL pattern (first match wins, `*` matches anything; fixtures under spec/fixtures); `expected.requests` are the HTTP calls in order (JSON bodies compared as JSON, form bodies as ordered pairs; headers the HTTP client adds itself are left out); `expected.result` is the normalised outcome without the redacted raw payloads, or `expected.error` the closed error code. Operations the provider has no API for return `unsupported`.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: every Gateway operation of the driver through the HTTP fake; tests/providers.rs asserts the same facts"
+  },
+  "cases": [
+    {
+      "id": "egypay.driver.fawry.checkout.default",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/fawrypay-api/api/payments/init",
+            "fixture": "fawry/init.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "fawry",
+          "reference": "pay_fixture",
+          "provider_reference": "5f1c2a3b4d5e6f7a8b9c0d1e",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://atfawry.fawrystaging.com/atfawry/plugin/?payment-id=5f1c2a3b4d5e6f7a8b9c0d1e&locale=ar&mode=SEPARATED"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://atfawry.fawrystaging.com/fawrypay-api/api/payments/init",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "merchantCode": "test-merchant_code",
+                "merchantRefNum": "pay_fixture",
+                "customerMobile": "01234567891",
+                "customerEmail": "customer@example.com",
+                "customerName": "Test Customer",
+                "customerProfileId": "cust_1",
+                "language": "ar-eg",
+                "chargeItems": [
+                  {
+                    "itemId": "pay_fixture",
+                    "description": "Order 1001",
+                    "price": "100.00",
+                    "quantity": 1
+                  }
+                ],
+                "returnUrl": "https://shop.test/egypay/return/x",
+                "authCaptureModePayment": false,
+                "signature": "e1191a7ee17cecf667c948e0d6d060e4695da4fe07ca1d5611addafcc9303226",
+                "orderWebHookUrl": "https://shop.test/egypay/webhooks/x"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.fawry.checkout.fawry_reference",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "fawry_reference"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/ECommerceWeb/Fawry/payments/charge",
+            "fixture": "fawry/charge.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "fawry",
+          "reference": "pay_fixture",
+          "provider_reference": "963455678",
+          "status": "pending",
+          "action": {
+            "type": "reference_code",
+            "code": "963455678",
+            "network": "fawry",
+            "expires_at": "1718364824592",
+            "qr_code": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://atfawry.fawrystaging.com/ECommerceWeb/Fawry/payments/charge",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "merchantCode": "test-merchant_code",
+                "merchantRefNum": "pay_fixture",
+                "customerProfileId": "cust_1",
+                "customerName": "Test Customer",
+                "customerMobile": "01234567891",
+                "customerEmail": "customer@example.com",
+                "paymentMethod": "PAYATFAWRY",
+                "amount": "100.00",
+                "currencyCode": "EGP",
+                "language": "ar-eg",
+                "description": "Order 1001",
+                "chargeItems": [
+                  {
+                    "itemId": "pay_fixture",
+                    "description": "Order 1001",
+                    "price": "100.00",
+                    "quantity": 1
+                  }
+                ],
+                "signature": "45067ec3385098cbb5b0b2f653db879c9f837648725b9f4e44e12f9698c9edb0",
+                "orderWebHookUrl": "https://shop.test/egypay/webhooks/x"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.fawry.checkout.card",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "card"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/fawrypay-api/api/payments/init",
+            "fixture": "fawry/init.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "fawry",
+          "reference": "pay_fixture",
+          "provider_reference": "5f1c2a3b4d5e6f7a8b9c0d1e",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://atfawry.fawrystaging.com/atfawry/plugin/?payment-id=5f1c2a3b4d5e6f7a8b9c0d1e&locale=ar&mode=SEPARATED"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://atfawry.fawrystaging.com/fawrypay-api/api/payments/init",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "merchantCode": "test-merchant_code",
+                "merchantRefNum": "pay_fixture",
+                "customerMobile": "01234567891",
+                "customerEmail": "customer@example.com",
+                "customerName": "Test Customer",
+                "customerProfileId": "cust_1",
+                "language": "ar-eg",
+                "chargeItems": [
+                  {
+                    "itemId": "pay_fixture",
+                    "description": "Order 1001",
+                    "price": "100.00",
+                    "quantity": 1
+                  }
+                ],
+                "returnUrl": "https://shop.test/egypay/return/x",
+                "authCaptureModePayment": false,
+                "signature": "e1191a7ee17cecf667c948e0d6d060e4695da4fe07ca1d5611addafcc9303226",
+                "paymentMethod": "CARD",
+                "orderWebHookUrl": "https://shop.test/egypay/webhooks/x"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.fawry.checkout.wallet",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "wallet",
+              "provider": "any"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/ECommerceWeb/Fawry/payments/charge",
+            "fixture": "fawry/charge.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "fawry",
+          "reference": "pay_fixture",
+          "provider_reference": "963455678",
+          "status": "requires_action",
+          "action": {
+            "type": "await_approval",
+            "channel": "wallet",
+            "qr_code": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://atfawry.fawrystaging.com/ECommerceWeb/Fawry/payments/charge",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "merchantCode": "test-merchant_code",
+                "merchantRefNum": "pay_fixture",
+                "customerProfileId": "cust_1",
+                "customerName": "Test Customer",
+                "customerMobile": "01234567891",
+                "customerEmail": "customer@example.com",
+                "paymentMethod": "MWALLET",
+                "amount": "100.00",
+                "currencyCode": "EGP",
+                "language": "ar-eg",
+                "description": "Order 1001",
+                "chargeItems": [
+                  {
+                    "itemId": "pay_fixture",
+                    "description": "Order 1001",
+                    "price": "100.00",
+                    "quantity": 1
+                  }
+                ],
+                "signature": "d10fbf48d3538d4fe9f1cb938827c9cd7c9b6f4580c54e61b08e6b9ea8b01d72",
+                "debitMobileWalletNo": "01234567891",
+                "orderWebHookUrl": "https://shop.test/egypay/webhooks/x"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.fawry.checkout.bnpl",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "bnpl",
+              "provider": "valu"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "invalid_request",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.fawry.inquire",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "5f1c2a3b4d5e6f7a8b9c0d1e",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/ECommerceWeb/Fawry/payments/status/v2*",
+            "fixture": "fawry/status.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "PAID",
+          "reference": "pay_fixture",
+          "provider_reference": "963455678",
+          "transaction_id": "963455678",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "refunded": null,
+          "method": {
+            "type": "fawry_reference"
+          },
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "https://atfawry.fawrystaging.com/ECommerceWeb/Fawry/payments/status/v2?merchantCode=test-merchant_code&merchantRefNumber=pay_fixture&signature=ce059d509008b886d7a6c7bc9f041f717a11a7dbb6a11b9c805f1a2501621ed8",
+            "headers": {
+              "accept": "application/json"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.fawry.inquire_after_webhook",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "5f1c2a3b4d5e6f7a8b9c0d1e",
+          "transaction_id": "963455678",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/ECommerceWeb/Fawry/payments/status/v2*",
+            "fixture": "fawry/status.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "PAID",
+          "reference": "pay_fixture",
+          "provider_reference": "963455678",
+          "transaction_id": "963455678",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "refunded": null,
+          "method": {
+            "type": "fawry_reference"
+          },
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "https://atfawry.fawrystaging.com/ECommerceWeb/Fawry/payments/status/v2?merchantCode=test-merchant_code&merchantRefNumber=pay_fixture&signature=ce059d509008b886d7a6c7bc9f041f717a11a7dbb6a11b9c805f1a2501621ed8",
+            "headers": {
+              "accept": "application/json"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.fawry.refund",
+      "operation": "gateway.refund",
+      "input": {
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "5f1c2a3b4d5e6f7a8b9c0d1e",
+          "transaction_id": "963455678",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "refund": {
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          },
+          "reason": "requested_by_customer",
+          "refund_reference": "ref_fixture_1"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/ECommerceWeb/Fawry/payments/refund",
+            "fixture": "fawry/refund.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "succeeded",
+          "provider_id": "963455678",
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://atfawry.fawrystaging.com/ECommerceWeb/Fawry/payments/refund",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "merchantCode": "test-merchant_code",
+                "referenceNumber": "963455678",
+                "refundAmount": "25.00",
+                "reason": "requested_by_customer",
+                "signature": "9b1c980849a49a2891c27196cde69eee66873d633305eb5d0b176659f71b1579"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.fawry.void",
+      "operation": "gateway.void",
+      "input": {
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "5f1c2a3b4d5e6f7a8b9c0d1e",
+          "transaction_id": "963455678",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "void",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.fawry.capture",
+      "operation": "gateway.capture",
+      "input": {
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "5f1c2a3b4d5e6f7a8b9c0d1e",
+          "transaction_id": "963455678",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "capture",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.fawry.cancel",
+      "operation": "gateway.cancel",
+      "input": {
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "5f1c2a3b4d5e6f7a8b9c0d1e",
+          "transaction_id": "963455678",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/ECommerceWeb/api/orders/cancel-unpaid-order",
+            "fixture": "fawry/cancel.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "succeeded",
+          "provider_id": "963455678",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://atfawry.fawrystaging.com/ECommerceWeb/api/orders/cancel-unpaid-order",
+            "headers": {
+              "accept": "application/json",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "merchantAccount": "test-merchant_code",
+                "orderRefNo": "963455678",
+                "lang": "ar-eg",
+                "signature": "2fb939e6b48bc8d95c1f0607868bf710bd28ade0ad028e0cafa0e60c5bed4bd2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.fawry.complete",
+      "operation": "gateway.complete",
+      "input": {
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "5f1c2a3b4d5e6f7a8b9c0d1e",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "complete",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.fawry.provider_methods",
+      "operation": "gateway.provider_methods",
+      "input": {
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "result": [],
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.fawry.charge_saved",
+      "operation": "gateway.charge_saved",
+      "input": {
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture_saved",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "card": {
+          "token": "tok_fixture",
+          "last_four": "4242",
+          "brand": "visa",
+          "expiry_month": null,
+          "expiry_year": null,
+          "provider_customer": "cus_fixture",
+          "kind": "card"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "charge_saved_card",
+        "requests": []
+      }
+    }
+  ]
+}

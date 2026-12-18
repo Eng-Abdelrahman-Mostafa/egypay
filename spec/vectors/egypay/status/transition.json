@@ -1,0 +1,1013 @@
+{
+  "format": "1",
+  "suite": "egypay.status.transition",
+  "profile": "core",
+  "notes": "The payment state machine (R5, R26): every pair of the 10 statuses, whether a payment may move from one to the other. A status may 'move' to itself only where the table says so; settlement writes that would break the table are refused.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: PaymentStatus::can_transition_to"
+  },
+  "cases": [
+    {
+      "id": "egypay.status.transition.pending.pending",
+      "input": {
+        "from": "pending",
+        "to": "pending"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.pending.requires_action",
+      "input": {
+        "from": "pending",
+        "to": "requires_action"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.pending.authorized",
+      "input": {
+        "from": "pending",
+        "to": "authorized"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.pending.paid",
+      "input": {
+        "from": "pending",
+        "to": "paid"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.pending.partially_refunded",
+      "input": {
+        "from": "pending",
+        "to": "partially_refunded"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.pending.refunded",
+      "input": {
+        "from": "pending",
+        "to": "refunded"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.pending.voided",
+      "input": {
+        "from": "pending",
+        "to": "voided"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.pending.failed",
+      "input": {
+        "from": "pending",
+        "to": "failed"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.pending.expired",
+      "input": {
+        "from": "pending",
+        "to": "expired"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.pending.cancelled",
+      "input": {
+        "from": "pending",
+        "to": "cancelled"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.requires_action.pending",
+      "input": {
+        "from": "requires_action",
+        "to": "pending"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.requires_action.requires_action",
+      "input": {
+        "from": "requires_action",
+        "to": "requires_action"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.requires_action.authorized",
+      "input": {
+        "from": "requires_action",
+        "to": "authorized"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.requires_action.paid",
+      "input": {
+        "from": "requires_action",
+        "to": "paid"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.requires_action.partially_refunded",
+      "input": {
+        "from": "requires_action",
+        "to": "partially_refunded"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.requires_action.refunded",
+      "input": {
+        "from": "requires_action",
+        "to": "refunded"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.requires_action.voided",
+      "input": {
+        "from": "requires_action",
+        "to": "voided"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.requires_action.failed",
+      "input": {
+        "from": "requires_action",
+        "to": "failed"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.requires_action.expired",
+      "input": {
+        "from": "requires_action",
+        "to": "expired"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.requires_action.cancelled",
+      "input": {
+        "from": "requires_action",
+        "to": "cancelled"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.authorized.pending",
+      "input": {
+        "from": "authorized",
+        "to": "pending"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.authorized.requires_action",
+      "input": {
+        "from": "authorized",
+        "to": "requires_action"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.authorized.authorized",
+      "input": {
+        "from": "authorized",
+        "to": "authorized"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.authorized.paid",
+      "input": {
+        "from": "authorized",
+        "to": "paid"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.authorized.partially_refunded",
+      "input": {
+        "from": "authorized",
+        "to": "partially_refunded"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.authorized.refunded",
+      "input": {
+        "from": "authorized",
+        "to": "refunded"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.authorized.voided",
+      "input": {
+        "from": "authorized",
+        "to": "voided"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.authorized.failed",
+      "input": {
+        "from": "authorized",
+        "to": "failed"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.authorized.expired",
+      "input": {
+        "from": "authorized",
+        "to": "expired"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.authorized.cancelled",
+      "input": {
+        "from": "authorized",
+        "to": "cancelled"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.paid.pending",
+      "input": {
+        "from": "paid",
+        "to": "pending"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.paid.requires_action",
+      "input": {
+        "from": "paid",
+        "to": "requires_action"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.paid.authorized",
+      "input": {
+        "from": "paid",
+        "to": "authorized"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.paid.paid",
+      "input": {
+        "from": "paid",
+        "to": "paid"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.paid.partially_refunded",
+      "input": {
+        "from": "paid",
+        "to": "partially_refunded"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.paid.refunded",
+      "input": {
+        "from": "paid",
+        "to": "refunded"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.paid.voided",
+      "input": {
+        "from": "paid",
+        "to": "voided"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.paid.failed",
+      "input": {
+        "from": "paid",
+        "to": "failed"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.paid.expired",
+      "input": {
+        "from": "paid",
+        "to": "expired"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.paid.cancelled",
+      "input": {
+        "from": "paid",
+        "to": "cancelled"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.partially_refunded.pending",
+      "input": {
+        "from": "partially_refunded",
+        "to": "pending"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.partially_refunded.requires_action",
+      "input": {
+        "from": "partially_refunded",
+        "to": "requires_action"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.partially_refunded.authorized",
+      "input": {
+        "from": "partially_refunded",
+        "to": "authorized"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.partially_refunded.paid",
+      "input": {
+        "from": "partially_refunded",
+        "to": "paid"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.partially_refunded.partially_refunded",
+      "input": {
+        "from": "partially_refunded",
+        "to": "partially_refunded"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.partially_refunded.refunded",
+      "input": {
+        "from": "partially_refunded",
+        "to": "refunded"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.partially_refunded.voided",
+      "input": {
+        "from": "partially_refunded",
+        "to": "voided"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.partially_refunded.failed",
+      "input": {
+        "from": "partially_refunded",
+        "to": "failed"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.partially_refunded.expired",
+      "input": {
+        "from": "partially_refunded",
+        "to": "expired"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.partially_refunded.cancelled",
+      "input": {
+        "from": "partially_refunded",
+        "to": "cancelled"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.refunded.pending",
+      "input": {
+        "from": "refunded",
+        "to": "pending"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.refunded.requires_action",
+      "input": {
+        "from": "refunded",
+        "to": "requires_action"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.refunded.authorized",
+      "input": {
+        "from": "refunded",
+        "to": "authorized"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.refunded.paid",
+      "input": {
+        "from": "refunded",
+        "to": "paid"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.refunded.partially_refunded",
+      "input": {
+        "from": "refunded",
+        "to": "partially_refunded"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.refunded.refunded",
+      "input": {
+        "from": "refunded",
+        "to": "refunded"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.refunded.voided",
+      "input": {
+        "from": "refunded",
+        "to": "voided"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.refunded.failed",
+      "input": {
+        "from": "refunded",
+        "to": "failed"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.refunded.expired",
+      "input": {
+        "from": "refunded",
+        "to": "expired"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.refunded.cancelled",
+      "input": {
+        "from": "refunded",
+        "to": "cancelled"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.voided.pending",
+      "input": {
+        "from": "voided",
+        "to": "pending"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.voided.requires_action",
+      "input": {
+        "from": "voided",
+        "to": "requires_action"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.voided.authorized",
+      "input": {
+        "from": "voided",
+        "to": "authorized"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.voided.paid",
+      "input": {
+        "from": "voided",
+        "to": "paid"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.voided.partially_refunded",
+      "input": {
+        "from": "voided",
+        "to": "partially_refunded"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.voided.refunded",
+      "input": {
+        "from": "voided",
+        "to": "refunded"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.voided.voided",
+      "input": {
+        "from": "voided",
+        "to": "voided"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.voided.failed",
+      "input": {
+        "from": "voided",
+        "to": "failed"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.voided.expired",
+      "input": {
+        "from": "voided",
+        "to": "expired"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.voided.cancelled",
+      "input": {
+        "from": "voided",
+        "to": "cancelled"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.failed.pending",
+      "input": {
+        "from": "failed",
+        "to": "pending"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.failed.requires_action",
+      "input": {
+        "from": "failed",
+        "to": "requires_action"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.failed.authorized",
+      "input": {
+        "from": "failed",
+        "to": "authorized"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.failed.paid",
+      "input": {
+        "from": "failed",
+        "to": "paid"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.failed.partially_refunded",
+      "input": {
+        "from": "failed",
+        "to": "partially_refunded"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.failed.refunded",
+      "input": {
+        "from": "failed",
+        "to": "refunded"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.failed.voided",
+      "input": {
+        "from": "failed",
+        "to": "voided"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.failed.failed",
+      "input": {
+        "from": "failed",
+        "to": "failed"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.failed.expired",
+      "input": {
+        "from": "failed",
+        "to": "expired"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.failed.cancelled",
+      "input": {
+        "from": "failed",
+        "to": "cancelled"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.expired.pending",
+      "input": {
+        "from": "expired",
+        "to": "pending"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.expired.requires_action",
+      "input": {
+        "from": "expired",
+        "to": "requires_action"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.expired.authorized",
+      "input": {
+        "from": "expired",
+        "to": "authorized"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.expired.paid",
+      "input": {
+        "from": "expired",
+        "to": "paid"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.expired.partially_refunded",
+      "input": {
+        "from": "expired",
+        "to": "partially_refunded"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.expired.refunded",
+      "input": {
+        "from": "expired",
+        "to": "refunded"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.expired.voided",
+      "input": {
+        "from": "expired",
+        "to": "voided"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.expired.failed",
+      "input": {
+        "from": "expired",
+        "to": "failed"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.expired.expired",
+      "input": {
+        "from": "expired",
+        "to": "expired"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.expired.cancelled",
+      "input": {
+        "from": "expired",
+        "to": "cancelled"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.cancelled.pending",
+      "input": {
+        "from": "cancelled",
+        "to": "pending"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.cancelled.requires_action",
+      "input": {
+        "from": "cancelled",
+        "to": "requires_action"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.cancelled.authorized",
+      "input": {
+        "from": "cancelled",
+        "to": "authorized"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.cancelled.paid",
+      "input": {
+        "from": "cancelled",
+        "to": "paid"
+      },
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "id": "egypay.status.transition.cancelled.partially_refunded",
+      "input": {
+        "from": "cancelled",
+        "to": "partially_refunded"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.cancelled.refunded",
+      "input": {
+        "from": "cancelled",
+        "to": "refunded"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.cancelled.voided",
+      "input": {
+        "from": "cancelled",
+        "to": "voided"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.cancelled.failed",
+      "input": {
+        "from": "cancelled",
+        "to": "failed"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.cancelled.expired",
+      "input": {
+        "from": "cancelled",
+        "to": "expired"
+      },
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "id": "egypay.status.transition.cancelled.cancelled",
+      "input": {
+        "from": "cancelled",
+        "to": "cancelled"
+      },
+      "expected": {
+        "allowed": false
+      }
+    }
+  ],
+  "operation": "status.transition"
+}

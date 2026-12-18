@@ -2,7 +2,7 @@
   "format": "1",
   "suite": "egypay.routing.resolve_country",
   "operation": "routing.resolve_country",
-  "profile": "core",
+  "profile": "extended",
   "cases": [
     {
       "id": "egypay.routing.resolve_country.explicit_wins",

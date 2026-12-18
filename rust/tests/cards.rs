@@ -118,6 +118,7 @@ async fn a_saved_card_is_charged_on_its_gateway_for_its_customer_only() {
         ));
     })
     .await;
+    common::scenario("S-CARD-001");
 }
 
 #[tokio::test]
@@ -163,6 +164,7 @@ async fn cards_are_kept_only_when_asked_and_for_a_known_customer() {
         assert!(payments.saved_cards("cust-3").await.unwrap().is_empty());
     })
     .await;
+    common::scenario("S-CARD-002");
 }
 
 #[tokio::test]
@@ -224,4 +226,5 @@ async fn payouts_are_idempotent_and_never_resent_when_the_outcome_is_unknown() {
         assert!(done.completed_at.is_some());
     })
     .await;
+    common::scenario("S-CARD-003");
 }

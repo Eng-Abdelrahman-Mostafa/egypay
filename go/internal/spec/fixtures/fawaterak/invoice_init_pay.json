@@ -1,0 +1,10 @@
+{
+  "status": "success",
+  "data": {
+    "invoice_id": 1000460,
+    "invoice_key": "eESoaX8Gr2B5xmH",
+    "payment_data": {
+      "redirectTo": "https://staging.fawaterk.com/link/eESoaX8Gr2B5xmH"
+    }
+  }
+}

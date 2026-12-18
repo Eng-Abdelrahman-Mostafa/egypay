@@ -1,0 +1,71 @@
+{
+    "app_key": "base64:KioqKioqKioqKioqKioqKhcXFxcXFxcXFxcXFxcXFxc=",
+    "other_key": "base64:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+    "vectors": [
+        {
+            "name": "string",
+            "serialized": true,
+            "expected": "sk_live_9f8e7d6c",
+            "php_serialized": "s:16:\"sk_live_9f8e7d6c\";",
+            "payload": "eyJpdiI6IlFFQkFRRUJBUUVCQVFFQkFRRUJBUUE9PSIsInZhbHVlIjoiRGNlQkxqUnkvWWQ5YkVseGlUY2kxR0V3a1lPODFzdHRtWGhFK0xLMU5mcz0iLCJtYWMiOiJjM2M2ZjRjMTA5YjEwM2QwYjAyNmIyZGExYmNhYmE0NTQwN2VjMzZlOGZhNmNlZGQzMTY1NGZmMDFhZTE1ZmQwIiwidGFnIjoiIn0="
+        },
+        {
+            "name": "unicode",
+            "serialized": true,
+            "expected": "مفتاح-سري-١٢٣",
+            "php_serialized": "s:24:\"مفتاح-سري-١٢٣\";",
+            "payload": "eyJpdiI6IlFVRkJRVUZCUVVGQlFVRkJRVUZCUVE9PSIsInZhbHVlIjoiMGVvcTdWNE9rV3lSRlk1WStkZjVOMGNmWlAxWTdWV3RBTFRwUjhUeGhJclJQbnJLUmJjN2lCd3RqUWw1ZjhxTSIsIm1hYyI6IjE1YzM5MDkxZDk3ZWM5ZmE3NjQ3MGViZWUzMzU1NWJmYTBkOWM4NWVlY2I0ZmU1NWEzMDIxMGIxMzc3MDU2MDQiLCJ0YWciOiIifQ=="
+        },
+        {
+            "name": "integer",
+            "serialized": true,
+            "expected": 1234567,
+            "php_serialized": "i:1234567;",
+            "payload": "eyJpdiI6IlFrSkNRa0pDUWtKQ1FrSkNRa0pDUWc9PSIsInZhbHVlIjoiQWhRZmEyN0JVZm95NENlWEtVOU9kUT09IiwibWFjIjoiM2Q2OTJmYTZiYTY0OWFiMWRkMWY3ODUzZTQ1YmMyYjhkOTNmMWQ1NDY4MzFiZGJhYWEzY2RiYjhhZDhhNmRmOSIsInRhZyI6IiJ9"
+        },
+        {
+            "name": "boolean",
+            "serialized": true,
+            "expected": true,
+            "php_serialized": "b:1;",
+            "payload": "eyJpdiI6IlEwTkRRME5EUTBORFEwTkRRME5EUXc9PSIsInZhbHVlIjoib3EreDc1bDYxYlVzMnBNUnQ4VHdOQT09IiwibWFjIjoiNTdkZDNjMGU3ZmM2YTI3MzhmOWQ1ZjU3N2RiNDg2MmI3NmMxMzM4NDEwMTEwNmE0ODJmM2VmZTRmNGMxMTdjYyIsInRhZyI6IiJ9"
+        },
+        {
+            "name": "array",
+            "serialized": true,
+            "expected": {
+                "merchant_id": "MID-1",
+                "ids": [
+                    10,
+                    20
+                ]
+            },
+            "php_serialized": "a:2:{s:11:\"merchant_id\";s:5:\"MID-1\";s:3:\"ids\";a:2:{i:0;i:10;i:1;i:20;}}",
+            "payload": "eyJpdiI6IlJFUkVSRVJFUkVSRVJFUkVSRVJFUkE9PSIsInZhbHVlIjoibDRTRGJSajB0QVcrT1VQamRhbksrM3FoT3Naa2ZCSlJzVWlYUmJ1M1FkN0txWDNOQWFkem9NUVhZMlpoY2JCSTFqZ0dIdGx0Y2d1MzJya0xtYzduUzlEeEI2c2JWTHFDcjZka1F3a2gzMDQ9IiwibWFjIjoiZjU4YTQ0MWEwMDQ5MjBiOWYxNmQ3ZDBmMzljZDBmYTJhMTQ3NmQ3MjMwNGU5ZDgxNDZmNmVmMDAxOTY0MWRlOSIsInRhZyI6IiJ9"
+        },
+        {
+            "name": "list",
+            "serialized": true,
+            "expected": [
+                "a",
+                "b"
+            ],
+            "php_serialized": "a:2:{i:0;s:1:\"a\";i:1;s:1:\"b\";}",
+            "payload": "eyJpdiI6IlJVVkZSVVZGUlVWRlJVVkZSVVZGUlE9PSIsInZhbHVlIjoiS1pQMFQxcm5nZUtzbzlCUU9Pb2ozc3ZWaTg5c3ZiVDFTU1pEOWNPWUpDTT0iLCJtYWMiOiI3MmMzZWJmNzg2NzdlN2JhNTlhMmEyODc5NjQ4MDNlOTgwZmNhZGQyYTgwZmRlMzNmNzM1OWFjMzcxZjNkYjA4IiwidGFnIjoiIn0="
+        },
+        {
+            "name": "null",
+            "serialized": true,
+            "expected": null,
+            "php_serialized": "N;",
+            "payload": "eyJpdiI6IlJrWkdSa1pHUmtaR1JrWkdSa1pHUmc9PSIsInZhbHVlIjoiRGlwcUFIVXJzb09IZzhENnhOeWRJUT09IiwibWFjIjoiMjM1YTA3ZTE4YWM4Y2Q2ODc3Yjk4YWFiYTg4YTMyYWE3ZDc3ZGE0ZGRhNDdiMzY1MDYxYTgwNmYwN2JlZGNkOCIsInRhZyI6IiJ9"
+        },
+        {
+            "name": "encrypt_string",
+            "serialized": false,
+            "expected": "plain-secret",
+            "php_serialized": null,
+            "payload": "eyJpdiI6IlIwZEhSMGRIUjBkSFIwZEhSMGRIUnc9PSIsInZhbHVlIjoiVE9SNHFqd3JUcmNmS0tUaWFIN2pPZz09IiwibWFjIjoiZTA3MTU5NWRlODA2MmI1MDcxN2U2ZTBkYTg5MGViZjJjYzA5YTM1ODhiZTIwNWVkNmFjMGQxODZlYjYxMDc0ZCIsInRhZyI6IiJ9"
+        }
+    ]
+}

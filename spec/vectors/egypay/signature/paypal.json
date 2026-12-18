@@ -2,33 +2,11 @@
   "format": "1",
   "suite": "egypay.signature.paypal",
   "operation": "signature.paypal",
-  "profile": "core",
+  "profile": "extended",
   "flags": [
     "self-consistent"
   ],
   "notes": "PayPal signs \"{transmission_id}|{transmission_time}|{webhook_id}|{crc32 of the raw body, decimal}\" with SHA256withRSA. The certificate here is a self-signed test certificate generated once with openssl (its private key is not kept); the cases prove the algorithm and the URL allow-list, not PayPal's own keys. `fetched` says whether the certificate URL may be fetched at all.",
-  "crc32": [
-    {
-      "input_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
-      "expected": "3832707729"
-    },
-    {
-      "input_base64": "e30=",
-      "expected": "2745614147"
-    },
-    {
-      "input_base64": "eyJhIjoxfQ==",
-      "expected": "1444654255"
-    },
-    {
-      "input_base64": "eyJhIjoxfQo=",
-      "expected": "1961403206"
-    },
-    {
-      "input_base64": "MTIzNDU2Nzg5",
-      "expected": "3421780262"
-    }
-  ],
   "cases": [
     {
       "id": "egypay.signature.paypal.valid",

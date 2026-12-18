@@ -1,0 +1,49 @@
+{
+  "id": 192036465,
+  "pending": false,
+  "amount_cents": 10000,
+  "success": true,
+  "is_auth": false,
+  "is_capture": false,
+  "is_standalone_payment": true,
+  "is_voided": false,
+  "is_refunded": false,
+  "is_3d_secure": true,
+  "integration_id": 4097558,
+  "profile_id": 302852,
+  "has_parent_transaction": false,
+  "order": {
+    "id": 217503754,
+    "created_at": "2024-06-13T11:32:09.628623",
+    "delivery_needed": false,
+    "merchant": {
+      "id": 302852,
+      "company_name": "Test Merchant"
+    },
+    "amount_cents": 10000,
+    "currency": "EGP",
+    "merchant_order_id": "pay_fixture",
+    "paid_amount_cents": 10000
+  },
+  "created_at": "2024-06-13T11:33:44.592345",
+  "currency": "EGP",
+  "source_data": {
+    "pan": "2346",
+    "type": "card",
+    "tenure": null,
+    "sub_type": "MasterCard"
+  },
+  "api_source": "INVOICE",
+  "is_void": false,
+  "is_refund": false,
+  "error_occured": false,
+  "refunded_amount_cents": 0,
+  "captured_amount": 0,
+  "merchant_commission": 0,
+  "data": {
+    "message": "Approved",
+    "txn_response_code": "APPROVED"
+  },
+  "owner": 302852,
+  "parent_transaction": null
+}

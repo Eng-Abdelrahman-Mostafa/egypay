@@ -94,6 +94,7 @@ async fn checkout_in_a_tenant_uses_the_central_tables() {
         assert_eq!(count(None).await, 1);
     })
     .await;
+    common::scenario("S-TEN-003");
 }
 
 #[tokio::test]
@@ -130,6 +131,7 @@ async fn tables_in_each_tenant_database_follow_the_tenant_connection() {
         assert_eq!(in_tenant, 1);
     })
     .await;
+    common::scenario("S-TEN-004");
 }
 
 #[tokio::test]
@@ -140,6 +142,7 @@ async fn storage_comes_from_the_environment() {
         assert_eq!(egypay.config().storage, egypay::Storage::Scoped);
     })
     .await;
+    common::scenario("S-TEN-005");
 }
 
 #[tokio::test]
@@ -150,4 +153,5 @@ async fn central_storage_is_the_default() {
         assert_eq!(egypay.config().storage, egypay::Storage::Central);
     })
     .await;
+    common::scenario("S-TEN-006");
 }

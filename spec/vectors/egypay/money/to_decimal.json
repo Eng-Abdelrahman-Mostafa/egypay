@@ -1,0 +1,97 @@
+{
+  "format": "1",
+  "suite": "egypay.money.to_decimal",
+  "profile": "core",
+  "notes": "Minor units → the decimal string providers take (always the currency's exponent digits).",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: Money::to_decimal_string"
+  },
+  "cases": [
+    {
+      "id": "egypay.money.to_decimal.egp",
+      "input": {
+        "money": {
+          "minor": "10050",
+          "currency": "EGP"
+        }
+      },
+      "expected": {
+        "decimal": "100.50"
+      }
+    },
+    {
+      "id": "egypay.money.to_decimal.egp_small",
+      "input": {
+        "money": {
+          "minor": "5",
+          "currency": "EGP"
+        }
+      },
+      "expected": {
+        "decimal": "0.05"
+      }
+    },
+    {
+      "id": "egypay.money.to_decimal.egp_zero",
+      "input": {
+        "money": {
+          "minor": "0",
+          "currency": "EGP"
+        }
+      },
+      "expected": {
+        "decimal": "0.00"
+      }
+    },
+    {
+      "id": "egypay.money.to_decimal.egp_negative",
+      "input": {
+        "money": {
+          "minor": "-125",
+          "currency": "EGP"
+        }
+      },
+      "expected": {
+        "decimal": "-1.25"
+      }
+    },
+    {
+      "id": "egypay.money.to_decimal.kwd",
+      "input": {
+        "money": {
+          "minor": "1234",
+          "currency": "KWD"
+        }
+      },
+      "expected": {
+        "decimal": "1.234"
+      }
+    },
+    {
+      "id": "egypay.money.to_decimal.jpy",
+      "input": {
+        "money": {
+          "minor": "500",
+          "currency": "JPY"
+        }
+      },
+      "expected": {
+        "decimal": "500"
+      }
+    },
+    {
+      "id": "egypay.money.to_decimal.usd_round",
+      "input": {
+        "money": {
+          "minor": "2000",
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "decimal": "20.00"
+      }
+    }
+  ],
+  "operation": "money.to_decimal"
+}

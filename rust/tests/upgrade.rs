@@ -138,6 +138,7 @@ async fn a_0_1_database_upgrades_with_its_payments() {
         assert_eq!(new.payment.tenant_id, "");
     })
     .await;
+    common::scenario("S-UPG-001");
 }
 
 /// An open intent as 0.2 stored it (no routing decision).
@@ -226,4 +227,5 @@ async fn a_0_2_database_upgrades_with_its_open_intents() {
         assert!(intent.rules_hash.is_some());
     })
     .await;
+    common::scenario("S-UPG-002");
 }

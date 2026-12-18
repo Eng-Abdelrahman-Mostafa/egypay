@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/spec/schemas/driver-config.schema.json",
+  "title": "DriverConfig",
+  "description": "One configured gateway: its name, the built-in driver it uses, the mode, secrets and options (all strings).",
+  "type": "object",
+  "required": [
+    "name",
+    "driver",
+    "mode",
+    "credentials",
+    "options"
+  ],
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "driver": {
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "sandbox",
+        "live"
+      ]
+    },
+    "credentials": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "options": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}

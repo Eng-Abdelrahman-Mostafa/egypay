@@ -1,0 +1,26 @@
+name: Spec
+
+on:
+  push:
+    branches: [main]
+    tags: ["spec/v*"]
+  pull_request:
+
+jobs:
+  spec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml jsonschema
+      # The copies of LICENSE, fixtures and data inside rust/, php/ and go/ match spec/.
+      - run: python3 spec/tools/sync.py --check
+      # spec/schema.yaml matches the golden snapshots, and the engines agree.
+      - run: python3 spec/tools/schema.py --check
+      # spec/behaviour/operations.md lists every vector operation.
+      - run: python3 spec/tools/catalogue.py --check
+      # Every vector and scenario is well formed, ids are unique, requirement links resolve.
+      - run: python3 spec/tools/parity/parity.py validate
+      - run: python3 -m unittest discover -s spec/tools/parity -p "test_*.py"
