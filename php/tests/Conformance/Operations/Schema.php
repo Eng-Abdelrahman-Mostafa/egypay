@@ -12,7 +12,7 @@ use Egypay\Tests\Support\Schema;
 return [
     'db.schema' => function (array $input, mixed $objects, $test) {
         $engine = $input['engine'];
-        if (! Schema::reachable($engine)) {
+        if (! Schema::reachable($engine) && ! getenv('EGYPAY_TEST_STRICT')) {
             $test->markTestSkipped("no {$engine} server (set EGYPAY_TEST_".strtoupper($engine === 'postgres' ? 'postgres' : $engine).'_URL)');
         }
 
