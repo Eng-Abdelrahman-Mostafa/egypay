@@ -18,8 +18,8 @@ final class IntentClaims
 {
     /**
      * The review reason after `$current` (locked) moved to `$target`, adding to `$review` (null:
-     * none): on the transition to paid, the attempt claims its intent; when another attempt
-     * already paid it, the customer paid twice; when the intent was cancelled, the payment is late.
+     * none): on the transition to paid, the attempt claims its intent (a cancelled intent too);
+     * when another attempt already paid it, the customer paid twice.
      */
     public static function claim(PaymentTransaction $current, bool $transition, PaymentStatus $target, ?string $review): ?string
     {
@@ -27,11 +27,6 @@ final class IntentClaims
             return $review;
         }
         $intent = Intents::lock($current->intentId);
-        // Money taken for an intent cancelled meanwhile: it still pays it, and someone must look.
-        if ($intent->status === 'cancelled') {
-            $late = "intent {$intent->reference} was cancelled before this attempt was paid";
-            $review = $review === null ? $late : "{$review}; {$late}";
-        }
         $won = $intent->paidTransactionId === null
             ? Intents::claimPaid($intent->id, $current->id)
             : $intent->paidTransactionId === $current->id;

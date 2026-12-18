@@ -36,7 +36,7 @@ class Egypay
     public const SPEC_VERSION = '1.0.0';
 
     /** This package's version. */
-    public const VERSION = '0.1.0';
+    public const VERSION = '0.2.0';
 
     /** @var array<string, Gateway|Closure(): Gateway> */
     private array $gateways = [];

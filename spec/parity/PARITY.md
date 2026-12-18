@@ -13,7 +13,7 @@ as `todo`); N/A not applicable to that implementation (`extended` or `platform` 
 | Implementation | Version | Implements spec | Core | Extended | Total |
 |---|---|---|---|---|---|
 | go | - | 1.0.0 | 456/456 | 482/553 | 93.0% |
-| php | 0.1.0 | 1.0.0 | 456/456 | 491/553 | 93.9% |
+| php | 0.2.0 | 1.0.0 | 456/456 | 553/553 | 100.0% |
 | rust | 0.3.1 | 1.0.0 | 456/456 | 553/553 | 100.0% |
 
 ## Requirements
@@ -22,9 +22,9 @@ as `todo`); N/A not applicable to that implementation (`extended` or `platform` 
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
-| **R62** Saved cards | extended | 23 | ◐ 16/23 | ◐ 16/23 | ✓ |
-| **R63** Payouts | extended | 1 | ✗ | ✗ | ✓ |
-| **R68** Kashier saved cards (R62 on a real gateway) | extended | 9 | ◐ 2/9 | ◐ 2/9 | ✓ |
+| **R62** Saved cards | extended | 23 | ◐ 16/23 | ✓ | ✓ |
+| **R63** Payouts | extended | 1 | ✗ | ✓ | ✓ |
+| **R68** Kashier saved cards (R62 on a real gateway) | extended | 9 | ◐ 2/9 | ✓ | ✓ |
 
 ### drivers
 
@@ -32,28 +32,28 @@ as `todo`); N/A not applicable to that implementation (`extended` or `platform` 
 |---|---|---|---|---|---|
 | **R10** Paymob Intention API (unified checkout, wallets, kiosk, ValU via integration ids), inquiry, refund, void, … | core | 59 | ✓ | ✓ | ✓ |
 | **R11** Fawry FawryPay: charge with reference code (PAYATFAWRY), card/wallet hosted checkout, status v2, refund, … | core | 35 | ✓ | ✓ | ✓ |
-| **R12** Kashier hosted payment (sessions API and hosted page URL with order hash), inquiry, refund, webhook … | core | 64 | ◐ 63/64 | ◐ 63/64 | ✓ |
-| **R13** Geidea session v2 + HPP, order inquiry, refund, void, cancel, signed callback | extended | 43 | ◐ 42/43 | ◐ 42/43 | ✓ |
-| **R14** PaySky lightbox parameters + SecureHash, signed notification with the PaySky ack body, inquiry | extended | 22 | ◐ 20/22 | ◐ 20/22 | ✓ |
-| **R15** OPay cashier create, signed status, refund, callback HMAC-SHA3-512 | extended | 35 | ◐ 34/35 | ◐ 34/35 | ✓ |
-| **R16** Fawaterak: payment methods, `invoiceInitPay` (redirect or Fawry / Meeza / Aman / Masary codes), invoice … | extended | 25 | ◐ 24/25 | ◐ 24/25 | ✓ |
-| **R17** PayTabs Egypt create, query, refund, void, capture, IPN signature, return signature | extended | 40 | ◐ 39/40 | ◐ 39/40 | ✓ |
-| **R17a** XPay Checkout Sessions, session inquiry, refund, void (cancel an uncaptured payment), `XPay-Signature` … | extended | 35 | ◐ 33/35 | ◐ 33/35 | ✓ |
-| **R17b** MyFatoorah (0.2.1) v3 payment page, invoice inquiry (by invoice id or by the reference), refund, … | extended | 44 | ◐ 40/44 | ◐ 40/44 | ✓ |
+| **R12** Kashier hosted payment (sessions API and hosted page URL with order hash), inquiry, refund, webhook … | core | 64 | ◐ 63/64 | ✓ | ✓ |
+| **R13** Geidea session v2 + HPP, order inquiry, refund, void, cancel, signed callback | extended | 43 | ◐ 42/43 | ✓ | ✓ |
+| **R14** PaySky lightbox parameters + SecureHash, signed notification with the PaySky ack body, inquiry | extended | 22 | ◐ 20/22 | ✓ | ✓ |
+| **R15** OPay cashier create, signed status, refund, callback HMAC-SHA3-512 | extended | 35 | ◐ 34/35 | ✓ | ✓ |
+| **R16** Fawaterak: payment methods, `invoiceInitPay` (redirect or Fawry / Meeza / Aman / Masary codes), invoice … | extended | 25 | ◐ 24/25 | ✓ | ✓ |
+| **R17** PayTabs Egypt create, query, refund, void, capture, IPN signature, return signature | extended | 40 | ◐ 39/40 | ✓ | ✓ |
+| **R17a** XPay Checkout Sessions, session inquiry, refund, void (cancel an uncaptured payment), `XPay-Signature` … | extended | 35 | ◐ 33/35 | ✓ | ✓ |
+| **R17b** MyFatoorah (0.2.1) v3 payment page, invoice inquiry (by invoice id or by the reference), refund, … | extended | 44 | ◐ 40/44 | ✓ | ✓ |
 | **R18** Fake driver for application tests: deterministic checkout, scripted statuses, signed fake webhooks, … | core | 1 | ✓ | ✓ | ✓ |
 | **R19** Providers without public docs (ValU, Aman, Masary direct, Moyasar for EG, Easykash, Khazna) are … | platform | 0 | - | - | - |
 | **R65** New gateways only where official public documentation and official signature code can be verified (see … | platform | 0 | - | - | - |
-| **R66** MyFatoorah (R17b) | extended | 11 | ◐ 5/11 | ◐ 5/11 | ✓ |
+| **R66** MyFatoorah (R17b) | extended | 11 | ◐ 5/11 | ✓ | ✓ |
 | **R67** Gateway-listed methods | extended | 13 | ✓ | ✓ | ✓ |
-| **R69** Stripe | extended | 34 | ◐ 32/34 | ◐ 32/34 | ✓ |
-| **R70** PayPal | extended | 41 | ◐ 37/41 | ◐ 37/41 | ✓ |
-| **R71** Completion step | extended | 3 | ◐ 1/3 | ◐ 1/3 | ✓ |
+| **R69** Stripe | extended | 34 | ◐ 32/34 | ✓ | ✓ |
+| **R70** PayPal | extended | 41 | ◐ 37/41 | ✓ | ✓ |
+| **R71** Completion step | extended | 3 | ◐ 1/3 | ✓ | ✓ |
 
 ### fx
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
-| **R76** Multi-currency | extended | 44 | ◐ 41/44 | ◐ 41/44 | ✓ |
+| **R76** Multi-currency | extended | 44 | ◐ 41/44 | ✓ | ✓ |
 | **R77** Currency-aware limits and fees | extended | 45 | ✓ | ✓ | ✓ |
 
 ### interface
@@ -76,90 +76,90 @@ as `todo`); N/A not applicable to that implementation (`extended` or `platform` 
 | **R8** Amounts in integer minor units with ISO-4217 currency and correct exponent (EGP 2, KWD/OMR/BHD/JOD 3, …) | core | 42 | ✓ | ✓ | ✓ |
 | **R36** Fee rules (percentage in basis points or fixed minor amount, min/max, filters by provider, currency and … | extended | 15 | ✓ | ✓ | ✓ |
 | **R37** `money` feature: conversion between `egypay::Money` and the `laravel-rust-moneyable` type | platform | 0 | - | - | - |
-| **R64** Fee rules | extended | 16 | ◐ 15/16 | ◐ 15/16 | ✓ |
+| **R64** Fee rules | extended | 16 | ◐ 15/16 | ✓ | ✓ |
 
 ### operations
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
-| **R39** Commands: `egypay:drivers` (drivers, capabilities, configured or not), `egypay:reconcile`, … | extended | 2 | ✗ | ◐ 1/2 | ✓ |
+| **R39** Commands: `egypay:drivers` (drivers, capabilities, configured or not), `egypay:reconcile`, … | extended | 2 | ✗ | ✓ | ✓ |
 | **R40** Testing utilities: fake driver (R18), HTTP fixtures per provider replayed through the framework's HTTP … | platform | 0 | - | - | - |
 | **R41** Secrets never logged: `Secret` redacts in `Debug`/`Display`/serde, raw payloads redacted before storage, … | core | 21 | ✓ | ✓ | ✓ |
-| **R42** HTTP behaviour: timeouts on every call, retries only for read-only inquiries, provider errors mapped to a … | core | 43 | ◐ 40/43 | ◐ 40/43 | ✓ |
+| **R42** HTTP behaviour: timeouts on every call, retries only for read-only inquiries, provider errors mapped to a … | core | 43 | ◐ 40/43 | ✓ | ✓ |
 | **R80** Framework | platform | 0 | - | - | - |
 
 ### persistence
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
-| **R31** Migrations: `payment_transactions` (tenant, provider, reference, provider references, idempotency key, … | core | 8 | ◐ 6/8 | ◐ 6/8 | ✓ |
-| **R32** Idempotent create: the same idempotency key returns the stored checkout without calling the provider again … | core | 6 | ◐ 3/6 | ◐ 3/6 | ✓ |
-| **R33** Refund bookkeeping: partial and full refunds, never above the paid amount, status becomes … | core | 12 | ◐ 8/12 | ◐ 8/12 | ✓ |
+| **R31** Migrations: `payment_transactions` (tenant, provider, reference, provider references, idempotency key, … | core | 8 | ◐ 6/8 | ✓ | ✓ |
+| **R32** Idempotent create: the same idempotency key returns the stored checkout without calling the provider again … | core | 6 | ◐ 3/6 | ✓ | ✓ |
+| **R33** Refund bookkeeping: partial and full refunds, never above the paid amount, status becomes … | core | 12 | ◐ 8/12 | ✓ | ✓ |
 | **R34** Reconciliation: `egypay:reconcile` inquires pending transactions older than a threshold and applies the … | extended | 4 | ◐ 3/4 | ✓ | ✓ |
 | **R35** Status endpoint for polling (opt-in): `GET …/transactions/{reference}` returns status, amount, currency … | extended | 1 | ✗ | ✓ | ✓ |
 | **R56** Reconciliation everywhere | extended | 1 | ✓ | ✓ | ✓ |
-| **R61** Migrations per layout | core | 13 | ◐ 5/13 | ◐ 7/13 | ✓ |
+| **R61** Migrations per layout | core | 13 | ◐ 5/13 | ✓ | ✓ |
 
 ### routing
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
-| **R43** Availability | extended | 3 | ✗ | ✗ | ✓ |
-| **R44** Failover | extended | 45 | ◐ 38/45 | ◐ 38/45 | ✓ |
-| **R45** Circuit breaker | extended | 7 | ◐ 6/7 | ◐ 6/7 | ✓ |
-| **R46** Picker | extended | 2 | ✗ | ✗ | ✓ |
-| **R47** Two-step checkout | extended | 5 | ✗ | ✗ | ✓ |
+| **R43** Availability | extended | 3 | ✗ | ✓ | ✓ |
+| **R44** Failover | extended | 45 | ◐ 38/45 | ✓ | ✓ |
+| **R45** Circuit breaker | extended | 7 | ◐ 6/7 | ✓ | ✓ |
+| **R46** Picker | extended | 2 | ✗ | ✓ | ✓ |
+| **R47** Two-step checkout | extended | 5 | ✗ | ✓ | ✓ |
 
 ### rules
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
-| **R73** Routing rules | extended | 60 | ◐ 55/60 | ◐ 55/60 | ✓ |
-| **R74** Rule sources and layering | extended | 9 | ◐ 5/9 | ◐ 5/9 | ✓ |
-| **R75** Decision snapshot | extended | 6 | ◐ 1/6 | ◐ 1/6 | ✓ |
-| **R78** Country signals | extended | 11 | ◐ 8/11 | ◐ 8/11 | ✓ |
-| **R79** Validation and simulation | extended | 27 | ◐ 24/27 | ◐ 24/27 | ✓ |
+| **R73** Routing rules | extended | 60 | ◐ 55/60 | ✓ | ✓ |
+| **R74** Rule sources and layering | extended | 9 | ◐ 5/9 | ✓ | ✓ |
+| **R75** Decision snapshot | extended | 6 | ◐ 1/6 | ✓ | ✓ |
+| **R78** Country signals | extended | 11 | ◐ 8/11 | ✓ | ✓ |
+| **R79** Validation and simulation | extended | 27 | ◐ 24/27 | ✓ | ✓ |
 
 ### settings
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
-| **R58** Settings providers | extended | 1 | ✗ | ✗ | ✓ |
-| **R59** Credentials from a settings table | extended | 48 | ◐ 45/48 | ◐ 45/48 | ✓ |
+| **R58** Settings providers | extended | 1 | ✗ | ✓ | ✓ |
+| **R59** Credentials from a settings table | extended | 48 | ◐ 45/48 | ✓ | ✓ |
 
 ### tenancy
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
 | **R38** `tenancy` feature (`laravel-rust-tenants` 0.4): per-tenant credentials from the tenant's data, tenant id … | extended | 12 | ✓ | ✓ | ✓ |
-| **R57** Scopes | core | 16 | ◐ 12/16 | ◐ 13/16 | ✓ |
-| **R60** On behalf of a tenant | extended | 3 | ✗ | ◐ 2/3 | ✓ |
+| **R57** Scopes | core | 16 | ◐ 12/16 | ✓ | ✓ |
+| **R60** On behalf of a tenant | extended | 3 | ✗ | ✓ | ✓ |
 
 ### webhooks
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
 | **R20** Routes registered with one line (`egypay::routes(router)` or automatically by the service provider), raw … | core | 1 | ✓ | ✓ | ✓ |
-| **R21** Fail closed: unknown driver, missing credentials/secret, missing signature, bad signature → reject … | core | 73 | ◐ 72/73 | ◐ 72/73 | ✓ |
-| **R22** A valid signature is not proof of payment: drivers declare whether their signature covers status + amount | core | 18 | ◐ 14/18 | ◐ 14/18 | ✓ |
-| **R23** Settlement always checks amount + currency against the stored transaction | core | 14 | ◐ 6/14 | ◐ 6/14 | ✓ |
+| **R21** Fail closed: unknown driver, missing credentials/secret, missing signature, bad signature → reject … | core | 73 | ◐ 72/73 | ✓ | ✓ |
+| **R22** A valid signature is not proof of payment: drivers declare whether their signature covers status + amount | core | 18 | ◐ 14/18 | ✓ | ✓ |
+| **R23** Settlement always checks amount + currency against the stored transaction | core | 14 | ◐ 6/14 | ✓ | ✓ |
 | **R24** Tenant scoping: the webhook URL carries the tenant | core | 3 | ◐ 2/3 | ✓ | ✓ |
-| **R25** Replay protection: every verified event is stored under a unique (provider, tenant, event key) | core | 13 | ◐ 9/13 | ◐ 9/13 | ✓ |
+| **R25** Replay protection: every verified event is stored under a unique (provider, tenant, event key) | core | 13 | ◐ 9/13 | ✓ | ✓ |
 | **R26** Idempotent processing: status transitions under a row lock, monotonic (a paid transaction never goes back … | core | 108 | ✓ | ✓ | ✓ |
 | **R27** Events through the framework bus after commit: `PaymentSucceeded`, `PaymentFailed`, … | core | 5 | ✓ | ✓ | ✓ |
 | **R28** Queue-safe: optional queued processing job with tries/backoff | extended | 1 | ✗ | ✓ | ✓ |
 | **R29** The driver owns the acknowledgement body (PaySky's JSON ack, plain 200 elsewhere) | core | 14 | ✓ | ✓ | ✓ |
-| **R30** Return/redirect URLs never settle: the return route verifies what can be verified, runs an inquiry, then … | core | 18 | ◐ 16/18 | ◐ 16/18 | ✓ |
-| **R48** Verify, then look up | core | 15 | ◐ 7/15 | ◐ 7/15 | ✓ |
+| **R30** Return/redirect URLs never settle: the return route verifies what can be verified, runs an inquiry, then … | core | 18 | ◐ 16/18 | ✓ | ✓ |
+| **R48** Verify, then look up | core | 15 | ◐ 7/15 | ✓ | ✓ |
 | **R49** Amount policy | core | 10 | ✓ | ✓ | ✓ |
-| **R50** Exactly-once settlement | core | 15 | ◐ 4/15 | ◐ 4/15 | ✓ |
+| **R50** Exactly-once settlement | core | 15 | ◐ 4/15 | ✓ | ✓ |
 | **R51** Events through an outbox | core | 5 | ◐ 4/5 | ✓ | ✓ |
 | **R52** No provider calls inside a database transaction | core | 1 | ✓ | ✓ | ✓ |
 | **R53** Rejections | core | 72 | ✓ | ✓ | ✓ |
-| **R54** Disabled is not deaf | core | 2 | ◐ 1/2 | ◐ 1/2 | ✓ |
-| **R55** Single webhook URL | extended | 15 | ◐ 13/15 | ◐ 14/15 | ✓ |
-| **R72** Asynchronous verification | extended | 21 | ◐ 20/21 | ◐ 20/21 | ✓ |
-| **R81** Disputes | extended | 4 | ◐ 2/4 | ◐ 2/4 | ✓ |
+| **R54** Disabled is not deaf | core | 2 | ◐ 1/2 | ✓ | ✓ |
+| **R55** Single webhook URL | extended | 15 | ◐ 13/15 | ✓ | ✓ |
+| **R72** Asynchronous verification | extended | 21 | ◐ 20/21 | ✓ | ✓ |
+| **R81** Disputes | extended | 4 | ◐ 2/4 | ✓ | ✓ |
 
 ## Suites
 
@@ -245,16 +245,16 @@ as `todo`); N/A not applicable to that implementation (`extended` or `platform` 
 | `egypay.webhook.paytabs` | 4 | ✓ | ✓ | ✓ |
 | `egypay.webhook.stripe` | 6 | ✓ | ✓ | ✓ |
 | `egypay.webhook.xpay` | 5 | ✓ | ✓ | ✓ |
-| `scenarios.cards` | 3 | ✗ | ✗ | ✓ |
-| `scenarios.concurrency` | 13 | ◐ 7/13 | ◐ 8/13 | ✓ |
+| `scenarios.cards` | 3 | ✗ | ✓ | ✓ |
+| `scenarios.concurrency` | 13 | ◐ 7/13 | ✓ | ✓ |
 | `scenarios.databases` | 2 | ✓ | ✓ | ✓ |
-| `scenarios.international` | 7 | ✗ | ✗ | ✓ |
-| `scenarios.on_behalf` | 4 | ◐ 1/4 | ◐ 3/4 | ✓ |
+| `scenarios.international` | 7 | ✗ | ✓ | ✓ |
+| `scenarios.on_behalf` | 4 | ◐ 1/4 | ✓ | ✓ |
 | `scenarios.payments` | 11 | ✓ | ✓ | ✓ |
-| `scenarios.pipeline` | 20 | ◐ 4/20 | ◐ 4/20 | ✓ |
-| `scenarios.routing` | 11 | ◐ 2/11 | ◐ 2/11 | ✓ |
-| `scenarios.rules` | 13 | ✗ | ✗ | ✓ |
-| `scenarios.settings` | 4 | ✗ | ✗ | ✓ |
-| `scenarios.tenancy` | 6 | ◐ 2/6 | ◐ 4/6 | ✓ |
-| `scenarios.upgrade` | 2 | ✗ | ✗ | ✓ |
+| `scenarios.pipeline` | 20 | ◐ 4/20 | ✓ | ✓ |
+| `scenarios.routing` | 11 | ◐ 2/11 | ✓ | ✓ |
+| `scenarios.rules` | 13 | ✗ | ✓ | ✓ |
+| `scenarios.settings` | 4 | ✗ | ✓ | ✓ |
+| `scenarios.tenancy` | 6 | ◐ 2/6 | ✓ | ✓ |
+| `scenarios.upgrade` | 2 | ✗ | ✓ | ✓ |
 | `scenarios.webhooks` | 9 | ◐ 5/9 | ✓ | ✓ |

@@ -40,6 +40,20 @@ final class EgypaySettings
     }
 
     /**
+     * As {@see resolve()}, with the application's config and settings providers (the defaults,
+     * {@see SettingsProviders::defaults()}, when none are bound).
+     */
+    public static function current(?Owner $owner = null): self
+    {
+        $providers = app()->bound(SettingsProviders::class) ? app(SettingsProviders::class) : SettingsProviders::defaults();
+        if (! $providers instanceof SettingsProviders) {
+            throw EgypayException::config('the bound '.SettingsProviders::class.' is not a settings provider list');
+        }
+
+        return self::resolve($owner ?? Owner::current(), app(EgypayConfig::class), $providers);
+    }
+
+    /**
      * @param  array<string, mixed>  $merged  the merged values of the group
      *
      * @throws EgypayException `config` for a value of the wrong shape

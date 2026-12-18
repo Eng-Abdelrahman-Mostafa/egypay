@@ -41,6 +41,12 @@ final class Condition
         return new self(self::NOT, [$child]);
     }
 
+    /** Start a leaf condition on a context attribute: `Condition::attr('customer.country')->eq('EG')`. */
+    public static function attr(string $attribute): AttrBuilder
+    {
+        return new AttrBuilder($attribute);
+    }
+
     public static function leaf(Leaf $leaf): self
     {
         return new self(self::LEAF, [], $leaf);

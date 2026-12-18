@@ -114,7 +114,7 @@ final class IntentRouting
         return $this->payments->inStorage($this->payments->owner(), fn () => Intents::attempts($intent->id));
     }
 
-    /** Cancel an open intent: no new attempts start; a late payment is flagged for review. */
+    /** Cancel an open intent: no new attempts start; attempts already started still settle. */
     public function cancel(string $reference): PaymentIntent
     {
         $intent = $this->findOrFail($reference);

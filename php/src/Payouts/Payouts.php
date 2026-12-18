@@ -66,6 +66,7 @@ final class Payouts
             return $this->sameOrConflict($crypt, $existing, $request);
         }
 
+        self::outsideTransaction($provider);
         $reference = 'po_'.substr(CheckoutRequest::newReference(), 4);
         try {
             $destination = $crypt->encryptString($request->destination);
@@ -128,6 +129,7 @@ final class Payouts
         $owner = $this->payments->owner();
         $egypay = $this->payments->egypay();
         $config = $egypay->driverFor($owner, $payout->provider)->config();
+        self::outsideTransaction($payout->provider);
         $result = $egypay->payoutGateway($config->driver)->status($config, $payout->reference, $payout->providerReference);
         $this->update($owner, $reference, [
             'status' => $result->status->value,
@@ -135,6 +137,17 @@ final class Payouts
         ], $result->status !== PayoutStatus::Pending);
 
         return $this->find($reference) ?? throw EgypayException::notFound("payout `{$reference}`");
+    }
+
+    /**
+     * Refuse a payout provider call inside one of egypay's database transactions (a slow provider
+     * would hold its row locks), as every payment provider call is.
+     */
+    private static function outsideTransaction(string $provider): void
+    {
+        if (Store::inTransaction()) {
+            throw EgypayException::framework("egypay refused to call payout provider `{$provider}` inside a database transaction");
+        }
     }
 
     /** The stored payout of a repeated key, or `idempotency_conflict` when the request differs. */
