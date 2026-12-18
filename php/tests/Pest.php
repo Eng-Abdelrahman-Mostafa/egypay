@@ -7,7 +7,7 @@ use Egypay\Tests\TestCase;
 use Pest\PendingCalls\TestCall;
 use Pest\Support\HigherOrderTapProxy;
 
-uses(TestCase::class)->in('Conformance', 'Feature', 'Unit');
+uses(TestCase::class)->in('Conformance', 'Feature');
 
 /**
  * A test that proves a conformance scenario (`spec/scenarios/*.yaml`). When it passes, the id is
