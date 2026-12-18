@@ -347,6 +347,11 @@ func (s *Payouts) Send(ctx context.Context, provider string, request *PayoutRequ
 		return conflict(existing)
 	}
 
+	// As every provider call (R52): refused inside a database transaction, before anything is
+	// stored, so a refused send leaves no payout behind.
+	if err := driver.outside(ctx); err != nil {
+		return nil, err
+	}
 	reference := "po_" + gateway.NewReference()[4:]
 	destination, err := crypt.EncryptString(request.Destination)
 	if err != nil {
@@ -383,7 +388,7 @@ func (s *Payouts) Send(ctx context.Context, provider string, request *PayoutRequ
 		return conflict(existing)
 	}
 
-	result, sendErr := g.Send(db.Outside(ctx), config, reference, request)
+	result, sendErr := g.Send(ctx, config, reference, request)
 	values := db.Values{}
 	finished := false
 	switch {
@@ -445,7 +450,10 @@ func (s *Payouts) Sync(ctx context.Context, reference string) (*Payout, error) {
 	if err != nil {
 		return nil, err
 	}
-	result, err := g.Status(db.Outside(ctx), driver.Config(), payout.Reference, payout.ProviderReference)
+	if err := driver.outside(ctx); err != nil {
+		return nil, err
+	}
+	result, err := g.Status(ctx, driver.Config(), payout.Reference, payout.ProviderReference)
 	if err != nil {
 		return nil, err
 	}

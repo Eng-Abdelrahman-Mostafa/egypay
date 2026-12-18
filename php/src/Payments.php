@@ -50,7 +50,9 @@ use Egypay\Support\Json;
 use Egypay\Tenancy\Owner;
 use Egypay\Tenancy\Scope;
 use Egypay\Tenancy\TenancyBridge;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -811,8 +813,36 @@ final class Payments
     // -----------------------------------------------------------------------------------------
     // The outbox
 
-    /** Deliver the rows a settlement wrote (failures stay pending for {@see deliverOutbox()}). */
+    /**
+     * Deliver the rows a settlement wrote (failures stay pending for {@see deliverOutbox()}).
+     * Inside the caller's transaction on the storage connection they are delivered once it
+     * commits, and never when it rolls back (the rollback removes them).
+     */
     public function deliver(Owner $owner, Outbox $outbox): void
+    {
+        if ($outbox->ids() === []) {
+            return;
+        }
+        $deferred = $this->inStorage($owner, function () use ($owner, $outbox): bool {
+            $connection = DB::connection();
+            if (! $connection instanceof Connection || $connection->transactionLevel() === 0) {
+                return false;
+            }
+            try {
+                $connection->afterCommit(fn () => $this->deliverNow($owner, $outbox));
+            } catch (Throwable) {
+                // No transactions manager: deliver at once, as outside a transaction.
+                return false;
+            }
+
+            return true;
+        });
+        if (! $deferred) {
+            $this->deliverNow($owner, $outbox);
+        }
+    }
+
+    private function deliverNow(Owner $owner, Outbox $outbox): void
     {
         foreach ($outbox->ids() as $id) {
             try {

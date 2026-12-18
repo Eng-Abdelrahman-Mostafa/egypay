@@ -3,6 +3,18 @@
 All notable changes to the Go module `github.com/eng-abdelrahman-mostafa/egypay/go`. Releases are tagged
 `go/vX.Y.Z`; the module follows Semantic Versioning.
 
+## 0.2.1
+
+Every id of the egypay specification 1.0.1 passes: 456 core, 554 extended, with no exemptions, on SQLite,
+MySQL and PostgreSQL.
+
+- `Payouts.Send` and `Payouts.Sync` refuse to call the payout gateway inside a database transaction
+  (`framework`), as every payment provider call does (R52, scenario `S-CARD-004`). They used to call it
+  outside the transaction instead. A refused send stores no payout: the check runs after the
+  idempotency-key lookup and before the insert.
+- `SpecVersion` is `1.0.1`. The lock order it specifies (the attempt's row before its intent's) is the
+  one settlement and the completion claim already used.
+
 ## 0.2.0
 
 Every id of the egypay specification 1.0.0 passes: 456 core, 553 extended (platform included), with no

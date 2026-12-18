@@ -3,6 +3,21 @@
 All notable changes to the PHP package. It follows the egypay specification; the version it
 implements is `Egypay\Egypay::SPEC_VERSION`.
 
+## 0.2.1
+
+Every id of specification 1.0.1: 456 core and 554 extended, with no exemptions.
+
+- Scenario `S-CARD-004`: payout sends and syncs are refused inside an egypay database transaction,
+  and a refused send stores no payout.
+- Inside the application's own transaction (on egypay's storage connection), outbox events are
+  delivered after it commits and never after a rollback; they were delivered while the caller's
+  transaction was still open.
+- Inside the application's own transaction, a transaction the database cancelled (a deadlock, a
+  lock wait timeout) is no longer run again as a savepoint: the cancellation rolled back the
+  caller's work too, so the error goes to the caller.
+- The lock order of specification 1.0.1 (the attempt's row before its intent's) was already the
+  one settlement and the completion claim use; nothing changes there.
+
 ## 0.2.0
 
 Every id of specification 1.0.0: 456 core and 553 extended, with no exemptions.

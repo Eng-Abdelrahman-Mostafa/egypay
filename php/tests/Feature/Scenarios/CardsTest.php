@@ -13,6 +13,7 @@ use Egypay\PaymentStatus;
 use Egypay\Payouts\FakePayouts;
 use Egypay\Payouts\PayoutRequest;
 use Egypay\Payouts\PayoutStatus;
+use Egypay\Store\Store;
 use Egypay\Tests\Support\Runtime;
 use Egypay\Webhooks\Webhooks;
 use Illuminate\Support\Facades\DB;
@@ -145,4 +146,44 @@ scenario('S-CARD-003', 'Payouts are idempotent and never resent when the outcome
         ->and($done->completedAt)->not->toBeNull()
         ->and(DB::table('payment_payouts')->where('reference', $pending->reference)->value('status'))->toBe('succeeded')
         ->and(DB::table('payment_payouts')->where('reference', $pending->reference)->value('completed_at'))->not->toBeNull();
+});
+
+scenario('S-CARD-004', 'Payout provider calls are refused inside a database transaction', function () {
+    Runtime::boot();
+    $fake = new FakePayouts;
+    Runtime::egypay()->extendPayouts($fake);
+    $payouts = Runtime::payments()->payouts();
+    $request = fn () => PayoutRequest::make(Money::egp(5000), 'wallet', '01012345678', 'payout-tx');
+
+    // The refusal is caught and the transaction commits, so a row written before the check
+    // would stay.
+    $refused = null;
+    Store::transaction(function () use ($payouts, $request, &$refused): void {
+        try {
+            $payouts->send('fake', $request());
+        } catch (EgypayException $error) {
+            $refused = $error;
+        }
+    });
+    expect($refused?->errorCode)->toBe('framework')
+        ->and($fake->sent())->toBeEmpty()
+        ->and(DB::table('payment_payouts')->count())->toBe(0);
+
+    $sent = $payouts->send('fake', $request());
+    expect($fake->sent())->toHaveCount(1)
+        ->and($sent->payoutStatus())->toBe(PayoutStatus::Pending);
+
+    $fake->setStatus($sent->reference, PayoutStatus::Succeeded);
+    $refused = null;
+    Store::transaction(function () use ($payouts, $sent, &$refused): void {
+        try {
+            $payouts->sync($sent->reference);
+        } catch (EgypayException $error) {
+            $refused = $error;
+        }
+    });
+    expect($refused?->errorCode)->toBe('framework')
+        ->and($payouts->find($sent->reference)?->payoutStatus())->toBe(PayoutStatus::Pending);
+
+    expect($payouts->sync($sent->reference)->payoutStatus())->toBe(PayoutStatus::Succeeded);
 });

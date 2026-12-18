@@ -1,6 +1,7 @@
 package egypay_test
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -11,6 +12,7 @@ import (
 	"github.com/eng-abdelrahman-mostafa/egypay/go/gateway"
 	"github.com/eng-abdelrahman-mostafa/egypay/go/internal/conformance"
 	"github.com/eng-abdelrahman-mostafa/egypay/go/settings"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/store"
 )
 
 // withAppKey gives the harness's manager a fresh application key for card tokens and payout
@@ -200,6 +202,64 @@ func TestScenarioCards003PayoutsAreIdempotentAndNeverResentWhenTheOutcomeIsUnkno
 		}
 		if h.Count("payment_payouts") != 2 {
 			t.Fatalf("payout rows %d", h.Count("payment_payouts"))
+		}
+	})
+}
+
+func TestScenarioCards004PayoutProviderCallsAreRefusedInsideADatabaseTransaction(t *testing.T) {
+	conformance.Scenario(t, "S-CARD-004")
+	egypaytest.Engines(t, nil, func(t *testing.T, h *egypaytest.Harness) {
+		withAppKey(t, h)
+		payouts := egypay.NewFakePayouts()
+		h.Egypay.ExtendPayouts(payouts)
+		service := h.Payments().Payouts()
+		request := func() *egypay.PayoutRequest {
+			return egypay.NewPayoutRequest(gateway.EGPMoney(5000), "wallet", "01012345678", "payout-tx")
+		}
+
+		// The refusal is kept and the transaction commits, so a row written before the check
+		// would stay.
+		var refused error
+		err := store.Transaction(h.Egypay.Bind(h.Context), func(ctx context.Context) error {
+			_, refused = service.Send(ctx, "fake", request())
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		expectCode(t, refused, gateway.CodeFramework)
+		if n := len(payouts.Sent()); n != 0 {
+			t.Fatalf("the provider got %d sends inside a transaction", n)
+		}
+		if n := h.Count("payment_payouts"); n != 0 {
+			t.Fatalf("a refused send stored %d payouts", n)
+		}
+
+		sent := egypaytest.Must(service.Send(h.Context, "fake", request())).In(t)
+		if n := len(payouts.Sent()); n != 1 {
+			t.Fatalf("provider sends %d", n)
+		}
+		if sent.PayoutStatus() != egypay.PayoutPending {
+			t.Fatalf("payout %s", sent.Status)
+		}
+
+		payouts.SetStatus(sent.Reference, egypay.PayoutSucceeded)
+		err = store.Transaction(h.Egypay.Bind(h.Context), func(ctx context.Context) error {
+			_, refused = service.Sync(ctx, sent.Reference)
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		expectCode(t, refused, gateway.CodeFramework)
+		still := egypaytest.Must(service.Find(h.Context, sent.Reference)).In(t)
+		if still == nil || still.PayoutStatus() != egypay.PayoutPending {
+			t.Fatalf("payout after a refused sync %+v", still)
+		}
+
+		done := egypaytest.Must(service.Sync(h.Context, sent.Reference)).In(t)
+		if done.PayoutStatus() != egypay.PayoutSucceeded {
+			t.Fatalf("synced payout %s", done.Status)
 		}
 	})
 }
