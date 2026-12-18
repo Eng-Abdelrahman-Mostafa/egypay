@@ -13,7 +13,7 @@ Every id of specification 1.0.0: 456 core and 553 extended, with no exemptions.
 - Rules from the environment, a file, the `payment_routing_rules` table or the settings table, with
   locked central rules, the `egypay:routing:simulate|validate|export` commands and opt-in admin
   routes. FX quotes lock the rate on the intent; base-currency refunds take the proportional share.
-- Saved cards and token charges (Kashier, Stripe) including 3-D Secure completion, provider
+- Saved cards and token charges (Kashier, Stripe, PayPal) including 3-D Secure completion, provider
   customers, and payouts.
 - End-to-end pipelines and concurrency tests for every gateway, including Stripe and PayPal.
 - Accounts and the routing order held in spatie's `settings` table (central and per tenant), from

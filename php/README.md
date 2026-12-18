@@ -106,7 +106,7 @@ explain, check and export the rules; the admin routes (`EGYPAY_ROUTING_ADMIN_ROU
 
 ## Saved cards and payouts
 
-Kashier and Stripe cards can be saved from a successful payment and charged later for the same
+Kashier, Stripe and PayPal payment methods can be saved from a successful payment and charged later for the same
 customer (with 3-D Secure completion); payouts are idempotent and never resent when their outcome
 is unknown.
 
