@@ -2,7 +2,7 @@
   "format": "1",
   "suite": "egypay.routing.refilter",
   "operation": "routing.refilter",
-  "profile": "core",
+  "profile": "extended",
   "cases": [
     {
       "id": "egypay.routing.refilter.snapshot_then_circuit_closes",

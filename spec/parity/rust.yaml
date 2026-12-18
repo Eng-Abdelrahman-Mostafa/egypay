@@ -1,0 +1,7 @@
+# The Rust implementation (rust/, the `egypay` crate). Its report is written by
+# `cargo test --all-features` into rust/target/conformance/: vectors.json from tests/conformance and
+# one scenarios/<id>.json per scenario test that passed.
+implementation: rust
+version: 0.3.1
+implements: 1.0.0
+exemptions: []

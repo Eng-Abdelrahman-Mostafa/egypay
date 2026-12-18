@@ -28,7 +28,7 @@ def write(path, suite):
 
 
 def suite(name, operation, cases):
-    return {"format": "1", "suite": name, "operation": operation, "profile": "core", "cases": cases}
+    return {"format": "1", "suite": name, "operation": operation, "profile": "extended", "cases": cases}
 
 
 # ---------------------------------------------------------------------------------------------

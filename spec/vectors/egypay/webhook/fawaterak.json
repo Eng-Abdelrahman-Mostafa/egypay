@@ -1,0 +1,146 @@
+{
+  "format": "1",
+  "suite": "egypay.webhook.fawaterak",
+  "profile": "extended",
+  "notes": "`fawaterak` webhooks: the provider's documented payload signed the way the provider signs it with the config's test secret (`paid`), the same bytes with a signed field changed (`tampered`), with no signature (`unsigned`), signed with another account's secret (`wrong_secret`) and, for providers that sign a timestamp, delivered after the tolerance (`stale`). The body bytes are exact (`utf8`); signatures are computed over them. `expected.result` is the parsed event (without the redacted payload) or `expected.error`. Every failure is fail-closed (R21).",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: testing::signed_webhook + Gateway::parse_webhook; tests/providers.rs::assert_webhook"
+  },
+  "cases": [
+    {
+      "id": "egypay.webhook.fawaterak.paid",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"invoice_id\":1000460,\"invoice_key\":\"eESoaX8Gr2B5xmH\",\"payment_method\":\"Card\",\"invoice_status\":\"paid\",\"pay_load\":\"{\\\"reference\\\":\\\"pay_fixture\\\"}\",\"referenceNumber\":\"1000460123\",\"hashKey\":\"36da144fe9a218d7ff0427b9ef495b62d99fa00ca1c772068b89061b322fbfdc\"}"
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "provider": "fawaterak",
+          "kind": "payment",
+          "reference": null,
+          "provider_reference": "1000460",
+          "transaction_id": "1000460123",
+          "status": "paid",
+          "raw_status": "paid",
+          "amount": null,
+          "method": {
+            "type": "card"
+          },
+          "event_key": "1000460:paid",
+          "signed_at": null,
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "dispute": null
+        }
+      }
+    },
+    {
+      "id": "egypay.webhook.fawaterak.tampered",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"invoice_id\":1000460,\"invoice_key\":\"eESoaX8Gr2B5xmH\",\"payment_method\":\"Fawry\",\"invoice_status\":\"paid\",\"pay_load\":\"{\\\"reference\\\":\\\"pay_fixture\\\"}\",\"referenceNumber\":\"1000460123\",\"hashKey\":\"36da144fe9a218d7ff0427b9ef495b62d99fa00ca1c772068b89061b322fbfdc\"}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.fawaterak.unsigned",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"invoice_id\":1000460,\"invoice_key\":\"eESoaX8Gr2B5xmH\",\"payment_method\":\"Card\",\"invoice_status\":\"paid\",\"pay_load\":\"{\\\"reference\\\":\\\"pay_fixture\\\"}\",\"referenceNumber\":\"1000460123\"}"
+          }
+        }
+      },
+      "expected": {
+        "error": "missing_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.fawaterak.wrong_secret",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"invoice_id\":1000460,\"invoice_key\":\"eESoaX8Gr2B5xmH\",\"payment_method\":\"Card\",\"invoice_status\":\"paid\",\"pay_load\":\"{\\\"reference\\\":\\\"pay_fixture\\\"}\",\"referenceNumber\":\"1000460123\",\"hashKey\":\"8346d4fdfbf0a9e843303c96fd4192584886f6dcbfd820e91198cfe311b81014\"}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    }
+  ]
+}

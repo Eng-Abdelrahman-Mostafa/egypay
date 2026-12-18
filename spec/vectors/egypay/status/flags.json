@@ -1,0 +1,123 @@
+{
+  "format": "1",
+  "suite": "egypay.status.flags",
+  "profile": "core",
+  "notes": "What each status counts as: paid (money collected), open (may still be paid), unsuccessful (ended without money).",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: PaymentStatus::is_paid/is_open/is_unsuccessful"
+  },
+  "cases": [
+    {
+      "id": "egypay.status.flags.pending",
+      "input": {
+        "status": "pending"
+      },
+      "expected": {
+        "is_paid": false,
+        "is_open": true,
+        "is_unsuccessful": false
+      }
+    },
+    {
+      "id": "egypay.status.flags.requires_action",
+      "input": {
+        "status": "requires_action"
+      },
+      "expected": {
+        "is_paid": false,
+        "is_open": true,
+        "is_unsuccessful": false
+      }
+    },
+    {
+      "id": "egypay.status.flags.authorized",
+      "input": {
+        "status": "authorized"
+      },
+      "expected": {
+        "is_paid": false,
+        "is_open": true,
+        "is_unsuccessful": false
+      }
+    },
+    {
+      "id": "egypay.status.flags.paid",
+      "input": {
+        "status": "paid"
+      },
+      "expected": {
+        "is_paid": true,
+        "is_open": false,
+        "is_unsuccessful": false
+      }
+    },
+    {
+      "id": "egypay.status.flags.partially_refunded",
+      "input": {
+        "status": "partially_refunded"
+      },
+      "expected": {
+        "is_paid": true,
+        "is_open": false,
+        "is_unsuccessful": false
+      }
+    },
+    {
+      "id": "egypay.status.flags.refunded",
+      "input": {
+        "status": "refunded"
+      },
+      "expected": {
+        "is_paid": true,
+        "is_open": false,
+        "is_unsuccessful": false
+      }
+    },
+    {
+      "id": "egypay.status.flags.voided",
+      "input": {
+        "status": "voided"
+      },
+      "expected": {
+        "is_paid": false,
+        "is_open": false,
+        "is_unsuccessful": true
+      }
+    },
+    {
+      "id": "egypay.status.flags.failed",
+      "input": {
+        "status": "failed"
+      },
+      "expected": {
+        "is_paid": false,
+        "is_open": false,
+        "is_unsuccessful": true
+      }
+    },
+    {
+      "id": "egypay.status.flags.expired",
+      "input": {
+        "status": "expired"
+      },
+      "expected": {
+        "is_paid": false,
+        "is_open": false,
+        "is_unsuccessful": true
+      }
+    },
+    {
+      "id": "egypay.status.flags.cancelled",
+      "input": {
+        "status": "cancelled"
+      },
+      "expected": {
+        "is_paid": false,
+        "is_open": false,
+        "is_unsuccessful": true
+      }
+    }
+  ],
+  "operation": "status.flags"
+}

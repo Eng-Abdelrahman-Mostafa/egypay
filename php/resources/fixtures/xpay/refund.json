@@ -1,0 +1,12 @@
+{
+  "id": "re_test_3c4d5e6f",
+  "object": "refund",
+  "amount": 2500,
+  "chargeId": "ch_test_1a2b3c4d",
+  "paymentIntentId": "pi_test_9f8e7d6c5b4a",
+  "createdAt": "2026-12-17T11:00:00.000Z",
+  "currency": "EGP",
+  "status": "succeeded",
+  "reason": "requested_by_customer",
+  "description": null
+}

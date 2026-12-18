@@ -1,0 +1,371 @@
+{
+  "format": "1",
+  "suite": "egypay.signature.myfatoorah",
+  "operation": "signature.myfatoorah",
+  "profile": "extended",
+  "notes": "MyFatoorah v2 webhook signature (MyFatoorah-Signature header). Function webhook_signature (code: Event.Code, data: the webhook's `Data` object, key? → expected.message: the event's fields in the library's order as `Path=value` joined with `,` (values as PHP's sprintf('%s') writes them: null and false empty, true `1`, a whole float without its fraction), or null for an event code without a field list; with `key`, expected.signature = Base64 HMAC-SHA256(key, message), null when the message is null). Field lists: 1 PAYMENT_STATUS_CHANGED = Invoice.Id, Invoice.Status, Transaction.Status, Transaction.PaymentId, Invoice.ExternalIdentifier; 2 REFUND_STATUS_CHANGED = Refund.Id, Refund.Status, Amount.ValueInBaseCurrency, ReferencedInvoice.Id; 3 BALANCE_TRANSFERRED = Deposit.Reference, Deposit.ValueInBaseCurrency, Deposit.NumberOfTransactions; 4 = Supplier.Code, KycDecision.Status; 5 = Recurring.Id, Recurring.Status, Recurring.InitialInvoiceId.",
+  "provenance": {
+    "proof": "official-code-vector",
+    "source": "my-fatoorah/library 2.2.11 getV2DataModel + checkSignatureValidationV2 with a made-up secret; signed strings from the webhook signature docs; rust: drivers/myfatoorah.rs tests",
+    "cross_check": "python hmac sha256 + base64"
+  },
+  "cases": [
+    {
+      "id": "egypay.signature.myfatoorah.payment.fixture",
+      "input": {
+        "function": "webhook_signature",
+        "code": 1,
+        "data": {
+          "Invoice": {
+            "Id": "7323798",
+            "Status": "PAID",
+            "Reference": "2026008310",
+            "CreationDate": "2026-10-29T20:11:07.7495486Z",
+            "ExpirationDate": "2027-03-28T20:11:07.7495486Z",
+            "UserDefinedField": "",
+            "ExternalIdentifier": "pay_fixture",
+            "MetaData": null
+          },
+          "Transaction": {
+            "Id": "166166",
+            "Status": "SUCCESS",
+            "PaymentMethod": "VISA/MASTER",
+            "PaymentId": "07077323798392274173",
+            "ReferenceId": "630220165146",
+            "TrackId": "29-10-2026_3922741",
+            "AuthorizationId": "165146",
+            "TransactionDate": "2026-10-29T20:11:10.3524018Z",
+            "ECI": "",
+            "NetworkTransactionId": "777123456789",
+            "AgreementId": "",
+            "IP": {
+              "Address": "",
+              "Country": ""
+            },
+            "Error": {
+              "Code": "",
+              "Message": "",
+              "ResponseCode": "00",
+              "MerchantAdviceCode": ""
+            },
+            "Card": {
+              "NameOnCard": "JOHN DOE",
+              "Number": "222300xxxxxx0007",
+              "Token": "TKN-2556b5b7-e6aa-4765-be53-e81f3ad861c5",
+              "PanHash": "c546530474ccebec86da0df2b3983a599c3348f497ab599548f206f73d4b736b",
+              "ExpiryMonth": "01",
+              "ExpiryYear": "39",
+              "Brand": "Mastercard",
+              "Issuer": "",
+              "IssuerCountry": "",
+              "FundingMethod": ""
+            }
+          },
+          "Customer": {
+            "Name": "Anonymous",
+            "Mobile": "+20",
+            "Email": ""
+          },
+          "Amount": {
+            "BaseCurrency": "EGP",
+            "ValueInBaseCurrency": "100",
+            "ServiceCharge": "2.5",
+            "ServiceChargeVAT": "0.35",
+            "ReceivableAmount": "0",
+            "DisplayCurrency": "EGP",
+            "ValueInDisplayCurrency": "100",
+            "PayCurrency": "EGP",
+            "ValueInPayCurrency": "100"
+          },
+          "Suppliers": []
+        },
+        "key": "mf-webhook-secret"
+      },
+      "expected": {
+        "message": "Invoice.Id=7323798,Invoice.Status=PAID,Transaction.Status=SUCCESS,Transaction.PaymentId=07077323798392274173,Invoice.ExternalIdentifier=pay_fixture",
+        "signature": "sWmCXrPmuecFl/yk4uofP6DcI80RJxL9DdG3+Q54hKY="
+      },
+      "note": "spec/fixtures/myfatoorah/webhook_paid.json"
+    },
+    {
+      "id": "egypay.signature.myfatoorah.payment.numeric_id_null_external",
+      "input": {
+        "function": "webhook_signature",
+        "code": 1,
+        "data": {
+          "Invoice": {
+            "Id": 6409988,
+            "Status": "PAID",
+            "Reference": "2026008310",
+            "CreationDate": "2026-10-29T20:11:07.7495486Z",
+            "ExpirationDate": "2027-03-28T20:11:07.7495486Z",
+            "UserDefinedField": "",
+            "ExternalIdentifier": null,
+            "MetaData": null
+          },
+          "Transaction": {
+            "Id": "166166",
+            "Status": "SUCCESS",
+            "PaymentMethod": "VISA/MASTER",
+            "PaymentId": "07076409988323998875",
+            "ReferenceId": "630220165146",
+            "TrackId": "29-10-2026_3922741",
+            "AuthorizationId": "165146",
+            "TransactionDate": "2026-10-29T20:11:10.3524018Z",
+            "ECI": "",
+            "NetworkTransactionId": "777123456789",
+            "AgreementId": "",
+            "IP": {
+              "Address": "",
+              "Country": ""
+            },
+            "Error": {
+              "Code": "",
+              "Message": "",
+              "ResponseCode": "00",
+              "MerchantAdviceCode": ""
+            },
+            "Card": {
+              "NameOnCard": "JOHN DOE",
+              "Number": "222300xxxxxx0007",
+              "Token": "TKN-2556b5b7-e6aa-4765-be53-e81f3ad861c5",
+              "PanHash": "c546530474ccebec86da0df2b3983a599c3348f497ab599548f206f73d4b736b",
+              "ExpiryMonth": "01",
+              "ExpiryYear": "39",
+              "Brand": "Mastercard",
+              "Issuer": "",
+              "IssuerCountry": "",
+              "FundingMethod": ""
+            }
+          },
+          "Customer": {
+            "Name": "Anonymous",
+            "Mobile": "+20",
+            "Email": ""
+          },
+          "Amount": {
+            "BaseCurrency": "EGP",
+            "ValueInBaseCurrency": "100",
+            "ServiceCharge": "2.5",
+            "ServiceChargeVAT": "0.35",
+            "ReceivableAmount": "0",
+            "DisplayCurrency": "EGP",
+            "ValueInDisplayCurrency": "100",
+            "PayCurrency": "EGP",
+            "ValueInPayCurrency": "100"
+          },
+          "Suppliers": []
+        },
+        "key": "mf-webhook-secret"
+      },
+      "expected": {
+        "message": "Invoice.Id=6409988,Invoice.Status=PAID,Transaction.Status=SUCCESS,Transaction.PaymentId=07076409988323998875,Invoice.ExternalIdentifier=",
+        "signature": "NwRpCRsTdF8N9VQgPfxk2yuizE9Dl/5TNjQnDMpb69I="
+      },
+      "note": "A numeric invoice id; a null ExternalIdentifier signs empty."
+    },
+    {
+      "id": "egypay.signature.myfatoorah.refund.fixture",
+      "input": {
+        "function": "webhook_signature",
+        "code": 2,
+        "data": {
+          "Refund": {
+            "Id": "309963",
+            "Reference": "2026002050",
+            "Status": "REFUNDED",
+            "InvoiceId": "7323799",
+            "CreationDate": "2026-10-29T21:06:19.247Z",
+            "RefundDate": "2026-10-29T21:06:20.2019805Z",
+            "RRN": "513306098825",
+            "Comment": "",
+            "VendorComment": ""
+          },
+          "Amount": {
+            "BaseCurrency": "EGP",
+            "ValueInBaseCurrency": "25",
+            "Distribution": {
+              "Vendor": "25",
+              "Suppliers": []
+            }
+          },
+          "ReferencedInvoice": {
+            "Id": "7323798",
+            "Reference": "2026008310",
+            "ExternalIdentifier": "pay_fixture",
+            "PaymentMethod": "VISA/MASTER",
+            "BaseCurrency": "EGP",
+            "ValueInBaseCurrency": "100",
+            "RemainingValueInBaseCurrency": "75"
+          }
+        },
+        "key": "mf-webhook-secret"
+      },
+      "expected": {
+        "message": "Refund.Id=309963,Refund.Status=REFUNDED,Amount.ValueInBaseCurrency=25,ReferencedInvoice.Id=7323798",
+        "signature": "P4rNO47wfbIzKDfKUyJGsFs3XUod6eq/rF36TglD7N0="
+      },
+      "note": "spec/fixtures/myfatoorah/webhook_refund.json"
+    },
+    {
+      "id": "egypay.signature.myfatoorah.refund.fractional_amount",
+      "input": {
+        "function": "webhook_signature",
+        "code": 2,
+        "data": {
+          "Refund": {
+            "Id": "309963",
+            "Reference": "2026002050",
+            "Status": "REFUNDED",
+            "InvoiceId": "7323799",
+            "CreationDate": "2026-10-29T21:06:19.247Z",
+            "RefundDate": "2026-10-29T21:06:20.2019805Z",
+            "RRN": "513306098825",
+            "Comment": "",
+            "VendorComment": ""
+          },
+          "Amount": {
+            "BaseCurrency": "EGP",
+            "ValueInBaseCurrency": 30.5,
+            "Distribution": {
+              "Vendor": "25",
+              "Suppliers": []
+            }
+          },
+          "ReferencedInvoice": {
+            "Id": "7323798",
+            "Reference": "2026008310",
+            "ExternalIdentifier": "pay_fixture",
+            "PaymentMethod": "VISA/MASTER",
+            "BaseCurrency": "EGP",
+            "ValueInBaseCurrency": "100",
+            "RemainingValueInBaseCurrency": "75"
+          }
+        },
+        "key": "mf-webhook-secret"
+      },
+      "expected": {
+        "message": "Refund.Id=309963,Refund.Status=REFUNDED,Amount.ValueInBaseCurrency=30.5,ReferencedInvoice.Id=7323798",
+        "signature": "lrWUbthJby280FLxAwvIDxXC0bDL7ZdOb2P18UXbRXc="
+      },
+      "note": "A JSON 30.5 signs as `30.5`."
+    },
+    {
+      "id": "egypay.signature.myfatoorah.refund.whole_float_amount",
+      "input": {
+        "function": "webhook_signature",
+        "code": 2,
+        "data": {
+          "Refund": {
+            "Id": 1,
+            "Status": "REFUNDED"
+          },
+          "Amount": {
+            "ValueInBaseCurrency": 30.0
+          },
+          "ReferencedInvoice": {
+            "Id": 5
+          }
+        },
+        "key": "mf-webhook-secret"
+      },
+      "expected": {
+        "message": "Refund.Id=1,Refund.Status=REFUNDED,Amount.ValueInBaseCurrency=30,ReferencedInvoice.Id=5",
+        "signature": "SX0W8DB/9sNOOtFPHoGNTjvYJ2zVTV+ksiGLSzLzCkY="
+      },
+      "note": "A JSON 30.0 signs as `30`, as PHP writes it."
+    },
+    {
+      "id": "egypay.signature.myfatoorah.payment.documented_string",
+      "input": {
+        "function": "webhook_signature",
+        "code": 1,
+        "data": {
+          "Invoice": {
+            "Id": 6409988,
+            "Status": "PAID",
+            "ExternalIdentifier": "asdqwd-f13sdf-fasjkz"
+          },
+          "Transaction": {
+            "Status": "SUCCESS",
+            "PaymentId": "07076409988323998875"
+          }
+        }
+      },
+      "expected": {
+        "message": "Invoice.Id=6409988,Invoice.Status=PAID,Transaction.Status=SUCCESS,Transaction.PaymentId=07076409988323998875,Invoice.ExternalIdentifier=asdqwd-f13sdf-fasjkz"
+      },
+      "proof": "known-answer",
+      "note": "The string in MyFatoorah's webhook signature docs."
+    },
+    {
+      "id": "egypay.signature.myfatoorah.refund.documented_string",
+      "input": {
+        "function": "webhook_signature",
+        "code": 2,
+        "data": {
+          "Refund": {
+            "Id": "111147",
+            "Status": "REFUNDED"
+          },
+          "Amount": {
+            "ValueInBaseCurrency": "30"
+          },
+          "ReferencedInvoice": {
+            "Id": "5620277"
+          }
+        }
+      },
+      "expected": {
+        "message": "Refund.Id=111147,Refund.Status=REFUNDED,Amount.ValueInBaseCurrency=30,ReferencedInvoice.Id=5620277"
+      },
+      "proof": "known-answer",
+      "note": "The string in MyFatoorah's webhook signature docs."
+    },
+    {
+      "id": "egypay.signature.myfatoorah.deposit.field_list",
+      "input": {
+        "function": "webhook_signature",
+        "code": 3,
+        "data": {
+          "Deposit": {
+            "Reference": "D1",
+            "ValueInBaseCurrency": "10",
+            "NumberOfTransactions": 2
+          }
+        }
+      },
+      "expected": {
+        "message": "Deposit.Reference=D1,Deposit.ValueInBaseCurrency=10,Deposit.NumberOfTransactions=2"
+      },
+      "proof": "reference-implementation",
+      "note": "BALANCE_TRANSFERRED: signed, but it locates no payment."
+    },
+    {
+      "id": "egypay.signature.myfatoorah.unknown_event_code",
+      "input": {
+        "function": "webhook_signature",
+        "code": 9,
+        "data": {
+          "Refund": {
+            "Id": "111147",
+            "Status": "REFUNDED"
+          },
+          "Amount": {
+            "ValueInBaseCurrency": "30"
+          },
+          "ReferencedInvoice": {
+            "Id": "5620277"
+          }
+        },
+        "key": "mf-webhook-secret"
+      },
+      "expected": {
+        "message": null,
+        "signature": null
+      },
+      "proof": "reference-implementation",
+      "note": "An event code with no documented field list has no signature: the webhook is refused."
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+{
+  "format": "1",
+  "suite": "egypay.config.parse",
+  "profile": "core",
+  "notes": "Parsing configuration words: the mode, the amount policy (R49) and the storage. `parsed` is null for a word that isn't known.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: Mode::parse, AmountPolicy::parse, Storage::parse"
+  },
+  "cases": [
+    {
+      "id": "egypay.config.parse.mode.sandbox",
+      "input": {
+        "kind": "mode",
+        "value": "sandbox"
+      },
+      "expected": {
+        "parsed": "sandbox"
+      }
+    },
+    {
+      "id": "egypay.config.parse.mode.live",
+      "input": {
+        "kind": "mode",
+        "value": "live"
+      },
+      "expected": {
+        "parsed": "live"
+      }
+    },
+    {
+      "id": "egypay.config.parse.mode.live_upper",
+      "input": {
+        "kind": "mode",
+        "value": "LIVE"
+      },
+      "expected": {
+        "parsed": "live"
+      }
+    },
+    {
+      "id": "egypay.config.parse.mode.test_padded",
+      "input": {
+        "kind": "mode",
+        "value": " test "
+      },
+      "expected": {
+        "parsed": "sandbox"
+      }
+    },
+    {
+      "id": "egypay.config.parse.mode.production",
+      "input": {
+        "kind": "mode",
+        "value": "production"
+      },
+      "expected": {
+        "parsed": "live"
+      }
+    },
+    {
+      "id": "egypay.config.parse.mode.prod",
+      "input": {
+        "kind": "mode",
+        "value": "prod"
+      },
+      "expected": {
+        "parsed": "live"
+      }
+    },
+    {
+      "id": "egypay.config.parse.mode.staging",
+      "input": {
+        "kind": "mode",
+        "value": "staging"
+      },
+      "expected": {
+        "parsed": "sandbox"
+      }
+    },
+    {
+      "id": "egypay.config.parse.mode.qa",
+      "input": {
+        "kind": "mode",
+        "value": "qa"
+      },
+      "expected": {
+        "parsed": null
+      }
+    },
+    {
+      "id": "egypay.config.parse.mode.empty",
+      "input": {
+        "kind": "mode",
+        "value": ""
+      },
+      "expected": {
+        "parsed": null
+      }
+    },
+    {
+      "id": "egypay.config.parse.amount_policy.exact",
+      "input": {
+        "kind": "amount_policy",
+        "value": "exact"
+      },
+      "expected": {
+        "parsed": "exact"
+      }
+    },
+    {
+      "id": "egypay.config.parse.amount_policy.at_least",
+      "input": {
+        "kind": "amount_policy",
+        "value": "at_least"
+      },
+      "expected": {
+        "parsed": "at_least"
+      }
+    },
+    {
+      "id": "egypay.config.parse.amount_policy.at_least_2",
+      "input": {
+        "kind": "amount_policy",
+        "value": "at-least"
+      },
+      "expected": {
+        "parsed": "at_least"
+      }
+    },
+    {
+      "id": "egypay.config.parse.amount_policy.covers",
+      "input": {
+        "kind": "amount_policy",
+        "value": "covers"
+      },
+      "expected": {
+        "parsed": "at_least"
+      }
+    },
+    {
+      "id": "egypay.config.parse.amount_policy.at_least_upper",
+      "input": {
+        "kind": "amount_policy",
+        "value": "AT_LEAST"
+      },
+      "expected": {
+        "parsed": "at_least"
+      }
+    },
+    {
+      "id": "egypay.config.parse.amount_policy.more",
+      "input": {
+        "kind": "amount_policy",
+        "value": "more"
+      },
+      "expected": {
+        "parsed": null
+      }
+    },
+    {
+      "id": "egypay.config.parse.amount_policy.empty",
+      "input": {
+        "kind": "amount_policy",
+        "value": ""
+      },
+      "expected": {
+        "parsed": null
+      }
+    },
+    {
+      "id": "egypay.config.parse.storage.central",
+      "input": {
+        "kind": "storage",
+        "value": "central"
+      },
+      "expected": {
+        "parsed": "central"
+      }
+    },
+    {
+      "id": "egypay.config.parse.storage.scoped",
+      "input": {
+        "kind": "storage",
+        "value": "scoped"
+      },
+      "expected": {
+        "parsed": "scoped"
+      }
+    },
+    {
+      "id": "egypay.config.parse.storage.tenant",
+      "input": {
+        "kind": "storage",
+        "value": "tenant"
+      },
+      "expected": {
+        "parsed": "scoped"
+      }
+    },
+    {
+      "id": "egypay.config.parse.storage.scoped_upper",
+      "input": {
+        "kind": "storage",
+        "value": "Scoped"
+      },
+      "expected": {
+        "parsed": "scoped"
+      }
+    },
+    {
+      "id": "egypay.config.parse.storage.other",
+      "input": {
+        "kind": "storage",
+        "value": "other"
+      },
+      "expected": {
+        "parsed": null
+      }
+    }
+  ],
+  "operation": "config.parse"
+}

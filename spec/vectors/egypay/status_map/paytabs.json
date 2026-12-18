@@ -1,0 +1,179 @@
+{
+  "format": "1",
+  "suite": "egypay.status_map.paytabs",
+  "operation": "status_map.paytabs",
+  "profile": "extended",
+  "notes": "PayTabs `payment_result.response_status` + `tran_type` → payment status. Function status_of (response_status, tran_type, both any letter case → expected.status). An approved (A) Refund is refunded, Void/Release voided, Auth authorized, register (card saving only) pending, anything else paid; H/P pending, V voided, X expired, C cancelled, everything else failed.",
+  "provenance": {
+    "proof": "reference-implementation",
+    "source": "rust: drivers/paytabs.rs status_of (every arm) and its tests",
+    "cross_check": "n/a"
+  },
+  "cases": [
+    {
+      "id": "egypay.status_map.paytabs.status_of.a_sale",
+      "input": {
+        "function": "status_of",
+        "response_status": "A",
+        "tran_type": "Sale"
+      },
+      "expected": {
+        "status": "paid"
+      }
+    },
+    {
+      "id": "egypay.status_map.paytabs.status_of.a_refund",
+      "input": {
+        "function": "status_of",
+        "response_status": "A",
+        "tran_type": "Refund"
+      },
+      "expected": {
+        "status": "refunded"
+      }
+    },
+    {
+      "id": "egypay.status_map.paytabs.status_of.a_void",
+      "input": {
+        "function": "status_of",
+        "response_status": "A",
+        "tran_type": "Void"
+      },
+      "expected": {
+        "status": "voided"
+      }
+    },
+    {
+      "id": "egypay.status_map.paytabs.status_of.a_release",
+      "input": {
+        "function": "status_of",
+        "response_status": "A",
+        "tran_type": "Release"
+      },
+      "expected": {
+        "status": "voided"
+      }
+    },
+    {
+      "id": "egypay.status_map.paytabs.status_of.a_auth",
+      "input": {
+        "function": "status_of",
+        "response_status": "A",
+        "tran_type": "Auth"
+      },
+      "expected": {
+        "status": "authorized"
+      }
+    },
+    {
+      "id": "egypay.status_map.paytabs.status_of.a_register",
+      "input": {
+        "function": "status_of",
+        "response_status": "A",
+        "tran_type": "register"
+      },
+      "expected": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "egypay.status_map.paytabs.status_of.a_capture",
+      "input": {
+        "function": "status_of",
+        "response_status": "A",
+        "tran_type": "Capture"
+      },
+      "expected": {
+        "status": "paid"
+      }
+    },
+    {
+      "id": "egypay.status_map.paytabs.status_of.h_sale",
+      "input": {
+        "function": "status_of",
+        "response_status": "H",
+        "tran_type": "Sale"
+      },
+      "expected": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "egypay.status_map.paytabs.status_of.p_sale",
+      "input": {
+        "function": "status_of",
+        "response_status": "P",
+        "tran_type": "Sale"
+      },
+      "expected": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "egypay.status_map.paytabs.status_of.v_sale",
+      "input": {
+        "function": "status_of",
+        "response_status": "V",
+        "tran_type": "Sale"
+      },
+      "expected": {
+        "status": "voided"
+      }
+    },
+    {
+      "id": "egypay.status_map.paytabs.status_of.x_sale",
+      "input": {
+        "function": "status_of",
+        "response_status": "X",
+        "tran_type": "Sale"
+      },
+      "expected": {
+        "status": "expired"
+      }
+    },
+    {
+      "id": "egypay.status_map.paytabs.status_of.c_sale",
+      "input": {
+        "function": "status_of",
+        "response_status": "C",
+        "tran_type": "Sale"
+      },
+      "expected": {
+        "status": "cancelled"
+      }
+    },
+    {
+      "id": "egypay.status_map.paytabs.status_of.d_sale",
+      "input": {
+        "function": "status_of",
+        "response_status": "D",
+        "tran_type": "Sale"
+      },
+      "expected": {
+        "status": "failed"
+      }
+    },
+    {
+      "id": "egypay.status_map.paytabs.status_of.e_sale",
+      "input": {
+        "function": "status_of",
+        "response_status": "E",
+        "tran_type": "Sale"
+      },
+      "expected": {
+        "status": "failed"
+      }
+    },
+    {
+      "id": "egypay.status_map.paytabs.status_of.lowercase_a",
+      "input": {
+        "function": "status_of",
+        "response_status": "a",
+        "tran_type": "sale"
+      },
+      "expected": {
+        "status": "paid"
+      }
+    }
+  ]
+}

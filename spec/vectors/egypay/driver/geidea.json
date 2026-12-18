@@ -1,0 +1,1078 @@
+{
+  "format": "1",
+  "suite": "egypay.driver.geidea",
+  "profile": "extended",
+  "notes": "What the `geidea` driver sends for each operation and what it makes of the provider's documented answers. `responses` are the provider's answers by URL pattern (first match wins, `*` matches anything; fixtures under spec/fixtures); `expected.requests` are the HTTP calls in order (JSON bodies compared as JSON, form bodies as ordered pairs; headers the HTTP client adds itself are left out); `expected.result` is the normalised outcome without the redacted raw payloads, or `expected.error` the closed error code. Operations the provider has no API for return `unsupported`.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: every Gateway operation of the driver through the HTTP fake; tests/providers.rs asserts the same facts"
+  },
+  "cases": [
+    {
+      "id": "egypay.driver.geidea.checkout.default",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment-intent/api/v2/direct/session",
+            "fixture": "geidea/session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "geidea",
+          "reference": "pay_fixture",
+          "provider_reference": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+          "status": "pending",
+          "action": {
+            "type": "hosted_session",
+            "session_id": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+            "url": "https://www.merchant.geidea.net/hpp/checkout/?b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+            "script_url": "https://www.merchant.geidea.net/hpp/geideaCheckout.min.js",
+            "public_key": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.merchant.geidea.net/payment-intent/api/v2/direct/session",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Basic dGVzdC1wdWJsaWNfa2V5OnRlc3QtYXBpX3Bhc3N3b3Jk",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "amount": 100.0,
+                "currency": "EGP",
+                "timestamp": "12/18/2026 10:00:00 AM",
+                "merchantReferenceId": "pay_fixture",
+                "signature": "h7uLcFdx5Ts4pO9FE+okCvQ4wM0YRaRlNS0wx7C6r9o=",
+                "paymentOperation": "Pay",
+                "language": "ar",
+                "callbackUrl": "https://shop.test/egypay/webhooks/x",
+                "returnUrl": "https://shop.test/egypay/return/x",
+                "customer": {
+                  "email": "customer@example.com",
+                  "phoneNumber": "01234567891"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.geidea.checkout.card",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "card"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment-intent/api/v2/direct/session",
+            "fixture": "geidea/session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "geidea",
+          "reference": "pay_fixture",
+          "provider_reference": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+          "status": "pending",
+          "action": {
+            "type": "hosted_session",
+            "session_id": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+            "url": "https://www.merchant.geidea.net/hpp/checkout/?b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+            "script_url": "https://www.merchant.geidea.net/hpp/geideaCheckout.min.js",
+            "public_key": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.merchant.geidea.net/payment-intent/api/v2/direct/session",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Basic dGVzdC1wdWJsaWNfa2V5OnRlc3QtYXBpX3Bhc3N3b3Jk",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "amount": 100.0,
+                "currency": "EGP",
+                "timestamp": "12/18/2026 10:00:00 AM",
+                "merchantReferenceId": "pay_fixture",
+                "signature": "h7uLcFdx5Ts4pO9FE+okCvQ4wM0YRaRlNS0wx7C6r9o=",
+                "paymentOperation": "Pay",
+                "language": "ar",
+                "callbackUrl": "https://shop.test/egypay/webhooks/x",
+                "returnUrl": "https://shop.test/egypay/return/x",
+                "customer": {
+                  "email": "customer@example.com",
+                  "phoneNumber": "01234567891"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.geidea.checkout.meeza",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "meeza"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment-intent/api/v2/direct/session",
+            "fixture": "geidea/session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "geidea",
+          "reference": "pay_fixture",
+          "provider_reference": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+          "status": "pending",
+          "action": {
+            "type": "hosted_session",
+            "session_id": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+            "url": "https://www.merchant.geidea.net/hpp/checkout/?b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+            "script_url": "https://www.merchant.geidea.net/hpp/geideaCheckout.min.js",
+            "public_key": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.merchant.geidea.net/payment-intent/api/v2/direct/session",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Basic dGVzdC1wdWJsaWNfa2V5OnRlc3QtYXBpX3Bhc3N3b3Jk",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "amount": 100.0,
+                "currency": "EGP",
+                "timestamp": "12/18/2026 10:00:00 AM",
+                "merchantReferenceId": "pay_fixture",
+                "signature": "h7uLcFdx5Ts4pO9FE+okCvQ4wM0YRaRlNS0wx7C6r9o=",
+                "paymentOperation": "Pay",
+                "language": "ar",
+                "callbackUrl": "https://shop.test/egypay/webhooks/x",
+                "returnUrl": "https://shop.test/egypay/return/x",
+                "customer": {
+                  "email": "customer@example.com",
+                  "phoneNumber": "01234567891"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.geidea.checkout.bnpl",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "bnpl",
+              "provider": "valu"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment-intent/api/v2/direct/session",
+            "fixture": "geidea/session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "geidea",
+          "reference": "pay_fixture",
+          "provider_reference": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+          "status": "pending",
+          "action": {
+            "type": "hosted_session",
+            "session_id": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+            "url": "https://www.merchant.geidea.net/hpp/checkout/?b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+            "script_url": "https://www.merchant.geidea.net/hpp/geideaCheckout.min.js",
+            "public_key": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.merchant.geidea.net/payment-intent/api/v2/direct/session",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Basic dGVzdC1wdWJsaWNfa2V5OnRlc3QtYXBpX3Bhc3N3b3Jk",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "amount": 100.0,
+                "currency": "EGP",
+                "timestamp": "12/18/2026 10:00:00 AM",
+                "merchantReferenceId": "pay_fixture",
+                "signature": "h7uLcFdx5Ts4pO9FE+okCvQ4wM0YRaRlNS0wx7C6r9o=",
+                "paymentOperation": "Pay",
+                "language": "ar",
+                "callbackUrl": "https://shop.test/egypay/webhooks/x",
+                "returnUrl": "https://shop.test/egypay/return/x",
+                "customer": {
+                  "email": "customer@example.com",
+                  "phoneNumber": "01234567891"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.geidea.checkout.bank_installments",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "bank_installments"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment-intent/api/v2/direct/session",
+            "fixture": "geidea/session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "geidea",
+          "reference": "pay_fixture",
+          "provider_reference": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+          "status": "pending",
+          "action": {
+            "type": "hosted_session",
+            "session_id": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+            "url": "https://www.merchant.geidea.net/hpp/checkout/?b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+            "script_url": "https://www.merchant.geidea.net/hpp/geideaCheckout.min.js",
+            "public_key": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.merchant.geidea.net/payment-intent/api/v2/direct/session",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Basic dGVzdC1wdWJsaWNfa2V5OnRlc3QtYXBpX3Bhc3N3b3Jk",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "amount": 100.0,
+                "currency": "EGP",
+                "timestamp": "12/18/2026 10:00:00 AM",
+                "merchantReferenceId": "pay_fixture",
+                "signature": "h7uLcFdx5Ts4pO9FE+okCvQ4wM0YRaRlNS0wx7C6r9o=",
+                "paymentOperation": "Pay",
+                "language": "ar",
+                "callbackUrl": "https://shop.test/egypay/webhooks/x",
+                "returnUrl": "https://shop.test/egypay/return/x",
+                "customer": {
+                  "email": "customer@example.com",
+                  "phoneNumber": "01234567891"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.geidea.checkout.apple_pay",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "apple_pay"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment-intent/api/v2/direct/session",
+            "fixture": "geidea/session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "geidea",
+          "reference": "pay_fixture",
+          "provider_reference": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+          "status": "pending",
+          "action": {
+            "type": "hosted_session",
+            "session_id": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+            "url": "https://www.merchant.geidea.net/hpp/checkout/?b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+            "script_url": "https://www.merchant.geidea.net/hpp/geideaCheckout.min.js",
+            "public_key": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.merchant.geidea.net/payment-intent/api/v2/direct/session",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Basic dGVzdC1wdWJsaWNfa2V5OnRlc3QtYXBpX3Bhc3N3b3Jk",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "amount": 100.0,
+                "currency": "EGP",
+                "timestamp": "12/18/2026 10:00:00 AM",
+                "merchantReferenceId": "pay_fixture",
+                "signature": "h7uLcFdx5Ts4pO9FE+okCvQ4wM0YRaRlNS0wx7C6r9o=",
+                "paymentOperation": "Pay",
+                "language": "ar",
+                "callbackUrl": "https://shop.test/egypay/webhooks/x",
+                "returnUrl": "https://shop.test/egypay/return/x",
+                "customer": {
+                  "email": "customer@example.com",
+                  "phoneNumber": "01234567891"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.geidea.inquire",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "invalid_request",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.geidea.inquire_after_webhook",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+          "transaction_id": "8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/pgw/api/v1/direct/order/*",
+            "fixture": "geidea/order.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "Success/Paid",
+          "reference": "pay_fixture",
+          "provider_reference": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+          "transaction_id": "8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "refunded": null,
+          "method": {
+            "type": "card"
+          },
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "https://api.merchant.geidea.net/pgw/api/v1/direct/order/8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Basic dGVzdC1wdWJsaWNfa2V5OnRlc3QtYXBpX3Bhc3N3b3Jk"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.geidea.refund",
+      "operation": "gateway.refund",
+      "input": {
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+          "transaction_id": "8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "refund": {
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          },
+          "reason": "requested_by_customer",
+          "refund_reference": "ref_fixture_1"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/pgw/api/v2/direct/refund",
+            "fixture": "geidea/refund.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "succeeded",
+          "provider_id": "8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d",
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.merchant.geidea.net/pgw/api/v2/direct/refund",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Basic dGVzdC1wdWJsaWNfa2V5OnRlc3QtYXBpX3Bhc3N3b3Jk",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "orderId": "8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d",
+                "refundAmount": 25.0,
+                "timestamp": "12/18/2026 10:00:00 AM",
+                "signature": "0XK+/b7H8ROFOZpuOVZcaut2FNhedBF0mIIzLyMHjbA="
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.geidea.void",
+      "operation": "gateway.void",
+      "input": {
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+          "transaction_id": "8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/pgw/api/v3/direct/void",
+            "fixture": "geidea/void.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "succeeded",
+          "provider_id": "8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.merchant.geidea.net/pgw/api/v3/direct/void",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Basic dGVzdC1wdWJsaWNfa2V5OnRlc3QtYXBpX3Bhc3N3b3Jk",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "orderId": "8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.geidea.capture",
+      "operation": "gateway.capture",
+      "input": {
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+          "transaction_id": "8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "capture",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.geidea.cancel",
+      "operation": "gateway.cancel",
+      "input": {
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+          "transaction_id": "8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/pgw/api/v1/direct/cancel",
+            "fixture": "geidea/cancel.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "succeeded",
+          "provider_id": "8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.merchant.geidea.net/pgw/api/v1/direct/cancel",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Basic dGVzdC1wdWJsaWNfa2V5OnRlc3QtYXBpX3Bhc3N3b3Jk",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "orderId": "8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d",
+                "reason": "CancelledByUser"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.geidea.complete",
+      "operation": "gateway.complete",
+      "input": {
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "complete",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.geidea.provider_methods",
+      "operation": "gateway.provider_methods",
+      "input": {
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "result": [],
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.geidea.charge_saved",
+      "operation": "gateway.charge_saved",
+      "input": {
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture_saved",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "card": {
+          "token": "tok_fixture",
+          "last_four": "4242",
+          "brand": "visa",
+          "expiry_month": null,
+          "expiry_year": null,
+          "provider_customer": "cus_fixture",
+          "kind": "card"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "charge_saved_card",
+        "requests": []
+      }
+    }
+  ]
+}

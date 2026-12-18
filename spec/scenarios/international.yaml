@@ -1,0 +1,130 @@
+# Standard setup, unless a scenario says otherwise:
+# - egypay's tables (spec/schema.yaml) migrated on a fresh database; the application URL is
+#   https://shop.test and egypay's routes are mounted under /egypay; the queue runs jobs
+#   synchronously and events are recorded by an event fake;
+# - the default gateway is `fake` (the fake driver, R18): checkout returns a redirect to
+#   https://fake.egypay.test/checkout/<reference> with provider_reference `fake_<reference>`; its
+#   webhooks are JSON bodies signed with the hex HMAC-SHA256 of the raw body in the header
+#   `x-egypay-fake-signature`, test secret `egypay-fake-webhook-secret`; "the paid webhook" of a
+#   payment is {"event_id": "evt_<reference>_paid", "reference", "transaction_id":
+#   "txn_<reference>", "status": "paid", "amount_minor", "currency"} for its amount; the provider
+#   side is scripted by the test (the status, amount and refunds an inquiry reports; the next error
+#   a call returns);
+# - amounts are minor units of EGP unless a currency is named; "a paid payment" is one checked out,
+#   then settled by an inquiry that reports paid.
+# Error names are the closed error codes; statuses are the payment_transactions.status values.
+#
+# Area setup: a database of its own with a real connection pool and a multi-threaded runtime;
+# the driver (`stripe` or `paypal`) configured from its test config
+# (spec/vectors/egypay/driver/<driver>.json) and its provider answered from spec/fixtures/<driver>.
+# Amounts are USD minor units. "Raced" means delivered by 16 concurrent tasks, one in four running
+# an inquiry (sync) instead; every delivery answers 200. "Paid once" means: the payment is `paid`,
+# payment_transaction_events has exactly one row moving it to `paid` from another status, and
+# payment_outbox has exactly one row of kind `status_changed` for it. PayPal runs with the key store
+# serving the test certificate (spec/fixtures/paypal/test-cert.pem) and webhook tolerance 0.
+
+area: international
+title: "Stripe and PayPal end to end"
+scenarios:
+  - id: S-INTL-001
+    title: "Stripe: parallel webhooks settle once, disputes fire once, refunds are counted once"
+    requirements: [R69, R81, R50, R33]
+    profile: extended
+    rust: tests/international.rs::parallel_stripe_webhooks_settle_once_and_disputes_fire_once
+    description: |
+      Given the area setup for `stripe`.
+      When a checkout of 2073 USD with reference pay_fixture is made,
+      Then its link is https://checkout.stripe.com/c/pay/cs_test_fixture and the create call carries
+      Stripe-Version 2026-12-16.endive and Idempotency-Key egypay:pay_fixture:checkout.
+      When the signed webhook_paid.json is raced, then delivered once more,
+      Then the payment is paid once, PaymentSucceeded was dispatched once and the amount is 2073 USD.
+      When the signed webhook_dispute.json is delivered by 16 concurrent tasks,
+      Then all answer 200 and PaymentDisputed was dispatched once.
+      When the paid body arrives with a Stripe-Signature made with another secret,
+      Then the response is 401.
+      When 500 is refunded with refund reference rf_stripe,
+      Then the refund succeeds and POST /v1/refunds carried Idempotency-Key egypay:rf_stripe:refund.
+      When a signed charge.refunded event (amount 2073, amount_refunded 500) is raced,
+      Then the payment is `partially_refunded` with refunded_minor 500.
+  - id: S-INTL-002
+    title: "Stripe: a card saved from the webhook alone is charged off-session"
+    requirements: [R69, R62]
+    profile: extended
+    rust: tests/international.rs::a_stripe_card_saved_from_the_webhook_alone_is_charged_off_session
+    description: |
+      Given the area setup for `stripe`.
+      When a save-card checkout of 2073 USD (reference pay_fixture, customer cust-1) is made,
+      Then the create form has customer_creation=always and
+      payment_intent_data[setup_future_usage]=off_session.
+      When its signed paid webhook arrives,
+      Then it answers 200 and the payment is paid once; the inquiry it made expands payment_intent,
+      payment_intent.latest_charge.balance_transaction and payment_intent.payment_method; the payment has
+      payer_country DE and a settled amount of 1983 USD; cust-1 has one saved card with provider customer
+      cus_test_fixture and last four 4242.
+      When the card is charged for 2073 USD (reference pay_charge),
+      Then the payment is `paid` at once, and POST /v1/payment_intents carried customer=cus_test_fixture,
+      payment_method=pm_test_fixture, off_session=true, confirm=true and Idempotency-Key
+      egypay:pay_charge:charge.
+  - id: S-INTL-003
+    title: "Stripe: a card from another country flags a payment settled by webhook, once"
+    requirements: [R78, R73, R50]
+    profile: extended
+    rust: tests/international.rs::a_card_from_another_country_flags_a_payment_settled_by_webhook
+    description: |
+      Given the area setup for `stripe` and the rule `world` (country exists → stripe, country_sensitive).
+      When a routed checkout of 2073 USD is made for customer country FR (key order-fr),
+      Then it uses routing_rule `world`.
+      When its signed paid webhook (card country DE) is delivered, then raced,
+      Then the payment is paid once with payer_country DE and needs_review set, and payment_outbox has
+      exactly one row of kind `needs_review` for it.
+  - id: S-INTL-004
+    title: "PayPal: parallel webhooks settle once; a forged delivery is refused"
+    requirements: [R70, R72, R50]
+    profile: extended
+    rust: tests/international.rs::parallel_paypal_webhooks_settle_once
+    description: |
+      Given the area setup for `paypal` and a checkout of 2073 USD with the PayPal fixtures' reference,
+      whose link is https://www.sandbox.paypal.com/checkoutnow?token=5O190127TN364715T.
+      When the recorded capture_completed delivery is raced, then delivered once more,
+      Then the payment is paid once and PaymentSucceeded was dispatched once.
+      When the same delivery arrives with one body byte flipped,
+      Then the response is 401.
+  - id: S-INTL-005
+    title: "PayPal: an approved order is captured once; refunds and reversals"
+    requirements: [R70, R71, R81, R33]
+    profile: extended
+    rust: tests/international.rs::an_approved_paypal_order_is_captured_once
+    description: |
+      Given the area setup for `paypal` and the started checkout of S-INTL-004, approved by the payer.
+      When 16 inquiries (sync) run concurrently,
+      Then the payment is paid once; exactly one POST …/capture was sent, with PayPal-Request-Id
+      egypay:<reference>:complete; PaymentSucceeded was dispatched once; the payment has payer_country
+      DE, settled amount 1970 USD and transaction_id 2GG279541U471931P.
+      When 500 is refunded with refund reference rf_paypal,
+      Then it succeeds through POST /v2/payments/captures/2GG279541U471931P/refund with PayPal-Request-Id
+      egypay:rf_paypal:refund.
+      When the capture_refunded delivery is raced,
+      Then the payment is `partially_refunded` with refunded_minor 500.
+      When the capture_reversed delivery is delivered by 16 concurrent tasks,
+      Then all answer 200 and PaymentDisputed was dispatched once.
+      And at most one OAuth token request was made.
+  - id: S-INTL-006
+    title: "PayPal: parallel approvals capture once"
+    requirements: [R70, R71, R50]
+    profile: extended
+    rust: tests/international.rs::parallel_paypal_approvals_capture_once
+    description: |
+      Given the area setup for `paypal` and the started checkout of S-INTL-004.
+      When the order_approved delivery is raced,
+      Then the payment is paid once, exactly one capture call was sent and PaymentSucceeded was
+      dispatched once.
+  - id: S-INTL-007
+    title: "PayPal: a payer from another country is flagged once"
+    requirements: [R78, R70, R50]
+    profile: extended
+    rust: tests/international.rs::a_paypal_payer_from_another_country_is_flagged_once
+    description: |
+      Given the area setup for `paypal` and the rule `world` (country exists → paypal, country_sensitive).
+      When a routed checkout of 2073 USD is made for FR (key order-fr) and 16 inquiries run concurrently,
+      Then every inquiry succeeds; the payment is paid once with one capture call, payer_country DE and
+      needs_review set; payment_outbox has exactly one `needs_review` row for it.

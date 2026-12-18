@@ -1,0 +1,165 @@
+# Standard setup, unless a scenario says otherwise:
+# - egypay's tables (spec/schema.yaml) migrated on a fresh database; the application URL is
+#   https://shop.test and egypay's routes are mounted under /egypay; the queue runs jobs
+#   synchronously and events are recorded by an event fake;
+# - the default gateway is `fake` (the fake driver, R18): checkout returns a redirect to
+#   https://fake.egypay.test/checkout/<reference> with provider_reference `fake_<reference>`; its
+#   webhooks are JSON bodies signed with the hex HMAC-SHA256 of the raw body in the header
+#   `x-egypay-fake-signature`, test secret `egypay-fake-webhook-secret`; "the paid webhook" of a
+#   payment is {"event_id": "evt_<reference>_paid", "reference", "transaction_id":
+#   "txn_<reference>", "status": "paid", "amount_minor", "currency"} for its amount; the provider
+#   side is scripted by the test (the status, amount and refunds an inquiry reports; the next error
+#   a call returns);
+# - amounts are minor units of EGP unless a currency is named; "a paid payment" is one checked out,
+#   then settled by an inquiry that reports paid.
+# Error names are the closed error codes; statuses are the payment_transactions.status values.
+
+area: payments
+title: "Payments, refunds and the status machine"
+scenarios:
+  - id: S-PAY-001
+    title: "Checkout stores a pending payment with its action and history"
+    requirements: [R1, R7, R31, R26]
+    profile: core
+    rust: tests/payments.rs::checkout_stores_a_pending_payment_with_its_action
+    description: |
+      Given the standard setup.
+      When a checkout of 15000 EGP with description "Course" and metadata {"order_id": 42} is made on `fake`,
+      Then it is not a replay; the payment is `pending`, its reference starts with `pay_`, its
+      provider_reference is `fake_<reference>`, its metadata keeps order_id 42, and the frontend view's
+      `link` is https://fake.egypay.test/checkout/<reference>.
+      And the driver was given webhook_url https://shop.test/egypay/webhooks/fake and return_url
+      https://shop.test/egypay/return/fake (egypay's routes by default).
+      And finding the reference returns amount 15000 EGP; its history (payment_transaction_events) has
+      exactly one row with to_status `pending` and source `checkout`.
+      And finding `pay_missing` fails with `not_found`.
+  - id: S-PAY-002
+    title: "Idempotency keys replay, conflict, and allow a retry only after a clear refusal"
+    requirements: [R32, R42]
+    profile: core
+    rust: tests/payments.rs::idempotency_keys_replay_conflict_and_allow_retry_after_failure
+    description: |
+      Given the standard setup.
+      When a checkout of 9900 with idempotency_key "order-1" is made twice,
+      Then the second is a replay with the same reference and the same action, and the provider was
+      called once. A checkout of 10000 with "order-1" fails with `idempotency_conflict` (key "order-1").
+      When the provider refuses the next checkout with HTTP 422 (key "order-2", 1000),
+      Then the call fails with `provider`, the row is failed, and the same key retried is a new
+      (non-replayed) `pending` checkout.
+      When the provider answers the next checkout with HTTP 502 (key "order-3"),
+      Then the call fails with `provider`, the row stays pending (the provider may have created the
+      payment; reconciliation decides) and the same key again fails with `invalid_state` without a call.
+      And a checkout reusing an existing payment reference fails with `invalid_request`.
+  - id: S-PAY-003
+    title: "Inquiries settle with events and never move a payment backwards"
+    requirements: [R5, R26, R27]
+    profile: core
+    rust: tests/payments.rs::inquiries_settle_with_events_and_never_go_backwards
+    description: |
+      Given a checkout of 5000 whose provider reports paid,
+      When the payment is synced (inquiry),
+      Then it is `paid` with paid_at set; PaymentSucceeded was dispatched once and PaymentStatusChanged
+      from pending to paid.
+      When the provider then reports failed and the payment is synced again,
+      Then it stays `paid`, PaymentSucceeded is still dispatched once, and the history has 2 rows.
+  - id: S-PAY-004
+    title: "A different amount is recorded and never settled"
+    requirements: [R23, R49]
+    profile: core
+    rust: tests/payments.rs::a_different_amount_is_recorded_and_never_settled
+    description: |
+      Given a checkout of 50000 whose provider reports paid with amount 100,
+      When the payment is synced,
+      Then it stays `pending`, last_error contains "amount mismatch", AmountMismatch was dispatched with
+      expected 50000 EGP and received 100 EGP, PaymentSucceeded was not dispatched, and the last history
+      row's note contains "amount mismatch".
+  - id: S-PAY-005
+    title: "Refunds are reserved, bounded, idempotent and tracked"
+    requirements: [R33, R27]
+    profile: core
+    rust: tests/payments.rs::refunds_are_reserved_bounded_idempotent_and_tracked
+    description: |
+      Given a paid payment of 10000.
+      When 3000 is refunded with refund_reference "r-1",
+      Then the refund status is `succeeded`, the payment is `partially_refunded` with refunded_minor 3000,
+      and the provider got one refund of 3000.
+      When "r-1" is refunded again with 3000, the first refund (same id) is returned and the provider is
+      not called again; with 3100 it fails with `idempotency_conflict`.
+      A refund of 7001 fails with `refund_exceeds_paid`; a refund in USD fails with `invalid_request`.
+      Refunds of 2000 then 5000 make it `partially_refunded` (5000) then `refunded` with nothing
+      refundable; there are 3 payment_refunds rows and PaymentRefunded was dispatched 3 times.
+      A further refund of 1 fails with `invalid_state`.
+  - id: S-PAY-006
+    title: "A refund the provider refuses releases its reservation"
+    requirements: [R33]
+    profile: core
+    rust: tests/payments.rs::a_failed_provider_refund_releases_the_reservation
+    description: |
+      Given a paid payment of 10000 and a provider that refuses the next refund with HTTP 400
+      (code refund_rejected),
+      When 10000 is refunded,
+      Then it fails with `provider` and the payment_refunds row is `failed`.
+      And refunding 10000 again succeeds and the payment is `refunded`.
+  - id: S-PAY-007
+    title: "Void, capture, cancel and manual marks follow the status machine"
+    requirements: [R5, R26, R1]
+    profile: core
+    rust: tests/payments.rs::void_capture_cancel_and_manual_marks_follow_the_status_machine
+    description: |
+      Given the standard setup.
+      When a pending payment of 1000 is voided or captured,
+      Then both fail with `invalid_state`; cancelling it makes it `cancelled` with cancelled_at set.
+      When a payment of 2000 the provider reports authorized is synced, captured (full amount) and then
+      voided,
+      Then it is `paid` after the capture and `voided` after the void; the provider got one void for that
+      reference.
+      When a pending payment of 3000 is marked paid manually with the note "paid at the branch",
+      Then it is `paid`; its last history row has that note and source `manual`.
+      When it is then marked `pending`,
+      Then that fails with `invalid_state`.
+  - id: S-PAY-008
+    title: "Reconcile inquires stale open payments only"
+    requirements: [R34, R56]
+    profile: core
+    rust: tests/payments.rs::reconcile_inquires_stale_open_payments
+    description: |
+      Given two pending payments (1000 and 2000) whose provider reports paid and expired.
+      When reconcile runs right away (older than 15 minutes, limit 100),
+      Then it checks 0.
+      When the clock moves 20 minutes and reconcile runs again,
+      Then it checks 2 and changes 2: the first is `paid`, the second `expired`.
+  - id: S-PAY-009
+    title: "An ambiguous refund failure keeps the reservation until the provider confirms"
+    requirements: [R33, R42]
+    profile: core
+    rust: tests/payments.rs::an_ambiguous_refund_failure_keeps_the_reservation
+    description: |
+      Given a paid payment of 10000 and a provider call that times out after connecting.
+      When 10000 is refunded with refund_reference "r-timeout",
+      Then it fails with `http` and the payment_refunds row stays `pending`.
+      And a refund of 100 fails with `refund_exceeds_paid` (the pending reservation counts).
+      When the refund "r-timeout" is completed as succeeded,
+      Then it is `succeeded` and the payment is `refunded`.
+  - id: S-PAY-010
+    title: "A refund an inquiry already counted is not counted twice"
+    requirements: [R33]
+    profile: core
+    rust: tests/payments.rs::a_refund_an_inquiry_already_counted_is_not_counted_twice
+    description: |
+      Given a paid payment of 10000 and a refund of 3000 (refund_reference "r-late") that timed out
+      while the provider did refund it.
+      When an inquiry reports a refunded total of 3000,
+      Then the payment is `partially_refunded` with refunded_minor 3000.
+      When "r-late" is completed as succeeded,
+      Then refunded_minor is still 3000 and the status `partially_refunded`.
+  - id: S-PAY-011
+    title: "Provider calls are refused inside a database transaction"
+    requirements: [R52]
+    profile: core
+    rust: tests/payments.rs::provider_calls_are_refused_inside_a_database_transaction
+    description: |
+      Given the fake gateway.
+      When a checkout of 10000 runs inside an egypay database transaction,
+      Then it fails with `framework` and the provider received no request.
+      When the same checkout runs outside any transaction,
+      Then the provider receives it.

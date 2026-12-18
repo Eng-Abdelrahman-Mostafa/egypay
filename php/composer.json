@@ -1,0 +1,45 @@
+{
+    "name": "eng-abdelrahman-mostafa/egypay",
+    "description": "Egyptian and international payment gateways for Laravel: Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs, XPay, MyFatoorah, Stripe and PayPal, with webhooks that fail closed and settle exactly once.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["laravel", "payments", "egypt", "paymob", "fawry", "kashier", "webhooks"],
+    "homepage": "https://github.com/Eng-Abdelrahman-Mostafa/egypay",
+    "authors": [
+        {"name": "Abdelrahman Mostafa", "homepage": "https://github.com/Eng-Abdelrahman-Mostafa"}
+    ],
+    "support": {
+        "issues": "https://github.com/Eng-Abdelrahman-Mostafa/egypay/issues",
+        "source": "https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/php"
+    },
+    "funding": [
+        {"type": "github", "url": "https://github.com/sponsors/Eng-Abdelrahman-Mostafa"},
+        {"type": "other", "url": "https://mostafawave675.gumroad.com/l/avbnlr"}
+    ],
+    "require": {
+        "php": "^8.3",
+        "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Egypay\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Egypay\\EgypayServiceProvider"
+            ]
+        },
+        "egypay": {
+            "spec": "1.0.0"
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "config": {
+        "sort-packages": true
+    }
+}

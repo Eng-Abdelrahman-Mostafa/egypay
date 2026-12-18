@@ -1,0 +1,16 @@
+{
+  "responseMessage": "Success",
+  "detailedResponseMessage": "The operation was successful",
+  "language": "en",
+  "responseCode": "000",
+  "detailedResponseCode": "000",
+  "session": {
+    "id": "b4c0a1d2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+    "amount": 100.0,
+    "currency": "EGP",
+    "merchantReferenceId": "pay_fixture",
+    "status": "Initiated",
+    "paymentOperation": "Pay",
+    "expiryDate": "2024-02-21T06:16:48.000Z"
+  }
+}

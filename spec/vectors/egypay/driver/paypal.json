@@ -1,0 +1,866 @@
+{
+  "format": "1",
+  "suite": "egypay.driver.paypal",
+  "profile": "extended",
+  "notes": "What the `paypal` driver sends for each operation and what it makes of the provider's documented answers. `responses` are the provider's answers by URL pattern (first match wins, `*` matches anything; fixtures under spec/fixtures); `expected.requests` are the HTTP calls in order (JSON bodies compared as JSON, form bodies as ordered pairs; headers the HTTP client adds itself are left out); `expected.result` is the normalised outcome without the redacted raw payloads, or `expected.error` the closed error code. Operations the provider has no API for return `unsupported`.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: every Gateway operation of the driver through the HTTP fake; tests/providers.rs asserts the same facts"
+  },
+  "cases": [
+    {
+      "id": "egypay.driver.paypal.checkout.default",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "paypal",
+          "driver": "paypal",
+          "mode": "sandbox",
+          "credentials": {
+            "client_id": "test-client_id",
+            "client_secret": "test-client_secret"
+          },
+          "options": {
+            "webhook_id": "1JE4291016473214C"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "AUD"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/oauth2/token",
+            "fixture": "paypal/oauth_token.json"
+          },
+          {
+            "pattern": "*/v2/checkout/orders",
+            "fixture": "paypal/order_create.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "paypal",
+          "reference": "pay_fixture",
+          "provider_reference": "5O190127TN364715T",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://www.sandbox.paypal.com/checkoutnow?token=5O190127TN364715T"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "AUD"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api-m.sandbox.paypal.com/v2/checkout/orders",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer A21AA_test_fixture_token",
+              "paypal-request-id": "egypay:pay_fixture:create",
+              "prefer": "return=representation",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "intent": "CAPTURE",
+                "purchase_units": [
+                  {
+                    "reference_id": "default",
+                    "custom_id": "pay_fixture",
+                    "invoice_id": "pay_fixture",
+                    "amount": {
+                      "currency_code": "AUD",
+                      "value": "100.00"
+                    },
+                    "description": "Order 1001"
+                  }
+                ],
+                "payment_source": {
+                  "paypal": {
+                    "experience_context": {
+                      "user_action": "PAY_NOW",
+                      "shipping_preference": "NO_SHIPPING",
+                      "locale": "ar-EG",
+                      "return_url": "https://shop.test/egypay/return/x",
+                      "cancel_url": "https://shop.test/egypay/return/x?cancelled=1"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paypal.checkout.paypal",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "paypal",
+          "driver": "paypal",
+          "mode": "sandbox",
+          "credentials": {
+            "client_id": "test-client_id",
+            "client_secret": "test-client_secret"
+          },
+          "options": {
+            "webhook_id": "1JE4291016473214C"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "AUD"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "paypal"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/oauth2/token",
+            "fixture": "paypal/oauth_token.json"
+          },
+          {
+            "pattern": "*/v2/checkout/orders",
+            "fixture": "paypal/order_create.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "paypal",
+          "reference": "pay_fixture",
+          "provider_reference": "5O190127TN364715T",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://www.sandbox.paypal.com/checkoutnow?token=5O190127TN364715T"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "AUD"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api-m.sandbox.paypal.com/v2/checkout/orders",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer A21AA_test_fixture_token",
+              "paypal-request-id": "egypay:pay_fixture:create",
+              "prefer": "return=representation",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "intent": "CAPTURE",
+                "purchase_units": [
+                  {
+                    "reference_id": "default",
+                    "custom_id": "pay_fixture",
+                    "invoice_id": "pay_fixture",
+                    "amount": {
+                      "currency_code": "AUD",
+                      "value": "100.00"
+                    },
+                    "description": "Order 1001"
+                  }
+                ],
+                "payment_source": {
+                  "paypal": {
+                    "experience_context": {
+                      "user_action": "PAY_NOW",
+                      "shipping_preference": "NO_SHIPPING",
+                      "locale": "ar-EG",
+                      "return_url": "https://shop.test/egypay/return/x",
+                      "cancel_url": "https://shop.test/egypay/return/x?cancelled=1"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paypal.checkout.save_card",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "paypal",
+          "driver": "paypal",
+          "mode": "sandbox",
+          "credentials": {
+            "client_id": "test-client_id",
+            "client_secret": "test-client_secret"
+          },
+          "options": {
+            "webhook_id": "1JE4291016473214C"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "AUD"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "card"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {
+            "save_card": true
+          },
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/oauth2/token",
+            "fixture": "paypal/oauth_token.json"
+          },
+          {
+            "pattern": "*/v2/checkout/orders",
+            "fixture": "paypal/order_create.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "paypal",
+          "reference": "pay_fixture",
+          "provider_reference": "5O190127TN364715T",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://www.sandbox.paypal.com/checkoutnow?token=5O190127TN364715T"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "AUD"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api-m.sandbox.paypal.com/v2/checkout/orders",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer A21AA_test_fixture_token",
+              "paypal-request-id": "egypay:pay_fixture:create",
+              "prefer": "return=representation",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "intent": "CAPTURE",
+                "purchase_units": [
+                  {
+                    "reference_id": "default",
+                    "custom_id": "pay_fixture",
+                    "invoice_id": "pay_fixture",
+                    "amount": {
+                      "currency_code": "AUD",
+                      "value": "100.00"
+                    },
+                    "description": "Order 1001"
+                  }
+                ],
+                "payment_source": {
+                  "paypal": {
+                    "experience_context": {
+                      "user_action": "PAY_NOW",
+                      "shipping_preference": "NO_SHIPPING",
+                      "locale": "ar-EG",
+                      "return_url": "https://shop.test/egypay/return/x",
+                      "cancel_url": "https://shop.test/egypay/return/x?cancelled=1"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paypal.inquire",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "paypal",
+          "driver": "paypal",
+          "mode": "sandbox",
+          "credentials": {
+            "client_id": "test-client_id",
+            "client_secret": "test-client_secret"
+          },
+          "options": {
+            "webhook_id": "1JE4291016473214C"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "5O190127TN364715T",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "AUD"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/oauth2/token",
+            "fixture": "paypal/oauth_token.json"
+          },
+          {
+            "pattern": "*/v2/checkout/orders/*",
+            "fixture": "paypal/order.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "pending",
+          "raw_status": "APPROVED",
+          "reference": "pay_ABCDEFGHJKMNPQRSTVWXYZ23",
+          "provider_reference": "5O190127TN364715T",
+          "transaction_id": null,
+          "amount": null,
+          "refunded": null,
+          "method": {
+            "type": "paypal"
+          },
+          "card": null,
+          "completion": "capture",
+          "payer_country": "DE",
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "https://api-m.sandbox.paypal.com/v2/checkout/orders/5O190127TN364715T",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer A21AA_test_fixture_token"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paypal.refund",
+      "operation": "gateway.refund",
+      "input": {
+        "config": {
+          "name": "paypal",
+          "driver": "paypal",
+          "mode": "sandbox",
+          "credentials": {
+            "client_id": "test-client_id",
+            "client_secret": "test-client_secret"
+          },
+          "options": {
+            "webhook_id": "1JE4291016473214C"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "5O190127TN364715T",
+          "transaction_id": "5O190127TN364715T",
+          "amount": {
+            "minor": "10000",
+            "currency": "AUD"
+          },
+          "save_card_for": null
+        },
+        "refund": {
+          "amount": {
+            "minor": "2500",
+            "currency": "AUD"
+          },
+          "reason": "requested_by_customer",
+          "refund_reference": "ref_fixture_1"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/oauth2/token",
+            "fixture": "paypal/oauth_token.json"
+          },
+          {
+            "pattern": "*/v2/payments/captures/*/refund",
+            "fixture": "paypal/refund.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "succeeded",
+          "provider_id": "1JU08902781691411",
+          "amount": {
+            "minor": "2500",
+            "currency": "AUD"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api-m.sandbox.paypal.com/v2/payments/captures/5O190127TN364715T/refund",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer A21AA_test_fixture_token",
+              "paypal-request-id": "egypay:ref_fixture_1:refund",
+              "prefer": "return=representation",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "amount": {
+                  "currency_code": "AUD",
+                  "value": "25.00"
+                },
+                "invoice_id": "ref_fixture_1",
+                "note_to_payer": "requested_by_customer"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paypal.void",
+      "operation": "gateway.void",
+      "input": {
+        "config": {
+          "name": "paypal",
+          "driver": "paypal",
+          "mode": "sandbox",
+          "credentials": {
+            "client_id": "test-client_id",
+            "client_secret": "test-client_secret"
+          },
+          "options": {
+            "webhook_id": "1JE4291016473214C"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "5O190127TN364715T",
+          "transaction_id": "5O190127TN364715T",
+          "amount": {
+            "minor": "10000",
+            "currency": "AUD"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/oauth2/token",
+            "fixture": "paypal/oauth_token.json"
+          }
+        ]
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "void",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.paypal.capture",
+      "operation": "gateway.capture",
+      "input": {
+        "config": {
+          "name": "paypal",
+          "driver": "paypal",
+          "mode": "sandbox",
+          "credentials": {
+            "client_id": "test-client_id",
+            "client_secret": "test-client_secret"
+          },
+          "options": {
+            "webhook_id": "1JE4291016473214C"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "5O190127TN364715T",
+          "transaction_id": "5O190127TN364715T",
+          "amount": {
+            "minor": "10000",
+            "currency": "AUD"
+          },
+          "save_card_for": null
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "AUD"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/oauth2/token",
+            "fixture": "paypal/oauth_token.json"
+          }
+        ]
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "capture",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.paypal.cancel",
+      "operation": "gateway.cancel",
+      "input": {
+        "config": {
+          "name": "paypal",
+          "driver": "paypal",
+          "mode": "sandbox",
+          "credentials": {
+            "client_id": "test-client_id",
+            "client_secret": "test-client_secret"
+          },
+          "options": {
+            "webhook_id": "1JE4291016473214C"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "5O190127TN364715T",
+          "transaction_id": "5O190127TN364715T",
+          "amount": {
+            "minor": "10000",
+            "currency": "AUD"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/oauth2/token",
+            "fixture": "paypal/oauth_token.json"
+          }
+        ]
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "cancel",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.paypal.complete",
+      "operation": "gateway.complete",
+      "input": {
+        "config": {
+          "name": "paypal",
+          "driver": "paypal",
+          "mode": "sandbox",
+          "credentials": {
+            "client_id": "test-client_id",
+            "client_secret": "test-client_secret"
+          },
+          "options": {
+            "webhook_id": "1JE4291016473214C"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "5O190127TN364715T",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "AUD"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/oauth2/token",
+            "fixture": "paypal/oauth_token.json"
+          },
+          {
+            "pattern": "*/v2/checkout/orders/*/capture",
+            "fixture": "paypal/order_capture.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "COMPLETED:COMPLETED",
+          "reference": "pay_ABCDEFGHJKMNPQRSTVWXYZ23",
+          "provider_reference": "5O190127TN364715T",
+          "transaction_id": "2GG279541U471931P",
+          "amount": {
+            "minor": "2073",
+            "currency": "USD"
+          },
+          "refunded": null,
+          "method": {
+            "type": "paypal"
+          },
+          "card": null,
+          "completion": null,
+          "payer_country": "DE",
+          "settled": {
+            "minor": "1970",
+            "currency": "USD"
+          },
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api-m.sandbox.paypal.com/v2/checkout/orders/5O190127TN364715T/capture",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer A21AA_test_fixture_token",
+              "paypal-request-id": "egypay:pay_fixture:complete",
+              "prefer": "return=representation",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {}
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paypal.provider_methods",
+      "operation": "gateway.provider_methods",
+      "input": {
+        "config": {
+          "name": "paypal",
+          "driver": "paypal",
+          "mode": "sandbox",
+          "credentials": {
+            "client_id": "test-client_id",
+            "client_secret": "test-client_secret"
+          },
+          "options": {
+            "webhook_id": "1JE4291016473214C"
+          }
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "AUD"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/oauth2/token",
+            "fixture": "paypal/oauth_token.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": [],
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.paypal.charge_saved",
+      "operation": "gateway.charge_saved",
+      "input": {
+        "config": {
+          "name": "paypal",
+          "driver": "paypal",
+          "mode": "sandbox",
+          "credentials": {
+            "client_id": "test-client_id",
+            "client_secret": "test-client_secret"
+          },
+          "options": {
+            "webhook_id": "1JE4291016473214C"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture_saved",
+          "amount": {
+            "minor": "10000",
+            "currency": "AUD"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "card": {
+          "token": "tok_fixture",
+          "last_four": "4242",
+          "brand": "visa",
+          "expiry_month": null,
+          "expiry_year": null,
+          "provider_customer": "cus_fixture",
+          "kind": "card"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v1/oauth2/token",
+            "fixture": "paypal/oauth_token.json"
+          },
+          {
+            "pattern": "*/v2/checkout/orders",
+            "fixture": "paypal/order_create.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "paypal",
+          "reference": "pay_fixture_saved",
+          "provider_reference": "5O190127TN364715T",
+          "status": "pending",
+          "action": {
+            "type": "await_approval",
+            "channel": "paypal",
+            "qr_code": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "AUD"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api-m.sandbox.paypal.com/v2/checkout/orders",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer A21AA_test_fixture_token",
+              "paypal-request-id": "egypay:pay_fixture_saved:create",
+              "prefer": "return=representation",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "intent": "CAPTURE",
+                "purchase_units": [
+                  {
+                    "reference_id": "default",
+                    "custom_id": "pay_fixture_saved",
+                    "invoice_id": "pay_fixture_saved",
+                    "amount": {
+                      "currency_code": "AUD",
+                      "value": "100.00"
+                    }
+                  }
+                ],
+                "payment_source": {
+                  "paypal": {
+                    "vault_id": "tok_fixture"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

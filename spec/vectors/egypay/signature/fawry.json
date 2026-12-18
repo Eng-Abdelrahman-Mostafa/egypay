@@ -1,0 +1,94 @@
+{
+  "format": "1",
+  "suite": "egypay.signature.fawry",
+  "operation": "signature.fawry",
+  "profile": "core",
+  "notes": "Fawry signature strings (the signature is hex SHA-256 of the string followed by the secure key). Functions: notification_string (payload: a V2 server notification → expected.message: fawryRefNumber, merchantRefNumber, paymentAmount and orderAmount with exactly two decimals, orderStatus, paymentMethod, paymentRefrenceNumber) and checkout_string (merchant_code, reference, profile, return_url, items [{id, name, unit_price money, quantity}] → message: the four fields then `id + quantity + unit price (two decimals)` per item, items sorted by id).",
+  "provenance": {
+    "proof": "reference-implementation",
+    "source": "Fawry V2 notification and hosted-checkout docs; rust: drivers/fawry.rs tests",
+    "cross_check": "n/a (string only)"
+  },
+  "cases": [
+    {
+      "id": "egypay.signature.fawry.notification.documented_order",
+      "input": {
+        "function": "notification_string",
+        "payload": {
+          "requestId": "c72827d084ea4b88949d91dd2db4996e",
+          "fawryRefNumber": "970177",
+          "merchantRefNumber": "pay_fawry1",
+          "customerMobile": "01004545545",
+          "customerMail": "fawry@fawry.com",
+          "paymentAmount": 152.0,
+          "orderAmount": 150,
+          "fawryFees": 2.0,
+          "orderStatus": "PAID",
+          "paymentMethod": "PAYATFAWRY",
+          "paymentTime": 1607879720568,
+          "paymentRefrenceNumber": "1234567"
+        }
+      },
+      "expected": {
+        "message": "970177pay_fawry1152.00150.00PAIDPAYATFAWRY1234567"
+      }
+    },
+    {
+      "id": "egypay.signature.fawry.notification.string_amounts_and_missing_field",
+      "input": {
+        "function": "notification_string",
+        "payload": {
+          "requestId": "c72827d084ea4b88949d91dd2db4996e",
+          "fawryRefNumber": "970177",
+          "merchantRefNumber": "pay_fawry1",
+          "customerMobile": "01004545545",
+          "customerMail": "fawry@fawry.com",
+          "paymentAmount": "152.5",
+          "fawryFees": 2.0,
+          "orderStatus": "PAID",
+          "paymentMethod": "PAYATFAWRY",
+          "paymentTime": 1607879720568,
+          "paymentRefrenceNumber": "1234567"
+        }
+      },
+      "expected": {
+        "message": "970177pay_fawry1152.50PAIDPAYATFAWRY1234567"
+      },
+      "proof": "reference-implementation",
+      "note": "A string amount is read as a decimal; a missing amount or text field signs empty."
+    },
+    {
+      "id": "egypay.signature.fawry.checkout.items_sorted_by_id",
+      "input": {
+        "function": "checkout_string",
+        "merchant_code": "M1",
+        "reference": "pay_1",
+        "profile": "",
+        "return_url": "https://r",
+        "items": [
+          {
+            "id": "b",
+            "name": "B",
+            "unit_price": {
+              "minor": "1000",
+              "currency": "EGP"
+            },
+            "quantity": 2
+          },
+          {
+            "id": "a",
+            "name": "A",
+            "unit_price": {
+              "minor": "550",
+              "currency": "EGP"
+            },
+            "quantity": 1
+          }
+        ]
+      },
+      "expected": {
+        "message": "M1pay_1https://ra15.50b210.00"
+      }
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+# Standard setup, unless a scenario says otherwise:
+# - egypay's tables (spec/schema.yaml) migrated on a fresh database; the application URL is
+#   https://shop.test and egypay's routes are mounted under /egypay; the queue runs jobs
+#   synchronously and events are recorded by an event fake;
+# - the default gateway is `fake` (the fake driver, R18): checkout returns a redirect to
+#   https://fake.egypay.test/checkout/<reference> with provider_reference `fake_<reference>`; its
+#   webhooks are JSON bodies signed with the hex HMAC-SHA256 of the raw body in the header
+#   `x-egypay-fake-signature`, test secret `egypay-fake-webhook-secret`; "the paid webhook" of a
+#   payment is {"event_id": "evt_<reference>_paid", "reference", "transaction_id":
+#   "txn_<reference>", "status": "paid", "amount_minor", "currency"} for its amount; the provider
+#   side is scripted by the test (the status, amount and refunds an inquiry reports; the next error
+#   a call returns);
+# - amounts are minor units of EGP unless a currency is named; "a paid payment" is one checked out,
+#   then settled by an inquiry that reports paid.
+# Error names are the closed error codes; statuses are the payment_transactions.status values.
+
+area: concurrency
+title: "Concurrency: exactly-once settlement on a real connection pool"
+scenarios:
+  - id: S-CONC-001
+    title: "Identical webhooks delivered in parallel settle once"
+    requirements: [R25, R26, R50, R51]
+    profile: core
+    rust: tests/concurrency.rs::identical_webhooks_in_parallel_settle_once
+    description: |
+      Given a pending payment of 12000.
+      When its paid webhook is handled 12 times concurrently (one task each, multi-threaded),
+      Then every delivery answers 200; the payment is `paid`; payment_transaction_events has exactly one
+      row moving it to `paid` (from another status); payment_outbox has exactly one row of kind
+      `status_changed` for it; PaymentSucceeded was dispatched once; payment_webhook_receipts has one row.
+  - id: S-CONC-002
+    title: "Distinct events racing to paid, with an inquiry, settle once"
+    requirements: [R26, R50, R51]
+    profile: core
+    rust: tests/concurrency.rs::distinct_events_racing_to_paid_settle_once
+    description: |
+      Given a pending payment of 13000 the provider reports paid.
+      When 12 signed paid webhooks with distinct event_ids (evt_0…evt_11) are handled concurrently while
+      an inquiry (sync) runs,
+      Then all answer 200, the payment is `paid` with exactly one transition row to `paid`, exactly one
+      `status_changed` outbox row, and one PaymentSucceeded.
+  - id: S-CONC-003
+    title: "Out-of-order webhooks never move a payment backwards"
+    requirements: [R26]
+    profile: core
+    rust: tests/concurrency.rs::out_of_order_webhooks_never_move_a_payment_backwards
+    description: |
+      Given a pending payment of 14000.
+      When signed webhooks with statuses paid, pending, failed (distinct event ids) are handled in that order,
+      Then each answers 200, the payment is `paid`, and PaymentStatusChanged was dispatched once.
+  - id: S-CONC-004
+    title: "Forged webhooks are rejected and never stored"
+    requirements: [R21, R48, R53]
+    profile: core
+    rust: tests/concurrency.rs::forged_webhooks_are_rejected_and_never_stored
+    description: |
+      Given a pending payment of 15000.
+      A body signed with another secret, a valid signature (for another body) over this body, an
+      unsigned body, and a non-hex signature "zz" each answer 401.
+      Then payment_webhook_receipts is empty, the payment is `pending`, WebhookRejected was dispatched
+      4 times, PaymentSucceeded never.
+  - id: S-CONC-005
+    title: "A webhook for another gateway's payment is ignored"
+    requirements: [R48, R24]
+    profile: core
+    rust: tests/concurrency.rs::a_webhook_for_another_gateway_s_payment_is_ignored
+    description: |
+      Given two gateways, `fake` and `backup` (driver fake, same secret), and a payment of 16000 on `fake`.
+      When its paid webhook, validly signed, is handled by `backup`,
+      Then it answers 200 and the payment stays `pending` (a gateway only settles its own payments).
+  - id: S-CONC-006
+    title: "The single callback URL identifies the gateway by signature"
+    requirements: [R55]
+    profile: extended
+    rust: tests/concurrency.rs::the_single_callback_url_identifies_the_gateway_by_signature
+    description: |
+      Given gateways `fake` (secret egypay-fake-webhook-secret) and `backup` (fake driver, secret
+      "backup-secret"), EGYPAY_CALLBACK_GATEWAYS=fake,backup, and a payment of 17000 on `backup`.
+      When its paid body signed with fake's secret is sent to the single callback URL,
+      Then it answers 200 and the payment stays `pending` (fake verifies it but does not own the payment).
+      When it is signed with "nobody",
+      Then it answers 401.
+      When it is signed with "backup-secret",
+      Then it answers 200 and the payment is `paid`.
+  - id: S-CONC-007
+    title: "Parallel webhooks and inquiries settle exactly once (own pool)"
+    requirements: [R25, R26, R50, R51]
+    profile: core
+    rust: tests/race.rs::parallel_webhooks_settle_exactly_once
+    description: |
+      Given a database of its own with a real connection pool and a pending payment of 50000 the
+      provider reports paid.
+      When 16 tasks run concurrently — a third deliver the identical paid webhook, a third deliver
+      distinct signed paid events, a third run an inquiry —
+      Then all answer 200; the payment is `paid` with exactly one transition row to `paid`, one
+      `status_changed` outbox row, and one PaymentSucceeded.
+  - id: S-CONC-008
+    title: "Parallel refunds never exceed the payment"
+    requirements: [R33]
+    profile: core
+    rust: tests/race.rs::parallel_refunds_never_exceed_the_payment
+    description: |
+      Given a database of its own with a real connection pool and a paid payment of 10000.
+      When 16 refunds of 3000 run concurrently, each with its own refund_reference,
+      Then exactly 3 succeed, refunded_minor is 9000 and the status is `partially_refunded`.
+  - id: S-CONC-009
+    title: "Two paid attempts of one intent pay it once; the other is flagged"
+    requirements: [R47, R50]
+    profile: extended
+    rust: tests/race.rs::two_paid_attempts_of_one_intent_pay_it_once
+    description: |
+      Given a database of its own with a real connection pool, gateways `fake` and `backup`, and an
+      intent of 7000 executed on both (two attempts).
+      When 8 paid webhooks per attempt are delivered concurrently (16 in all),
+      Then all answer 200; both attempts are `paid`; the intent is `paid` with one paid_transaction_id;
+      exactly one attempt has needs_review set, and it is not the one the intent names.
+  - id: S-CONC-010
+    title: "Parallel MyFatoorah webhooks settle exactly once"
+    requirements: [R17b, R66, R50]
+    profile: extended
+    rust: tests/race.rs::parallel_myfatoorah_webhooks_settle_exactly_once
+    description: |
+      Given a database of its own with a real connection pool, `myfatoorah` configured with its test
+      config, its provider answered from spec/fixtures/myfatoorah, and a checkout of 10000 with
+      reference pay_fixture.
+      When the fixture webhook_paid.json, signed as MyFatoorah signs it, is delivered by 16 concurrent
+      tasks (one in four runs an inquiry instead),
+      Then all answer 200; the payment is `paid` with one transition row to `paid`, one
+      `status_changed` outbox row and one PaymentSucceeded.
+  - id: S-CONC-011
+    title: "Parallel Kashier webhooks save one card and settle once; a parallel token charge charges once"
+    requirements: [R12, R62, R68, R50]
+    profile: extended
+    rust: tests/race.rs::parallel_kashier_webhooks_save_one_card_and_settle_once
+    description: |
+      Given a database of its own with a real connection pool, `kashier` answered from its fixtures
+      (merchant order id pay_fixture), and a save-card checkout of 10000 for customer id 01000000000.
+      When its paid webhook is raced by 16 tasks (inquiries mixed in),
+      Then it is paid once (one transition row, one `status_changed` outbox row) and there is exactly
+      one payment_saved_cards row for customer 01000000000.
+      When that card is charged by 16 concurrent calls with reference pay_charge,
+      Then at least one succeeds, pay_charge is paid once, POST /v3/orders was sent once, and
+      PaymentSucceeded was dispatched 2 times in all.
+  - id: S-CONC-012
+    title: "Parallel MyFatoorah refund webhooks count the refund once"
+    requirements: [R17b, R66, R33]
+    profile: extended
+    rust: tests/race.rs::parallel_myfatoorah_refund_webhooks_count_the_refund_once
+    description: |
+      Given a database of its own with a real connection pool, `myfatoorah`, pay_fixture (10000) settled
+      by its webhook, and a refund of 2500 (rf_mf) answered pending.
+      When the refund-status endpoint reports RefundId 309963 Refunded 25 EGP and the fixture
+      webhook_refund.json is raced by 16 tasks,
+      Then the payment is `partially_refunded` with refunded_minor 2500 and exactly one transition row
+      to `partially_refunded`.
+      When rf_mf is completed as succeeded (provider id 309963),
+      Then refunded_minor stays 2500 with 7500 refundable, and a refund of 7501 fails with
+      `refund_exceeds_paid`.
+  - id: S-CONC-013
+    title: "Parallel webhooks settle a 3-D Secure token charge once"
+    requirements: [R62, R68, R50]
+    profile: extended
+    rust: tests/race.rs::parallel_webhooks_settle_a_3ds_token_charge_once
+    description: |
+      Given a database of its own with a real connection pool, `kashier`, and a card saved from a paid
+      save-card checkout (pay_fixture).
+      When the card is charged (reference pay_3ds) and the provider answers AUTHENTICATION_INITIATED with
+      a 3-D Secure redirect,
+      Then the payment is `requires_action`.
+      When its paid webhook (merchantOrderId pay_3ds, transactionId TX-3DS) is raced by 16 tasks,
+      Then it is paid once (one transition row, one outbox row) and PaymentSucceeded was dispatched twice
+      in all.

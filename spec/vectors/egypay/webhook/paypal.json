@@ -1,0 +1,258 @@
+{
+  "format": "1",
+  "suite": "egypay.webhook.paypal",
+  "profile": "extended",
+  "notes": "PayPal deliveries signed once for the self-signed test certificate (spec/fixtures/paypal/test-cert.pem, served at the given URL by the key store; the private key was discarded), verified on the asynchronous path (R72) and parsed. Signature failures are in signature/paypal.json.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: testing::paypal_delivery + Gateway::verify_webhook"
+  },
+  "cases": [
+    {
+      "id": "egypay.webhook.paypal.capture_completed",
+      "operation": "gateway.verify_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paypal",
+          "driver": "paypal",
+          "mode": "sandbox",
+          "credentials": {
+            "client_id": "test-client_id",
+            "client_secret": "test-client_secret"
+          },
+          "options": {
+            "webhook_id": "1JE4291016473214C"
+          }
+        },
+        "certificates": {
+          "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test": "paypal/test-cert.pem"
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "paypal-auth-algo": "SHA256withRSA",
+            "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+            "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+            "paypal-transmission-sig": "dANlEslbIZgQs5NY3hTkJtZFV98D3WRvws9dyucs2eVCWkwXnozdFIYNHnWHpDRo/Is5poFJdpEcJmimaJmytEAQY71tFXlIoaIqoAdKA2C7CVjjzCGk1bKIxAKMjKdeT94lOOSwNfxuTiSf46CpDsndzH2rkL4dnZFjNsW+LqRudPLdJ5Q2AJPTUQO5DR/FILReq1OPnumu4yUbICJ45C/iv+SOfdalJuO8GKIuvDVVIzp3WyuH5DOncFK4y8m6YdN+RyBkb8O+XexhUZAnL2l5AVcbZik3k7Mcr8eeDuazdYwaP+cRZkw+9zqVZohTDfrA8OnUjiPZ/UtIjsnsxQ==",
+            "paypal-transmission-time": "2026-12-18T10:00:00Z"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"id\":\"WH-TEST-1\",\"event_type\":\"PAYMENT.CAPTURE.COMPLETED\",\"resource\":{\"id\":\"2GG279541U471931P\",\"status\":\"COMPLETED\",\"amount\":{\"currency_code\":\"USD\",\"value\":\"20.73\"},\"custom_id\":\"pay_ABCDEFGHJKMNPQRSTVWXYZ23\",\"supplementary_data\":{\"related_ids\":{\"order_id\":\"5O190127TN364715T\"}}}}"
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "provider": "paypal",
+          "kind": "payment",
+          "reference": "pay_ABCDEFGHJKMNPQRSTVWXYZ23",
+          "provider_reference": "5O190127TN364715T",
+          "transaction_id": "2GG279541U471931P",
+          "status": "paid",
+          "raw_status": "PAYMENT.CAPTURE.COMPLETED",
+          "amount": {
+            "minor": "2073",
+            "currency": "USD"
+          },
+          "method": {
+            "type": "paypal"
+          },
+          "event_key": "paypal:WH-TEST-1",
+          "signed_at": 1797588000,
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "dispute": null
+        }
+      }
+    },
+    {
+      "id": "egypay.webhook.paypal.order_approved",
+      "operation": "gateway.verify_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paypal",
+          "driver": "paypal",
+          "mode": "sandbox",
+          "credentials": {
+            "client_id": "test-client_id",
+            "client_secret": "test-client_secret"
+          },
+          "options": {
+            "webhook_id": "1JE4291016473214C"
+          }
+        },
+        "certificates": {
+          "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test": "paypal/test-cert.pem"
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "paypal-auth-algo": "SHA256withRSA",
+            "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+            "paypal-transmission-id": "b2f30a21-cd25-11f0-9f5b-1d2c3e4f5a6b",
+            "paypal-transmission-sig": "nsIOYAzR+ZyxmLlB5MHTWl7vbZZeAm2ijplFEFG1zkcQwJSkaGDO4sxESuEHMlJM+a+ODJCAo9irCkLbcCRuQs3uK1QU2fPu0vwm8ckdQlkxfB2pyHBSjBF7HAkAoTE2O8KeSASnmAyfSw4Tc3So97fhlBuQ2KVNNF5QdoD9AhgF+IpFVOMWMBCHfuSjLoVcPzcqm5vNKeqTa9EkeiJyrcqBX7aeBaDZRCwrWnkkk5uem3faYJ13qvuwdiq7t4YmSdIZrkHbrA63KmGGpDBCHqQwdgdmz56QgHRccPWICqWO2SII/0Jvaj3C6BaJ7iLJRP1fiXFowHJzW+6U5sCyGA==",
+            "paypal-transmission-time": "2026-12-18T10:00:00Z"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"id\":\"WH-TEST-2\",\"event_type\":\"CHECKOUT.ORDER.APPROVED\",\"resource\":{\"id\":\"5O190127TN364715T\",\"status\":\"APPROVED\",\"intent\":\"CAPTURE\",\"payer\":{\"address\":{\"country_code\":\"DE\"}},\"purchase_units\":[{\"reference_id\":\"default\",\"custom_id\":\"pay_ABCDEFGHJKMNPQRSTVWXYZ23\",\"amount\":{\"currency_code\":\"USD\",\"value\":\"20.73\"}}]}}"
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "provider": "paypal",
+          "kind": "payment",
+          "reference": "pay_ABCDEFGHJKMNPQRSTVWXYZ23",
+          "provider_reference": "5O190127TN364715T",
+          "transaction_id": null,
+          "status": "pending",
+          "raw_status": "CHECKOUT.ORDER.APPROVED",
+          "amount": null,
+          "method": {
+            "type": "paypal"
+          },
+          "event_key": "paypal:WH-TEST-2",
+          "signed_at": 1797588000,
+          "card": null,
+          "completion": "capture",
+          "payer_country": "DE",
+          "dispute": null
+        }
+      }
+    },
+    {
+      "id": "egypay.webhook.paypal.capture_refunded",
+      "operation": "gateway.verify_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paypal",
+          "driver": "paypal",
+          "mode": "sandbox",
+          "credentials": {
+            "client_id": "test-client_id",
+            "client_secret": "test-client_secret"
+          },
+          "options": {
+            "webhook_id": "1JE4291016473214C"
+          }
+        },
+        "certificates": {
+          "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test": "paypal/test-cert.pem"
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "paypal-auth-algo": "SHA256withRSA",
+            "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+            "paypal-transmission-id": "b2f30a22-cd25-11f0-9f5b-1d2c3e4f5a6b",
+            "paypal-transmission-sig": "epSKZ+pB+dpdZgL1arE6fkEqSlEdibcJBJDprkMAqKcNhPFOqgROMx9FW/nP+fOPLbQk8JHrRYQ+6kbNuLVOHzuk7OZwVTyR/n21n46VjXBoaV6YXu8P2V8XcFV4MrqcLOAayGxC4ttWTtNfB3utipQ/Quqaa7G/2rLUSd31k9xVayxsKZ+5ZLW5dxfvneosGtThCOap0N90z/Dc7TN4d6Lw6RIxmeVksXBy+jjdNMKIRhIGO1iZM+u76uOSyndtEdH+XsQs9zo3Jjgp1Wo0hbcNRSUlf3b5BcDE3a/PUS68O5AUrTxw/JFcHmlxP03laL1zTl72KLyz8h/PxFY0Ug==",
+            "paypal-transmission-time": "2026-12-18T10:00:00Z"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"id\":\"WH-TEST-3\",\"event_type\":\"PAYMENT.CAPTURE.REFUNDED\",\"resource\":{\"id\":\"1JU08902781691411\",\"status\":\"COMPLETED\",\"amount\":{\"currency_code\":\"USD\",\"value\":\"5.00\"},\"custom_id\":\"pay_ABCDEFGHJKMNPQRSTVWXYZ23\",\"links\":[{\"href\":\"https://api-m.sandbox.paypal.com/v2/payments/captures/2GG279541U471931P\",\"rel\":\"up\",\"method\":\"GET\"}]}}"
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "provider": "paypal",
+          "kind": "refund",
+          "reference": "pay_ABCDEFGHJKMNPQRSTVWXYZ23",
+          "provider_reference": null,
+          "transaction_id": "2GG279541U471931P",
+          "status": "partially_refunded",
+          "raw_status": "PAYMENT.CAPTURE.REFUNDED",
+          "amount": {
+            "minor": "500",
+            "currency": "USD"
+          },
+          "method": {
+            "type": "paypal"
+          },
+          "event_key": "paypal:WH-TEST-3",
+          "signed_at": 1797588000,
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "dispute": null
+        }
+      }
+    },
+    {
+      "id": "egypay.webhook.paypal.capture_reversed",
+      "operation": "gateway.verify_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paypal",
+          "driver": "paypal",
+          "mode": "sandbox",
+          "credentials": {
+            "client_id": "test-client_id",
+            "client_secret": "test-client_secret"
+          },
+          "options": {
+            "webhook_id": "1JE4291016473214C"
+          }
+        },
+        "certificates": {
+          "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test": "paypal/test-cert.pem"
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "paypal-auth-algo": "SHA256withRSA",
+            "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+            "paypal-transmission-id": "b2f30a23-cd25-11f0-9f5b-1d2c3e4f5a6b",
+            "paypal-transmission-sig": "jcJssOnB7Ne6v+o4zm25OMYnUaZfYJvzuPXrLVViCQXXRRJ2wxF1pgkC983FCpOJmKU+NOi1HCfjejkonVRJYYFYt+o0UVQ1fSF7wMM1aTkhWJXDBczy5q9JIy3MihYfpn9Vs/eYqmd92zJCbRCLwPUzX92SihuuGCxQFdJXa3rYwT8bInHJ5vSXM6XVWvnbAdxOQ5JKfPyqNgPTT+ODPAZrSBhYPGC9xQXyWFsKxOhnRC4F1J6tzwntKgJCg8wPkKkJK1LLYSC4R//5lkjwG1RAAQMAz4XK4nBN9UaHxAFIBaHD8rmUr2B8VJ79PDOwOVOcT/UDtr9u5KcSVPNXyA==",
+            "paypal-transmission-time": "2026-12-18T10:00:00Z"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"id\":\"WH-TEST-4\",\"event_type\":\"PAYMENT.CAPTURE.REVERSED\",\"resource\":{\"id\":\"8MC585209K746392H\",\"status\":\"COMPLETED\",\"amount\":{\"currency_code\":\"USD\",\"value\":\"20.73\"},\"note_to_payer\":\"Buyer dispute\",\"custom_id\":\"pay_ABCDEFGHJKMNPQRSTVWXYZ23\",\"links\":[{\"href\":\"https://api-m.sandbox.paypal.com/v2/payments/captures/2GG279541U471931P\",\"rel\":\"up\",\"method\":\"GET\"}]}}"
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "provider": "paypal",
+          "kind": "dispute",
+          "reference": "pay_ABCDEFGHJKMNPQRSTVWXYZ23",
+          "provider_reference": null,
+          "transaction_id": "2GG279541U471931P",
+          "status": "paid",
+          "raw_status": "PAYMENT.CAPTURE.REVERSED",
+          "amount": {
+            "minor": "2073",
+            "currency": "USD"
+          },
+          "method": {
+            "type": "paypal"
+          },
+          "event_key": "paypal:WH-TEST-4",
+          "signed_at": 1797588000,
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "dispute": {
+            "id": "8MC585209K746392H",
+            "state": "reversed",
+            "reason": "Buyer dispute"
+          }
+        }
+      }
+    }
+  ],
+  "operation": "gateway.verify_webhook"
+}

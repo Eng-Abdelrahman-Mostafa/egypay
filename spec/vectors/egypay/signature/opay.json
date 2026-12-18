@@ -1,0 +1,108 @@
+{
+  "format": "1",
+  "suite": "egypay.signature.opay",
+  "operation": "signature.opay",
+  "profile": "extended",
+  "notes": "OPay. Functions: callback_string (payload: the callback's `payload` object → expected.message in the SDK's format `{Amount:\"…\",Currency:\"…\",Reference:\"…\",Refunded:t|f,Status:\"…\",Timestamp:\"…\",Token:\"…\",TransactionID:\"…\"}`, Refunded is `t` for true or the string \"true\"/\"t\"; with `key`, expected.signature = hex HMAC-SHA3-512(key, message)) and sorted (value → expected.json: the value with every object's keys in alphabetical order at every depth, serialized compactly; OPay signs request bodies in this form).",
+  "provenance": {
+    "proof": "official-code-vector",
+    "source": "OPay Java/Go SDK format string (SignatureUtils.java, sdk/ips/define.go) signed with the JDK HmacSHA3-512 and the SDK's sample key; rust: drivers/opay.rs tests",
+    "cross_check": "python hmac sha3_512"
+  },
+  "cases": [
+    {
+      "id": "egypay.signature.opay.callback.sdk_sample_key",
+      "input": {
+        "function": "callback_string",
+        "payload": {
+          "amount": "400",
+          "channel": "Web",
+          "country": "EG",
+          "currency": "EGP",
+          "displayedFailure": "",
+          "fee": "20",
+          "instrumentType": "BankCard",
+          "reference": "pay_op1",
+          "refunded": false,
+          "status": "SUCCESS",
+          "timestamp": "2020-09-21T13:18:45Z",
+          "token": "200921144008250432",
+          "transactionId": "200921144008250432"
+        },
+        "key": "OPAYPRV16160617080050.388604510744898"
+      },
+      "expected": {
+        "message": "{Amount:\"400\",Currency:\"EGP\",Reference:\"pay_op1\",Refunded:f,Status:\"SUCCESS\",Timestamp:\"2020-09-21T13:18:45Z\",Token:\"200921144008250432\",TransactionID:\"200921144008250432\"}",
+        "signature": "f70c2f4a0a3c35757780cdc5a2cc8af52e07da1a9ccc0bc9a0586b6723186525b341452988a1e4f0b8340aeb5d662ff6172374e1d550baeacb1207c5346e14d2"
+      }
+    },
+    {
+      "id": "egypay.signature.opay.callback.refunded_bool",
+      "input": {
+        "function": "callback_string",
+        "payload": {
+          "amount": "400",
+          "channel": "Web",
+          "country": "EG",
+          "currency": "EGP",
+          "displayedFailure": "",
+          "fee": "20",
+          "instrumentType": "BankCard",
+          "reference": "pay_op1",
+          "refunded": true,
+          "status": "SUCCESS",
+          "timestamp": "2020-09-21T13:18:45Z",
+          "token": "200921144008250432",
+          "transactionId": "200921144008250432"
+        }
+      },
+      "expected": {
+        "message": "{Amount:\"400\",Currency:\"EGP\",Reference:\"pay_op1\",Refunded:t,Status:\"SUCCESS\",Timestamp:\"2020-09-21T13:18:45Z\",Token:\"200921144008250432\",TransactionID:\"200921144008250432\"}"
+      },
+      "proof": "reference-implementation"
+    },
+    {
+      "id": "egypay.signature.opay.callback.refunded_string",
+      "input": {
+        "function": "callback_string",
+        "payload": {
+          "amount": "400",
+          "channel": "Web",
+          "country": "EG",
+          "currency": "EGP",
+          "displayedFailure": "",
+          "fee": "20",
+          "instrumentType": "BankCard",
+          "reference": "pay_op1",
+          "refunded": "true",
+          "status": "SUCCESS",
+          "timestamp": "2020-09-21T13:18:45Z",
+          "token": "200921144008250432",
+          "transactionId": "200921144008250432"
+        }
+      },
+      "expected": {
+        "message": "{Amount:\"400\",Currency:\"EGP\",Reference:\"pay_op1\",Refunded:t,Status:\"SUCCESS\",Timestamp:\"2020-09-21T13:18:45Z\",Token:\"200921144008250432\",TransactionID:\"200921144008250432\"}"
+      },
+      "proof": "reference-implementation"
+    },
+    {
+      "id": "egypay.signature.opay.sorted.nested",
+      "input": {
+        "function": "sorted",
+        "value": {
+          "reference": "r",
+          "country": "EG",
+          "amount": {
+            "total": 1,
+            "currency": "EGP"
+          }
+        }
+      },
+      "expected": {
+        "json": "{\"amount\":{\"currency\":\"EGP\",\"total\":1},\"country\":\"EG\",\"reference\":\"r\"}"
+      },
+      "proof": "reference-implementation"
+    }
+  ]
+}

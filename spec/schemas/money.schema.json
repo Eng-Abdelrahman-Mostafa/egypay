@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/spec/schemas/money.schema.json",
+  "title": "Money",
+  "description": "An amount in integer minor units of an ISO 4217 currency (R8). `minor` is a decimal string in vectors (64-bit safe).",
+  "type": "object",
+  "required": [
+    "minor",
+    "currency"
+  ],
+  "properties": {
+    "minor": {
+      "type": "string",
+      "pattern": "^-?[0-9]+$"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    }
+  },
+  "additionalProperties": false
+}

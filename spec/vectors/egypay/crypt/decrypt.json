@@ -1,0 +1,132 @@
+{
+  "format": "1",
+  "suite": "egypay.crypt.decrypt",
+  "operation": "crypt.decrypt",
+  "profile": "extended",
+  "notes": "Laravel `Crypt` payloads made by PHP with `app_key` (AES-256-CBC, HMAC-SHA256 over iv+value, base64 JSON envelope). `serialized: true` is `Crypt::encrypt` (the plaintext is PHP-serialized; decrypt then unserialize), false is `Crypt::encryptString`. A wrong key or a changed byte fails the MAC: `config`. The `tag` field is empty for CBC.",
+  "provenance": {
+    "proof": "official-code-vector",
+    "source": "spec/fixtures/laravel-crypt.json, produced by PHP 8 Illuminate\\Encryption\\Encrypter"
+  },
+  "cases": [
+    {
+      "id": "egypay.crypt.decrypt.string",
+      "input": {
+        "app_key": "base64:KioqKioqKioqKioqKioqKhcXFxcXFxcXFxcXFxcXFxc=",
+        "payload": "eyJpdiI6IlFFQkFRRUJBUUVCQVFFQkFRRUJBUUE9PSIsInZhbHVlIjoiRGNlQkxqUnkvWWQ5YkVseGlUY2kxR0V3a1lPODFzdHRtWGhFK0xLMU5mcz0iLCJtYWMiOiJjM2M2ZjRjMTA5YjEwM2QwYjAyNmIyZGExYmNhYmE0NTQwN2VjMzZlOGZhNmNlZGQzMTY1NGZmMDFhZTE1ZmQwIiwidGFnIjoiIn0=",
+        "serialized": true
+      },
+      "expected": {
+        "value": "sk_live_9f8e7d6c"
+      }
+    },
+    {
+      "id": "egypay.crypt.decrypt.wrong_key",
+      "input": {
+        "app_key": "base64:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+        "payload": "eyJpdiI6IlFFQkFRRUJBUUVCQVFFQkFRRUJBUUE9PSIsInZhbHVlIjoiRGNlQkxqUnkvWWQ5YkVseGlUY2kxR0V3a1lPODFzdHRtWGhFK0xLMU5mcz0iLCJtYWMiOiJjM2M2ZjRjMTA5YjEwM2QwYjAyNmIyZGExYmNhYmE0NTQwN2VjMzZlOGZhNmNlZGQzMTY1NGZmMDFhZTE1ZmQwIiwidGFnIjoiIn0=",
+        "serialized": true
+      },
+      "expected": {
+        "error": "config"
+      }
+    },
+    {
+      "id": "egypay.crypt.decrypt.tampered",
+      "input": {
+        "app_key": "base64:KioqKioqKioqKioqKioqKhcXFxcXFxcXFxcXFxcXFxc=",
+        "payload": "eyJpdiI6IlFFQkFRRUJBUUVCQVFFQkFRRUJBUUE9ASIsInZhbHVlIjoiRGNlQkxqUnkvWWQ5YkVseGlUY2kxR0V3a1lPODFzdHRtWGhFK0xLMU5mcz0iLCJtYWMiOiJjM2M2ZjRjMTA5YjEwM2QwYjAyNmIyZGExYmNhYmE0NTQwN2VjMzZlOGZhNmNlZGQzMTY1NGZmMDFhZTE1ZmQwIiwidGFnIjoiIn0=",
+        "serialized": true
+      },
+      "expected": {
+        "error": "config"
+      }
+    },
+    {
+      "id": "egypay.crypt.decrypt.unicode",
+      "input": {
+        "app_key": "base64:KioqKioqKioqKioqKioqKhcXFxcXFxcXFxcXFxcXFxc=",
+        "payload": "eyJpdiI6IlFVRkJRVUZCUVVGQlFVRkJRVUZCUVE9PSIsInZhbHVlIjoiMGVvcTdWNE9rV3lSRlk1WStkZjVOMGNmWlAxWTdWV3RBTFRwUjhUeGhJclJQbnJLUmJjN2lCd3RqUWw1ZjhxTSIsIm1hYyI6IjE1YzM5MDkxZDk3ZWM5ZmE3NjQ3MGViZWUzMzU1NWJmYTBkOWM4NWVlY2I0ZmU1NWEzMDIxMGIxMzc3MDU2MDQiLCJ0YWciOiIifQ==",
+        "serialized": true
+      },
+      "expected": {
+        "value": "مفتاح-سري-١٢٣"
+      }
+    },
+    {
+      "id": "egypay.crypt.decrypt.integer",
+      "input": {
+        "app_key": "base64:KioqKioqKioqKioqKioqKhcXFxcXFxcXFxcXFxcXFxc=",
+        "payload": "eyJpdiI6IlFrSkNRa0pDUWtKQ1FrSkNRa0pDUWc9PSIsInZhbHVlIjoiQWhRZmEyN0JVZm95NENlWEtVOU9kUT09IiwibWFjIjoiM2Q2OTJmYTZiYTY0OWFiMWRkMWY3ODUzZTQ1YmMyYjhkOTNmMWQ1NDY4MzFiZGJhYWEzY2RiYjhhZDhhNmRmOSIsInRhZyI6IiJ9",
+        "serialized": true
+      },
+      "expected": {
+        "value": 1234567
+      }
+    },
+    {
+      "id": "egypay.crypt.decrypt.boolean",
+      "input": {
+        "app_key": "base64:KioqKioqKioqKioqKioqKhcXFxcXFxcXFxcXFxcXFxc=",
+        "payload": "eyJpdiI6IlEwTkRRME5EUTBORFEwTkRRME5EUXc9PSIsInZhbHVlIjoib3EreDc1bDYxYlVzMnBNUnQ4VHdOQT09IiwibWFjIjoiNTdkZDNjMGU3ZmM2YTI3MzhmOWQ1ZjU3N2RiNDg2MmI3NmMxMzM4NDEwMTEwNmE0ODJmM2VmZTRmNGMxMTdjYyIsInRhZyI6IiJ9",
+        "serialized": true
+      },
+      "expected": {
+        "value": true
+      }
+    },
+    {
+      "id": "egypay.crypt.decrypt.array",
+      "input": {
+        "app_key": "base64:KioqKioqKioqKioqKioqKhcXFxcXFxcXFxcXFxcXFxc=",
+        "payload": "eyJpdiI6IlJFUkVSRVJFUkVSRVJFUkVSRVJFUkE9PSIsInZhbHVlIjoibDRTRGJSajB0QVcrT1VQamRhbksrM3FoT3Naa2ZCSlJzVWlYUmJ1M1FkN0txWDNOQWFkem9NUVhZMlpoY2JCSTFqZ0dIdGx0Y2d1MzJya0xtYzduUzlEeEI2c2JWTHFDcjZka1F3a2gzMDQ9IiwibWFjIjoiZjU4YTQ0MWEwMDQ5MjBiOWYxNmQ3ZDBmMzljZDBmYTJhMTQ3NmQ3MjMwNGU5ZDgxNDZmNmVmMDAxOTY0MWRlOSIsInRhZyI6IiJ9",
+        "serialized": true
+      },
+      "expected": {
+        "value": {
+          "merchant_id": "MID-1",
+          "ids": [
+            10,
+            20
+          ]
+        }
+      }
+    },
+    {
+      "id": "egypay.crypt.decrypt.list",
+      "input": {
+        "app_key": "base64:KioqKioqKioqKioqKioqKhcXFxcXFxcXFxcXFxcXFxc=",
+        "payload": "eyJpdiI6IlJVVkZSVVZGUlVWRlJVVkZSVVZGUlE9PSIsInZhbHVlIjoiS1pQMFQxcm5nZUtzbzlCUU9Pb2ozc3ZWaTg5c3ZiVDFTU1pEOWNPWUpDTT0iLCJtYWMiOiI3MmMzZWJmNzg2NzdlN2JhNTlhMmEyODc5NjQ4MDNlOTgwZmNhZGQyYTgwZmRlMzNmNzM1OWFjMzcxZjNkYjA4IiwidGFnIjoiIn0=",
+        "serialized": true
+      },
+      "expected": {
+        "value": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    {
+      "id": "egypay.crypt.decrypt.null",
+      "input": {
+        "app_key": "base64:KioqKioqKioqKioqKioqKhcXFxcXFxcXFxcXFxcXFxc=",
+        "payload": "eyJpdiI6IlJrWkdSa1pHUmtaR1JrWkdSa1pHUmc9PSIsInZhbHVlIjoiRGlwcUFIVXJzb09IZzhENnhOeWRJUT09IiwibWFjIjoiMjM1YTA3ZTE4YWM4Y2Q2ODc3Yjk4YWFiYTg4YTMyYWE3ZDc3ZGE0ZGRhNDdiMzY1MDYxYTgwNmYwN2JlZGNkOCIsInRhZyI6IiJ9",
+        "serialized": true
+      },
+      "expected": {
+        "value": null
+      }
+    },
+    {
+      "id": "egypay.crypt.decrypt.encrypt_string",
+      "input": {
+        "app_key": "base64:KioqKioqKioqKioqKioqKhcXFxcXFxcXFxcXFxcXFxc=",
+        "payload": "eyJpdiI6IlIwZEhSMGRIUjBkSFIwZEhSMGRIUnc9PSIsInZhbHVlIjoiVE9SNHFqd3JUcmNmS0tUaWFIN2pPZz09IiwibWFjIjoiZTA3MTU5NWRlODA2MmI1MDcxN2U2ZTBkYTg5MGViZjJjYzA5YTM1ODhiZTIwNWVkNmFjMGQxODZlYjYxMDc0ZCIsInRhZyI6IiJ9",
+        "serialized": false
+      },
+      "expected": {
+        "value": "plain-secret"
+      }
+    }
+  ]
+}

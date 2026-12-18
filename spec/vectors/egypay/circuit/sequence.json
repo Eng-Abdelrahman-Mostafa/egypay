@@ -1,0 +1,275 @@
+{
+  "format": "1",
+  "suite": "egypay.circuit.sequence",
+  "profile": "extended",
+  "notes": "The per-owner, per-gateway circuit breaker (R45): outages (HTTP failures, provider 5xx) count; a success or a refusal resets the count; at `threshold` the circuit opens for the cooldown; after it one request is let through (half open) and one more outage reopens it. Threshold 0 disables it. `closed` lists each `check` in order. `cooldown` is `zero` or `long` so that no case depends on the clock.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: routing::CircuitBreaker"
+  },
+  "cases": [
+    {
+      "id": "egypay.circuit.sequence.opens_after_threshold",
+      "input": {
+        "threshold": "2",
+        "cooldown": "long",
+        "steps": [
+          {
+            "do": "record",
+            "owner": "",
+            "gateway": "paymob",
+            "error": {
+              "code": "http",
+              "timeout": true
+            }
+          },
+          {
+            "do": "check",
+            "owner": "",
+            "gateway": "paymob"
+          },
+          {
+            "do": "record",
+            "owner": "",
+            "gateway": "paymob",
+            "error": {
+              "code": "http",
+              "timeout": true
+            }
+          },
+          {
+            "do": "check",
+            "owner": "",
+            "gateway": "paymob"
+          },
+          {
+            "do": "check",
+            "owner": "7",
+            "gateway": "paymob"
+          }
+        ]
+      },
+      "expected": {
+        "closed": [
+          true,
+          false,
+          true
+        ]
+      }
+    },
+    {
+      "id": "egypay.circuit.sequence.server_errors_count",
+      "input": {
+        "threshold": "2",
+        "cooldown": "long",
+        "steps": [
+          {
+            "do": "record",
+            "owner": "",
+            "gateway": "paymob",
+            "error": {
+              "code": "provider",
+              "status": "503"
+            }
+          },
+          {
+            "do": "record",
+            "owner": "",
+            "gateway": "paymob",
+            "error": {
+              "code": "provider",
+              "status": "503"
+            }
+          },
+          {
+            "do": "check",
+            "owner": "",
+            "gateway": "paymob"
+          }
+        ]
+      },
+      "expected": {
+        "closed": [
+          false
+        ]
+      }
+    },
+    {
+      "id": "egypay.circuit.sequence.refusals_reset",
+      "input": {
+        "threshold": "2",
+        "cooldown": "long",
+        "steps": [
+          {
+            "do": "record",
+            "owner": "",
+            "gateway": "paymob",
+            "error": {
+              "code": "http",
+              "timeout": true
+            }
+          },
+          {
+            "do": "record",
+            "owner": "",
+            "gateway": "paymob",
+            "error": {
+              "code": "invalid_request"
+            }
+          },
+          {
+            "do": "record",
+            "owner": "",
+            "gateway": "paymob",
+            "error": {
+              "code": "http",
+              "timeout": true
+            }
+          },
+          {
+            "do": "check",
+            "owner": "",
+            "gateway": "paymob"
+          }
+        ]
+      },
+      "expected": {
+        "closed": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "egypay.circuit.sequence.success_resets",
+      "input": {
+        "threshold": "2",
+        "cooldown": "long",
+        "steps": [
+          {
+            "do": "record",
+            "owner": "",
+            "gateway": "paymob",
+            "error": {
+              "code": "http",
+              "timeout": true
+            }
+          },
+          {
+            "do": "record",
+            "owner": "",
+            "gateway": "paymob"
+          },
+          {
+            "do": "record",
+            "owner": "",
+            "gateway": "paymob",
+            "error": {
+              "code": "http",
+              "timeout": true
+            }
+          },
+          {
+            "do": "check",
+            "owner": "",
+            "gateway": "paymob"
+          }
+        ]
+      },
+      "expected": {
+        "closed": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "egypay.circuit.sequence.half_open_after_cooldown",
+      "input": {
+        "threshold": "2",
+        "cooldown": "zero",
+        "steps": [
+          {
+            "do": "record",
+            "owner": "",
+            "gateway": "paymob",
+            "error": {
+              "code": "http",
+              "timeout": true
+            }
+          },
+          {
+            "do": "record",
+            "owner": "",
+            "gateway": "paymob",
+            "error": {
+              "code": "http",
+              "timeout": true
+            }
+          },
+          {
+            "do": "check",
+            "owner": "",
+            "gateway": "paymob"
+          },
+          {
+            "do": "record",
+            "owner": "",
+            "gateway": "paymob",
+            "error": {
+              "code": "http",
+              "timeout": true
+            }
+          },
+          {
+            "do": "check",
+            "owner": "",
+            "gateway": "paymob"
+          }
+        ]
+      },
+      "expected": {
+        "closed": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "id": "egypay.circuit.sequence.disabled",
+      "input": {
+        "threshold": "0",
+        "cooldown": "long",
+        "steps": [
+          {
+            "do": "record",
+            "owner": "",
+            "gateway": "paymob",
+            "error": {
+              "code": "http",
+              "timeout": true
+            }
+          },
+          {
+            "do": "record",
+            "owner": "",
+            "gateway": "paymob",
+            "error": {
+              "code": "http",
+              "timeout": true
+            }
+          },
+          {
+            "do": "check",
+            "owner": "",
+            "gateway": "paymob"
+          }
+        ]
+      },
+      "expected": {
+        "closed": [
+          true
+        ]
+      }
+    }
+  ],
+  "operation": "circuit.sequence"
+}

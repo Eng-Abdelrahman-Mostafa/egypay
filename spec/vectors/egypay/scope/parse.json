@@ -1,0 +1,109 @@
+{
+  "format": "1",
+  "suite": "egypay.scope.parse",
+  "profile": "core",
+  "notes": "The scope names commands and config take (R57): `central`, `current` (or empty), `tenant:<id>`. `owner_key` is the value stored in the `tenant_id` columns: empty for central, the tenant id otherwise, null for `current` (resolved at run time).",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: Scope::parse, Owner::key"
+  },
+  "cases": [
+    {
+      "id": "egypay.scope.parse.central",
+      "input": {
+        "value": "central"
+      },
+      "expected": {
+        "scope": "central",
+        "owner_key": ""
+      }
+    },
+    {
+      "id": "egypay.scope.parse.current",
+      "input": {
+        "value": "current"
+      },
+      "expected": {
+        "scope": "current",
+        "owner_key": null
+      }
+    },
+    {
+      "id": "egypay.scope.parse.blank_0",
+      "input": {
+        "value": ""
+      },
+      "expected": {
+        "scope": "current",
+        "owner_key": null
+      }
+    },
+    {
+      "id": "egypay.scope.parse.central_padded",
+      "input": {
+        "value": " central "
+      },
+      "expected": {
+        "scope": "central",
+        "owner_key": ""
+      }
+    },
+    {
+      "id": "egypay.scope.parse.tenant_42",
+      "input": {
+        "value": "tenant:42"
+      },
+      "expected": {
+        "scope": "tenant:42",
+        "owner_key": "42"
+      }
+    },
+    {
+      "id": "egypay.scope.parse.tenant__acme_padded",
+      "input": {
+        "value": "tenant: acme "
+      },
+      "expected": {
+        "scope": "tenant:acme",
+        "owner_key": "acme"
+      }
+    },
+    {
+      "id": "egypay.scope.parse.tenant_",
+      "input": {
+        "value": "tenant:"
+      },
+      "expected": {
+        "error": "config"
+      }
+    },
+    {
+      "id": "egypay.scope.parse.tenant",
+      "input": {
+        "value": "tenant"
+      },
+      "expected": {
+        "error": "config"
+      }
+    },
+    {
+      "id": "egypay.scope.parse.central_2",
+      "input": {
+        "value": "Central"
+      },
+      "expected": {
+        "error": "config"
+      }
+    },
+    {
+      "id": "egypay.scope.parse.other",
+      "input": {
+        "value": "other"
+      },
+      "expected": {
+        "error": "config"
+      }
+    }
+  ],
+  "operation": "scope.parse"
+}

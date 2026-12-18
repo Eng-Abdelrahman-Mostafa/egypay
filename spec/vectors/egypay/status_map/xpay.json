@@ -1,0 +1,80 @@
+{
+  "format": "1",
+  "suite": "egypay.status_map.xpay",
+  "operation": "status_map.xpay",
+  "profile": "extended",
+  "notes": "XPay Checkout Session → payment status. Function session_status (status, payment_status, any letter case → expected.status): paymentStatus `paid` is paid whatever the status; else status `expired` is expired; else pending (`complete` + `unpaid` is a Fawry reference still to be paid).",
+  "provenance": {
+    "proof": "reference-implementation",
+    "source": "rust: drivers/xpay.rs session_status and its tests",
+    "cross_check": "n/a"
+  },
+  "cases": [
+    {
+      "id": "egypay.status_map.xpay.session_status.open_unpaid",
+      "input": {
+        "function": "session_status",
+        "status": "open",
+        "payment_status": "unpaid"
+      },
+      "expected": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "egypay.status_map.xpay.session_status.complete_unpaid",
+      "input": {
+        "function": "session_status",
+        "status": "complete",
+        "payment_status": "unpaid"
+      },
+      "expected": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "egypay.status_map.xpay.session_status.complete_paid",
+      "input": {
+        "function": "session_status",
+        "status": "complete",
+        "payment_status": "paid"
+      },
+      "expected": {
+        "status": "paid"
+      }
+    },
+    {
+      "id": "egypay.status_map.xpay.session_status.expired_unpaid",
+      "input": {
+        "function": "session_status",
+        "status": "expired",
+        "payment_status": "unpaid"
+      },
+      "expected": {
+        "status": "expired"
+      }
+    },
+    {
+      "id": "egypay.status_map.xpay.session_status.expired_paid",
+      "input": {
+        "function": "session_status",
+        "status": "expired",
+        "payment_status": "paid"
+      },
+      "expected": {
+        "status": "paid"
+      }
+    },
+    {
+      "id": "egypay.status_map.xpay.session_status.uppercase",
+      "input": {
+        "function": "session_status",
+        "status": "COMPLETE",
+        "payment_status": "PAID"
+      },
+      "expected": {
+        "status": "paid"
+      }
+    }
+  ]
+}

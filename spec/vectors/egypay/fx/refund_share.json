@@ -2,7 +2,7 @@
   "format": "1",
   "suite": "egypay.fx.refund_share",
   "operation": "fx.refund_share",
-  "profile": "core",
+  "profile": "extended",
   "cases": [
     {
       "id": "egypay.fx.refund_share.half",

@@ -1,0 +1,58 @@
+{
+  "format": "1",
+  "suite": "egypay.settings.looks_encrypted",
+  "profile": "extended",
+  "notes": "Whether a settings value is a Laravel `Crypt` payload: base64 of a JSON object with `iv`, `value` and `mac`. Used by `maybe_encrypted` fields.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: settings_credentials::looks_encrypted"
+  },
+  "cases": [
+    {
+      "id": "egypay.settings.looks_encrypted.plain",
+      "input": {
+        "value": "secret"
+      },
+      "expected": {
+        "encrypted": false
+      }
+    },
+    {
+      "id": "egypay.settings.looks_encrypted.empty",
+      "input": {
+        "value": ""
+      },
+      "expected": {
+        "encrypted": false
+      }
+    },
+    {
+      "id": "egypay.settings.looks_encrypted.laravel_payload",
+      "input": {
+        "value": "eyJpdiI6IlFFQkFRRUJBUUVCQVFFQkFRRUJBUUE9PSIsInZhbHVlIjoiRGNlQkxqUnkvWWQ5YkVseGlUY2kxR0V3a1lPODFzdHRtWGhFK0xLMU5mcz0iLCJtYWMiOiJjM2M2ZjRjMTA5YjEwM2QwYjAyNmIyZGExYmNhYmE0NTQwN2VjMzZlOGZhNmNlZGQzMTY1NGZmMDFhZTE1ZmQwIiwidGFnIjoiIn0="
+      },
+      "expected": {
+        "encrypted": true
+      }
+    },
+    {
+      "id": "egypay.settings.looks_encrypted.base64_json_without_mac",
+      "input": {
+        "value": "eyJpdiI6IngiLCJ2YWx1ZSI6InkifQ=="
+      },
+      "expected": {
+        "encrypted": false
+      }
+    },
+    {
+      "id": "egypay.settings.looks_encrypted.base64_text",
+      "input": {
+        "value": "aGVsbG8="
+      },
+      "expected": {
+        "encrypted": false
+      }
+    }
+  ],
+  "operation": "settings.looks_encrypted"
+}

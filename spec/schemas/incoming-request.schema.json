@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/spec/schemas/incoming-request.schema.json",
+  "title": "IncomingRequest",
+  "description": "A webhook delivery or browser return as the driver sees it: method, lower-case headers, the query pairs in order and the exact body bytes.",
+  "type": "object",
+  "required": [
+    "method",
+    "headers",
+    "query",
+    "body"
+  ],
+  "properties": {
+    "method": {
+      "type": "string"
+    },
+    "headers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "query": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "body": {
+      "$ref": "bytes.schema.json"
+    }
+  },
+  "additionalProperties": false
+}

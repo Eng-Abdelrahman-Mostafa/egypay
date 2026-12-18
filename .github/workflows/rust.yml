@@ -1,0 +1,131 @@
+name: Rust
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "rust/**"
+      - "spec/**"
+      - ".github/workflows/rust.yml"
+  pull_request:
+    paths:
+      - "rust/**"
+      - "spec/**"
+      - ".github/workflows/rust.yml"
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+defaults:
+  run:
+    working-directory: rust
+
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt -- --check
+
+  clippy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: cargo clippy --all-targets --all-features -- -D warnings
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo clippy --all-targets --no-default-features --features sqlite -- -D warnings
+      - run: cargo clippy --all-targets --no-default-features --features mysql -- -D warnings
+      - run: cargo clippy --all-targets --no-default-features --features sqlite,tenancy -- -D warnings
+
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: egypay_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: egypay_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      # tests/servers.rs runs the payment flow on PostgreSQL and MySQL; EGYPAY_TEST_BACKEND runs
+      # the whole suite on the named database instead of SQLite. Strict mode fails instead of
+      # skipping a backend that isn't reachable.
+      EGYPAY_TEST_STRICT: "1"
+      EGYPAY_TEST_POSTGRES_URL: postgres://postgres:postgres@127.0.0.1:5432/egypay_test
+      EGYPAY_TEST_MYSQL_URL: mysql://root:root@127.0.0.1:3306/egypay_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      # The full build runs every conformance vector (tests/conformance) and every scenario test,
+      # and writes the conformance report to target/conformance.
+      - run: cargo test --all-features
+      - run: cargo test --all-features --tests
+        env:
+          EGYPAY_TEST_BACKEND: postgres
+      - run: cargo test --all-features --tests
+        env:
+          EGYPAY_TEST_BACKEND: mysql
+      - run: cargo test
+      - run: cargo test --no-default-features --features mysql
+      - run: cargo test --no-default-features --features sqlite
+      - run: cargo test --no-default-features --features sqlite,tenancy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml jsonschema
+      # Parity: every conformance id is passed by Rust or exempted (spec/parity/rust.yaml); PHP and
+      # Go are checked against their exemption files. PARITY.md must be up to date.
+      - run: python3 spec/tools/parity/parity.py check --report rust=rust/target/conformance
+        working-directory: .
+      - run: python3 spec/tools/parity/parity.py render --report rust=rust/target/conformance --check
+        working-directory: .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rust-conformance
+          path: rust/target/conformance
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      # The crate ships its own copies of the shared fixtures; packaging proves nothing outside
+      # rust/ is needed.
+      - run: cargo package --locked --allow-dirty

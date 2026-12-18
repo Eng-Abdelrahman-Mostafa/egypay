@@ -1,0 +1,196 @@
+{
+  "format": "1",
+  "suite": "egypay.money.currency",
+  "profile": "core",
+  "notes": "ISO 4217 currencies: the minor-unit exponent and the numeric code (3 digits). Codes are upper case; anything that isn't a known code is `invalid_request`.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: Currency::new/exponent/numeric"
+  },
+  "cases": [
+    {
+      "id": "egypay.money.currency.EGP",
+      "input": {
+        "code": "EGP"
+      },
+      "expected": {
+        "code": "EGP",
+        "exponent": "2",
+        "numeric": "818"
+      }
+    },
+    {
+      "id": "egypay.money.currency.USD",
+      "input": {
+        "code": "USD"
+      },
+      "expected": {
+        "code": "USD",
+        "exponent": "2",
+        "numeric": "840"
+      }
+    },
+    {
+      "id": "egypay.money.currency.SAR",
+      "input": {
+        "code": "SAR"
+      },
+      "expected": {
+        "code": "SAR",
+        "exponent": "2",
+        "numeric": "682"
+      }
+    },
+    {
+      "id": "egypay.money.currency.AED",
+      "input": {
+        "code": "AED"
+      },
+      "expected": {
+        "code": "AED",
+        "exponent": "2",
+        "numeric": "784"
+      }
+    },
+    {
+      "id": "egypay.money.currency.KWD",
+      "input": {
+        "code": "KWD"
+      },
+      "expected": {
+        "code": "KWD",
+        "exponent": "3",
+        "numeric": "414"
+      }
+    },
+    {
+      "id": "egypay.money.currency.BHD",
+      "input": {
+        "code": "BHD"
+      },
+      "expected": {
+        "code": "BHD",
+        "exponent": "3",
+        "numeric": "048"
+      }
+    },
+    {
+      "id": "egypay.money.currency.OMR",
+      "input": {
+        "code": "OMR"
+      },
+      "expected": {
+        "code": "OMR",
+        "exponent": "3",
+        "numeric": "512"
+      }
+    },
+    {
+      "id": "egypay.money.currency.JOD",
+      "input": {
+        "code": "JOD"
+      },
+      "expected": {
+        "code": "JOD",
+        "exponent": "3",
+        "numeric": "400"
+      }
+    },
+    {
+      "id": "egypay.money.currency.JPY",
+      "input": {
+        "code": "JPY"
+      },
+      "expected": {
+        "code": "JPY",
+        "exponent": "0",
+        "numeric": null
+      }
+    },
+    {
+      "id": "egypay.money.currency.KRW",
+      "input": {
+        "code": "KRW"
+      },
+      "expected": {
+        "code": "KRW",
+        "exponent": "0",
+        "numeric": null
+      }
+    },
+    {
+      "id": "egypay.money.currency.EUR",
+      "input": {
+        "code": "EUR"
+      },
+      "expected": {
+        "code": "EUR",
+        "exponent": "2",
+        "numeric": "978"
+      }
+    },
+    {
+      "id": "egypay.money.currency.GBP",
+      "input": {
+        "code": "GBP"
+      },
+      "expected": {
+        "code": "GBP",
+        "exponent": "2",
+        "numeric": "826"
+      }
+    },
+    {
+      "id": "egypay.money.currency.QAR",
+      "input": {
+        "code": "QAR"
+      },
+      "expected": {
+        "code": "QAR",
+        "exponent": "2",
+        "numeric": "634"
+      }
+    },
+    {
+      "id": "egypay.money.currency.egp",
+      "input": {
+        "code": "egp"
+      },
+      "expected": {
+        "code": "EGP",
+        "exponent": "2",
+        "numeric": "818"
+      }
+    },
+    {
+      "id": "egypay.money.currency.XXX",
+      "input": {
+        "code": "XXX"
+      },
+      "expected": {
+        "code": "XXX",
+        "exponent": "2",
+        "numeric": null
+      }
+    },
+    {
+      "id": "egypay.money.currency.EG",
+      "input": {
+        "code": "EG"
+      },
+      "expected": {
+        "error": "invalid_request"
+      }
+    },
+    {
+      "id": "egypay.money.currency.empty",
+      "input": {
+        "code": ""
+      },
+      "expected": {
+        "error": "invalid_request"
+      }
+    }
+  ],
+  "operation": "money.currency"
+}

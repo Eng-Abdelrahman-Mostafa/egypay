@@ -1,0 +1,304 @@
+{
+  "format": "1",
+  "suite": "egypay.status_map.paymob",
+  "operation": "status_map.paymob",
+  "profile": "core",
+  "notes": "Paymob transaction flags → payment status. Function transaction_status (obj → expected.status and expected.raw). Precedence: is_voided → voided; is_refunded → partially_refunded when 0 < refunded_amount_cents < amount_cents, else refunded; success → authorized when is_auth and not is_capture, else paid (raw `success`); pending → pending; otherwise failed.",
+  "provenance": {
+    "proof": "reference-implementation",
+    "source": "rust: drivers/paymob.rs transaction_status and its tests (every branch)",
+    "cross_check": "n/a"
+  },
+  "cases": [
+    {
+      "id": "egypay.status_map.paymob.paid",
+      "input": {
+        "function": "transaction_status",
+        "obj": {
+          "id": 192036465,
+          "pending": false,
+          "amount_cents": 100000,
+          "success": true,
+          "is_auth": false,
+          "is_capture": false,
+          "is_standalone_payment": true,
+          "is_voided": false,
+          "is_refunded": false,
+          "is_3d_secure": true,
+          "integration_id": 4097558,
+          "has_parent_transaction": false,
+          "order": {
+            "id": 217503754,
+            "merchant_order_id": "pay_doc"
+          },
+          "created_at": "2024-06-13T11:33:44.592345",
+          "currency": "EGP",
+          "source_data": {
+            "pan": "2346",
+            "type": "card",
+            "sub_type": "MasterCard"
+          },
+          "error_occured": false,
+          "owner": 302852
+        }
+      },
+      "expected": {
+        "status": "paid",
+        "raw": "success"
+      }
+    },
+    {
+      "id": "egypay.status_map.paymob.authorized",
+      "input": {
+        "function": "transaction_status",
+        "obj": {
+          "id": 192036465,
+          "pending": false,
+          "amount_cents": 100000,
+          "success": true,
+          "is_auth": true,
+          "is_capture": false,
+          "is_standalone_payment": true,
+          "is_voided": false,
+          "is_refunded": false,
+          "is_3d_secure": true,
+          "integration_id": 4097558,
+          "has_parent_transaction": false,
+          "order": {
+            "id": 217503754,
+            "merchant_order_id": "pay_doc"
+          },
+          "created_at": "2024-06-13T11:33:44.592345",
+          "currency": "EGP",
+          "source_data": {
+            "pan": "2346",
+            "type": "card",
+            "sub_type": "MasterCard"
+          },
+          "error_occured": false,
+          "owner": 302852
+        }
+      },
+      "expected": {
+        "status": "authorized",
+        "raw": "authorized"
+      }
+    },
+    {
+      "id": "egypay.status_map.paymob.auth_captured_is_paid",
+      "input": {
+        "function": "transaction_status",
+        "obj": {
+          "id": 192036465,
+          "pending": false,
+          "amount_cents": 100000,
+          "success": true,
+          "is_auth": true,
+          "is_capture": true,
+          "is_standalone_payment": true,
+          "is_voided": false,
+          "is_refunded": false,
+          "is_3d_secure": true,
+          "integration_id": 4097558,
+          "has_parent_transaction": false,
+          "order": {
+            "id": 217503754,
+            "merchant_order_id": "pay_doc"
+          },
+          "created_at": "2024-06-13T11:33:44.592345",
+          "currency": "EGP",
+          "source_data": {
+            "pan": "2346",
+            "type": "card",
+            "sub_type": "MasterCard"
+          },
+          "error_occured": false,
+          "owner": 302852
+        }
+      },
+      "expected": {
+        "status": "paid",
+        "raw": "success"
+      }
+    },
+    {
+      "id": "egypay.status_map.paymob.partially_refunded",
+      "input": {
+        "function": "transaction_status",
+        "obj": {
+          "id": 192036465,
+          "pending": false,
+          "amount_cents": 100000,
+          "success": true,
+          "is_auth": false,
+          "is_capture": false,
+          "is_standalone_payment": true,
+          "is_voided": false,
+          "is_refunded": true,
+          "is_3d_secure": true,
+          "integration_id": 4097558,
+          "has_parent_transaction": false,
+          "order": {
+            "id": 217503754,
+            "merchant_order_id": "pay_doc"
+          },
+          "created_at": "2024-06-13T11:33:44.592345",
+          "currency": "EGP",
+          "source_data": {
+            "pan": "2346",
+            "type": "card",
+            "sub_type": "MasterCard"
+          },
+          "error_occured": false,
+          "owner": 302852,
+          "refunded_amount_cents": 40000
+        }
+      },
+      "expected": {
+        "status": "partially_refunded",
+        "raw": "partially_refunded"
+      }
+    },
+    {
+      "id": "egypay.status_map.paymob.refunded_in_full",
+      "input": {
+        "function": "transaction_status",
+        "obj": {
+          "id": 192036465,
+          "pending": false,
+          "amount_cents": 100000,
+          "success": true,
+          "is_auth": false,
+          "is_capture": false,
+          "is_standalone_payment": true,
+          "is_voided": false,
+          "is_refunded": true,
+          "is_3d_secure": true,
+          "integration_id": 4097558,
+          "has_parent_transaction": false,
+          "order": {
+            "id": 217503754,
+            "merchant_order_id": "pay_doc"
+          },
+          "created_at": "2024-06-13T11:33:44.592345",
+          "currency": "EGP",
+          "source_data": {
+            "pan": "2346",
+            "type": "card",
+            "sub_type": "MasterCard"
+          },
+          "error_occured": false,
+          "owner": 302852,
+          "refunded_amount_cents": 100000
+        }
+      },
+      "expected": {
+        "status": "refunded",
+        "raw": "refunded"
+      }
+    },
+    {
+      "id": "egypay.status_map.paymob.refunded_without_amount",
+      "input": {
+        "function": "transaction_status",
+        "obj": {
+          "id": 192036465,
+          "pending": false,
+          "amount_cents": 100000,
+          "success": true,
+          "is_auth": false,
+          "is_capture": false,
+          "is_standalone_payment": true,
+          "is_voided": false,
+          "is_refunded": true,
+          "is_3d_secure": true,
+          "integration_id": 4097558,
+          "has_parent_transaction": false,
+          "order": {
+            "id": 217503754,
+            "merchant_order_id": "pay_doc"
+          },
+          "created_at": "2024-06-13T11:33:44.592345",
+          "currency": "EGP",
+          "source_data": {
+            "pan": "2346",
+            "type": "card",
+            "sub_type": "MasterCard"
+          },
+          "error_occured": false,
+          "owner": 302852
+        }
+      },
+      "expected": {
+        "status": "refunded",
+        "raw": "refunded"
+      }
+    },
+    {
+      "id": "egypay.status_map.paymob.voided_wins",
+      "input": {
+        "function": "transaction_status",
+        "obj": {
+          "id": 192036465,
+          "pending": false,
+          "amount_cents": 100000,
+          "success": true,
+          "is_auth": false,
+          "is_capture": false,
+          "is_standalone_payment": true,
+          "is_voided": true,
+          "is_refunded": true,
+          "is_3d_secure": true,
+          "integration_id": 4097558,
+          "has_parent_transaction": false,
+          "order": {
+            "id": 217503754,
+            "merchant_order_id": "pay_doc"
+          },
+          "created_at": "2024-06-13T11:33:44.592345",
+          "currency": "EGP",
+          "source_data": {
+            "pan": "2346",
+            "type": "card",
+            "sub_type": "MasterCard"
+          },
+          "error_occured": false,
+          "owner": 302852,
+          "refunded_amount_cents": 100000
+        }
+      },
+      "expected": {
+        "status": "voided",
+        "raw": "voided"
+      }
+    },
+    {
+      "id": "egypay.status_map.paymob.pending",
+      "input": {
+        "function": "transaction_status",
+        "obj": {
+          "success": false,
+          "pending": true
+        }
+      },
+      "expected": {
+        "status": "pending",
+        "raw": "pending"
+      }
+    },
+    {
+      "id": "egypay.status_map.paymob.failed",
+      "input": {
+        "function": "transaction_status",
+        "obj": {
+          "success": false,
+          "pending": false
+        }
+      },
+      "expected": {
+        "status": "failed",
+        "raw": "failed"
+      }
+    }
+  ]
+}

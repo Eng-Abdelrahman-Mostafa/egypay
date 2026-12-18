@@ -1,0 +1,386 @@
+{
+  "format": "1",
+  "suite": "egypay.status_map.kashier",
+  "operation": "status_map.kashier",
+  "profile": "core",
+  "notes": "Kashier statuses. Functions: status_of (raw: a session or transaction status, any letter case → expected.status; unknown values are pending) and operation_status (body: a refund/void/capture answer → expected.operation_status: `response.result` decides when present (unknown → failed); else `response.status` when it is an outcome (SUCCESS / PENDING, REFUND_PENDING, INITIATED / FAILURE, FAILED, DECLINED, ERROR, REJECTED); else the top-level `status`; else failed).",
+  "provenance": {
+    "proof": "reference-implementation",
+    "source": "rust: drivers/kashier.rs status_of, operation_status (every arm) and their tests",
+    "cross_check": "n/a"
+  },
+  "cases": [
+    {
+      "id": "egypay.status_map.kashier.status_of.paid",
+      "input": {
+        "function": "status_of",
+        "raw": "PAID"
+      },
+      "expected": {
+        "status": "paid"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.success",
+      "input": {
+        "function": "status_of",
+        "raw": "SUCCESS"
+      },
+      "expected": {
+        "status": "paid"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.successful",
+      "input": {
+        "function": "status_of",
+        "raw": "SUCCESSFUL"
+      },
+      "expected": {
+        "status": "paid"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.captured",
+      "input": {
+        "function": "status_of",
+        "raw": "CAPTURED"
+      },
+      "expected": {
+        "status": "paid"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.success_lowercase",
+      "input": {
+        "function": "status_of",
+        "raw": "success"
+      },
+      "expected": {
+        "status": "paid"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.authorized",
+      "input": {
+        "function": "status_of",
+        "raw": "AUTHORIZED"
+      },
+      "expected": {
+        "status": "authorized"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.refunded",
+      "input": {
+        "function": "status_of",
+        "raw": "REFUNDED"
+      },
+      "expected": {
+        "status": "refunded"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.partially_refunded",
+      "input": {
+        "function": "status_of",
+        "raw": "PARTIALLY_REFUNDED"
+      },
+      "expected": {
+        "status": "partially_refunded"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.voided",
+      "input": {
+        "function": "status_of",
+        "raw": "VOIDED"
+      },
+      "expected": {
+        "status": "voided"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.reversed",
+      "input": {
+        "function": "status_of",
+        "raw": "REVERSED"
+      },
+      "expected": {
+        "status": "voided"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.failed",
+      "input": {
+        "function": "status_of",
+        "raw": "FAILED"
+      },
+      "expected": {
+        "status": "failed"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.failure",
+      "input": {
+        "function": "status_of",
+        "raw": "FAILURE"
+      },
+      "expected": {
+        "status": "failed"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.rejected",
+      "input": {
+        "function": "status_of",
+        "raw": "REJECTED"
+      },
+      "expected": {
+        "status": "failed"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.expired",
+      "input": {
+        "function": "status_of",
+        "raw": "EXPIRED"
+      },
+      "expected": {
+        "status": "expired"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.abandoned",
+      "input": {
+        "function": "status_of",
+        "raw": "ABANDONED"
+      },
+      "expected": {
+        "status": "expired"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.cancelled",
+      "input": {
+        "function": "status_of",
+        "raw": "CANCELLED"
+      },
+      "expected": {
+        "status": "cancelled"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.canceled",
+      "input": {
+        "function": "status_of",
+        "raw": "CANCELED"
+      },
+      "expected": {
+        "status": "cancelled"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.opened",
+      "input": {
+        "function": "status_of",
+        "raw": "OPENED"
+      },
+      "expected": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.pending",
+      "input": {
+        "function": "status_of",
+        "raw": "PENDING"
+      },
+      "expected": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.status_of.empty",
+      "input": {
+        "function": "status_of",
+        "raw": ""
+      },
+      "expected": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.operation_status.void_cancelled_order",
+      "input": {
+        "function": "operation_status",
+        "body": {
+          "response": {
+            "apiOperation": "VOID",
+            "status": "CANCELLED",
+            "result": "SUCCESS"
+          },
+          "status": "SUCCESS"
+        }
+      },
+      "expected": {
+        "operation_status": "succeeded"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.operation_status.partial_refund_order_state",
+      "input": {
+        "function": "operation_status",
+        "body": {
+          "response": {
+            "status": "PARTIALLY_REFUNDED",
+            "result": "SUCCESS"
+          },
+          "status": "SUCCESS"
+        }
+      },
+      "expected": {
+        "operation_status": "succeeded"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.operation_status.refund_transaction_status",
+      "input": {
+        "function": "operation_status",
+        "body": {
+          "response": {
+            "status": "SUCCESS"
+          },
+          "status": "SUCCESS"
+        }
+      },
+      "expected": {
+        "operation_status": "succeeded"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.operation_status.result_failure",
+      "input": {
+        "function": "operation_status",
+        "body": {
+          "response": {
+            "result": "FAILURE"
+          },
+          "status": "SUCCESS"
+        }
+      },
+      "expected": {
+        "operation_status": "failed"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.operation_status.processed_but_declined",
+      "input": {
+        "function": "operation_status",
+        "body": {
+          "response": {
+            "status": "FAILURE"
+          },
+          "status": "SUCCESS"
+        }
+      },
+      "expected": {
+        "operation_status": "failed"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.operation_status.empty_body",
+      "input": {
+        "function": "operation_status",
+        "body": {}
+      },
+      "expected": {
+        "operation_status": "failed"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.operation_status.refund_pending",
+      "input": {
+        "function": "operation_status",
+        "body": {
+          "response": {
+            "status": "REFUND_PENDING"
+          },
+          "status": "SUCCESS"
+        }
+      },
+      "expected": {
+        "operation_status": "pending"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.operation_status.unknown_result_fails",
+      "input": {
+        "function": "operation_status",
+        "body": {
+          "response": {
+            "result": "SOMETHING"
+          },
+          "status": "SUCCESS"
+        }
+      },
+      "expected": {
+        "operation_status": "failed"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.operation_status.top_level_only",
+      "input": {
+        "function": "operation_status",
+        "body": {
+          "status": "SUCCESS"
+        }
+      },
+      "expected": {
+        "operation_status": "succeeded"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.operation_status.result_pending",
+      "input": {
+        "function": "operation_status",
+        "body": {
+          "response": {
+            "result": "PENDING"
+          },
+          "status": "SUCCESS"
+        }
+      },
+      "expected": {
+        "operation_status": "pending"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.operation_status.unrecognised_response_status_falls_through",
+      "input": {
+        "function": "operation_status",
+        "body": {
+          "response": {
+            "status": "CANCELLED"
+          },
+          "status": "SUCCESS"
+        }
+      },
+      "expected": {
+        "operation_status": "succeeded"
+      }
+    },
+    {
+      "id": "egypay.status_map.kashier.operation_status.top_level_failure",
+      "input": {
+        "function": "operation_status",
+        "body": {
+          "status": "FAILURE"
+        }
+      },
+      "expected": {
+        "operation_status": "failed"
+      }
+    }
+  ]
+}

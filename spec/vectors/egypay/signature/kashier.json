@@ -1,0 +1,158 @@
+{
+  "format": "1",
+  "suite": "egypay.signature.kashier",
+  "operation": "signature.kashier",
+  "profile": "core",
+  "notes": "Kashier hashes. Functions: order_hash (api_key, merchant_id, order, amount, currency, customer_reference? → expected.signature = hex HMAC-SHA256(api_key, \"/?payment={mid}.{order}.{amount}.{currency}[.{customer_reference}]\")), tokenization_hash (api_key, merchant_id, customer_reference → signature over \"/?tokenization={mid}.{customer_reference}\") and webhook_signature_string (data: the webhook's `data` object → expected.message: `data.signatureKeys` sorted, `key=rfc3986(value)` joined with `&`; a whole float without its fraction as JavaScript prints it, null or a listed-but-absent key empty, no signatureKeys → empty string; with `key`, expected.signature = hex HMAC-SHA256(key, message)).",
+  "provenance": {
+    "proof": "known-answer",
+    "source": "Kashier hashing and webhook docs (key 11111); PHP generateKashierOrderHash sample for the customer-reference and tokenization hashes; rust: drivers/kashier.rs tests",
+    "cross_check": "python hmac sha256"
+  },
+  "cases": [
+    {
+      "id": "egypay.signature.kashier.order_hash.documented",
+      "input": {
+        "function": "order_hash",
+        "api_key": "11111",
+        "merchant_id": "mid-0-1",
+        "order": "99",
+        "amount": "20",
+        "currency": "EGP"
+      },
+      "expected": {
+        "signature": "606a8a1307d64caf4e2e9bb724738f115a8972c27eccb2a8acd9194c357e4bec"
+      }
+    },
+    {
+      "id": "egypay.signature.kashier.order_hash.customer_reference",
+      "input": {
+        "function": "order_hash",
+        "api_key": "11111",
+        "merchant_id": "mid-0-1",
+        "order": "99",
+        "amount": "20",
+        "currency": "EGP",
+        "customer_reference": "cust-42"
+      },
+      "expected": {
+        "signature": "9e027fae1ac5d2fa42926b83a75a67151eecd3f88aeafa7d7e3f63f0b4653f05"
+      },
+      "proof": "official-code-vector"
+    },
+    {
+      "id": "egypay.signature.kashier.tokenization_hash.official_code",
+      "input": {
+        "function": "tokenization_hash",
+        "api_key": "11111",
+        "merchant_id": "mid-0-1",
+        "customer_reference": "cust-42"
+      },
+      "expected": {
+        "signature": "194f87b340d529d905fc450624a8e8e0e6f01e4d3c9ea3abd5bf03aa22c2ee3b"
+      },
+      "proof": "official-code-vector"
+    },
+    {
+      "id": "egypay.signature.kashier.webhook.documented",
+      "input": {
+        "function": "webhook_signature_string",
+        "data": {
+          "amount": 1,
+          "channel": "online | e-commerce",
+          "currency": "EGP",
+          "kashierOrderId": "9ad06b17-755b-4e21-9774-aff3e2726ac9",
+          "merchantOrderId": "1653481557813",
+          "method": "card",
+          "orderReference": "TEST-ORD-38855",
+          "status": "SUCCESS",
+          "transactionId": "TX-249893963",
+          "transactionResponseCode": "00",
+          "signatureKeys": [
+            "amount",
+            "channel",
+            "currency",
+            "kashierOrderId",
+            "merchantOrderId",
+            "method",
+            "orderReference",
+            "status",
+            "transactionId",
+            "transactionResponseCode"
+          ]
+        },
+        "key": "11111"
+      },
+      "expected": {
+        "message": "amount=1&channel=online%20%7C%20e-commerce&currency=EGP&kashierOrderId=9ad06b17-755b-4e21-9774-aff3e2726ac9&merchantOrderId=1653481557813&method=card&orderReference=TEST-ORD-38855&status=SUCCESS&transactionId=TX-249893963&transactionResponseCode=00",
+        "signature": "9610477b2255b2a8ef84fd89adfaa5f1305ff9c20324205851890f1ea03109f4"
+      }
+    },
+    {
+      "id": "egypay.signature.kashier.webhook.whole_float_amount",
+      "input": {
+        "function": "webhook_signature_string",
+        "data": {
+          "amount": 100.0,
+          "currency": "EGP",
+          "signatureKeys": [
+            "amount",
+            "currency"
+          ]
+        }
+      },
+      "expected": {
+        "message": "amount=100&currency=EGP"
+      },
+      "proof": "reference-implementation",
+      "note": "A JSON 100.0 is signed as `100`, as Kashier's JavaScript signer prints it."
+    },
+    {
+      "id": "egypay.signature.kashier.webhook.listed_key_absent",
+      "input": {
+        "function": "webhook_signature_string",
+        "data": {
+          "status": "SUCCESS",
+          "signatureKeys": [
+            "status",
+            "amount"
+          ]
+        }
+      },
+      "expected": {
+        "message": "amount=&status=SUCCESS"
+      },
+      "proof": "reference-implementation",
+      "note": "A listed key missing from data signs empty."
+    },
+    {
+      "id": "egypay.signature.kashier.webhook.no_signature_keys",
+      "input": {
+        "function": "webhook_signature_string",
+        "data": {
+          "status": "SUCCESS"
+        }
+      },
+      "expected": {
+        "message": ""
+      },
+      "proof": "reference-implementation"
+    },
+    {
+      "id": "egypay.signature.kashier.webhook.fractional_amount",
+      "input": {
+        "function": "webhook_signature_string",
+        "data": {
+          "amount": 1.5,
+          "signatureKeys": [
+            "amount"
+          ]
+        }
+      },
+      "expected": {
+        "message": "amount=1.5"
+      },
+      "proof": "reference-implementation"
+    }
+  ]
+}

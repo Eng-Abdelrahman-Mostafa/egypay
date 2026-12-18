@@ -1,0 +1,53 @@
+name: Split PHP
+
+# Publishes php/ to the read-only mirror Eng-Abdelrahman-Mostafa/egypay-php, which Packagist reads
+# (composer.json must sit at the mirror's root). main is mirrored on every push that touches php/;
+# a tag php/vX.Y.Z is published to the mirror as vX.Y.Z. The SSH deploy key with write access to
+# the mirror is the EGYPAY_PHP_DEPLOY_KEY secret.
+
+on:
+  push:
+    branches: [main]
+    tags: ["php/v*"]
+    paths:
+      - "php/**"
+      - ".github/workflows/split-php.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: split-php
+  cancel-in-progress: false
+
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Split php/ history
+        id: split
+        run: |
+          # git subtree split is deterministic: the same php/ history always gives the same commits,
+          # so pushes to the mirror are fast-forwards.
+          sha=$(git subtree split --prefix=php HEAD)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          git show --stat --oneline "$sha" | head -20
+          test -n "$(git ls-tree --name-only "$sha" composer.json)"
+      - name: Push to the mirror
+        env:
+          DEPLOY_KEY: ${{ secrets.EGYPAY_PHP_DEPLOY_KEY }}
+          SHA: ${{ steps.split.outputs.sha }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/egypay_php
+          chmod 600 ~/.ssh/egypay_php
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/egypay_php -o IdentitiesOnly=yes"
+          remote=git@github.com:Eng-Abdelrahman-Mostafa/egypay-php.git
+          if [[ "$GITHUB_REF" == refs/tags/php/v* ]]; then
+            tag="${GITHUB_REF#refs/tags/php/}"
+            git push "$remote" "$SHA:refs/tags/$tag"
+          else
+            git push "$remote" "$SHA:refs/heads/main"
+          fi

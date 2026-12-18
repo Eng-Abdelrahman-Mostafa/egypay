@@ -1,0 +1,161 @@
+{
+  "format": "1",
+  "suite": "egypay.webhook.opay",
+  "profile": "extended",
+  "notes": "`opay` webhooks: the provider's documented payload signed the way the provider signs it with the config's test secret (`paid`), the same bytes with a signed field changed (`tampered`), with no signature (`unsigned`), signed with another account's secret (`wrong_secret`) and, for providers that sign a timestamp, delivered after the tolerance (`stale`). The body bytes are exact (`utf8`); signatures are computed over them. `expected.result` is the parsed event (without the redacted payload) or `expected.error`. Every failure is fail-closed (R21).",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: testing::signed_webhook + Gateway::parse_webhook; tests/providers.rs::assert_webhook"
+  },
+  "cases": [
+    {
+      "id": "egypay.webhook.opay.paid",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"type\":\"transaction-status\",\"payload\":{\"amount\":\"10000\",\"channel\":\"Web\",\"country\":\"EG\",\"currency\":\"EGP\",\"displayedFailure\":\"\",\"fee\":\"0\",\"instrumentType\":\"BankCard\",\"reference\":\"pay_fixture\",\"refunded\":false,\"status\":\"SUCCESS\",\"timestamp\":\"2024-02-21T05:16:48Z\",\"token\":\"211004140885521681\",\"transactionId\":\"211004140885521681\"},\"sha512\":\"3839920082371d854c41db1502800ba82fcce2568006e068c3a7b2dcf92cab580bc378b199c27e1da642c5163ebadfa7b416affb4b736d474865f2f42f1f27af\"}"
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "provider": "opay",
+          "kind": "payment",
+          "reference": "pay_fixture",
+          "provider_reference": null,
+          "transaction_id": "211004140885521681",
+          "status": "paid",
+          "raw_status": "SUCCESS",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "method": {
+            "type": "card"
+          },
+          "event_key": "211004140885521681:SUCCESS:pay",
+          "signed_at": null,
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "dispute": null
+        }
+      }
+    },
+    {
+      "id": "egypay.webhook.opay.tampered",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"type\":\"transaction-status\",\"payload\":{\"amount\":\"10001\",\"channel\":\"Web\",\"country\":\"EG\",\"currency\":\"EGP\",\"displayedFailure\":\"\",\"fee\":\"0\",\"instrumentType\":\"BankCard\",\"reference\":\"pay_fixture\",\"refunded\":false,\"status\":\"SUCCESS\",\"timestamp\":\"2024-02-21T05:16:48Z\",\"token\":\"211004140885521681\",\"transactionId\":\"211004140885521681\"},\"sha512\":\"3839920082371d854c41db1502800ba82fcce2568006e068c3a7b2dcf92cab580bc378b199c27e1da642c5163ebadfa7b416affb4b736d474865f2f42f1f27af\"}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.opay.unsigned",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"type\":\"transaction-status\",\"payload\":{\"amount\":\"10000\",\"channel\":\"Web\",\"country\":\"EG\",\"currency\":\"EGP\",\"displayedFailure\":\"\",\"fee\":\"0\",\"instrumentType\":\"BankCard\",\"reference\":\"pay_fixture\",\"refunded\":false,\"status\":\"SUCCESS\",\"timestamp\":\"2024-02-21T05:16:48Z\",\"token\":\"211004140885521681\",\"transactionId\":\"211004140885521681\"}}"
+          }
+        }
+      },
+      "expected": {
+        "error": "missing_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.opay.wrong_secret",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"type\":\"transaction-status\",\"payload\":{\"amount\":\"10000\",\"channel\":\"Web\",\"country\":\"EG\",\"currency\":\"EGP\",\"displayedFailure\":\"\",\"fee\":\"0\",\"instrumentType\":\"BankCard\",\"reference\":\"pay_fixture\",\"refunded\":false,\"status\":\"SUCCESS\",\"timestamp\":\"2024-02-21T05:16:48Z\",\"token\":\"211004140885521681\",\"transactionId\":\"211004140885521681\"},\"sha512\":\"ef2e1b6be5450af1691f78197a59139d670d2037e0e818f2286b87aaacab17ac412e7e2cbe60e67c1cc9cb3efd9c53e0313062db0176fca887ad55ae3d5c8cda\"}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    }
+  ]
+}

@@ -1,0 +1,189 @@
+# Standard setup, unless a scenario says otherwise:
+# - egypay's tables (spec/schema.yaml) migrated on a fresh database; the application URL is
+#   https://shop.test and egypay's routes are mounted under /egypay; the queue runs jobs
+#   synchronously and events are recorded by an event fake;
+# - the default gateway is `fake` (the fake driver, R18): checkout returns a redirect to
+#   https://fake.egypay.test/checkout/<reference> with provider_reference `fake_<reference>`; its
+#   webhooks are JSON bodies signed with the hex HMAC-SHA256 of the raw body in the header
+#   `x-egypay-fake-signature`, test secret `egypay-fake-webhook-secret`; "the paid webhook" of a
+#   payment is {"event_id": "evt_<reference>_paid", "reference", "transaction_id":
+#   "txn_<reference>", "status": "paid", "amount_minor", "currency"} for its amount; the provider
+#   side is scripted by the test (the status, amount and refunds an inquiry reports; the next error
+#   a call returns);
+# - amounts are minor units of EGP unless a currency is named; "a paid payment" is one checked out,
+#   then settled by an inquiry that reports paid.
+# Error names are the closed error codes; statuses are the payment_transactions.status values.
+#
+# Area setup: gateways `fake` (EGP) and `intl` (fake driver, test secret, currencies USD only),
+# static FX rate USD:EGP=48.25 (so 100000 EGP is 2073 USD, rounded half-up). "The two-rule set" is:
+# rule `egypt` (route; when customer.country eq EG; then gateways [fake], currency base) and rule
+# `world` (route, priority -1; when customer.country exists; then gateways [intl in USD],
+# country_sensitive), with the default `settings_route`.
+
+area: rules
+title: "Routing rules, FX and decisions"
+scenarios:
+  - id: S-RULE-001
+    title: "An Egyptian customer pays the local gateway in EGP"
+    requirements: [R73, R75]
+    profile: extended
+    rust: tests/rules.rs::an_egyptian_customer_pays_the_local_gateway_in_egp
+    description: |
+      Given the area setup and the two-rule set.
+      When a routed checkout of 100000 EGP is made for customer country EG,
+      Then `fake` takes it for 100000 EGP with no base amount and routing_rule `egypt`; the intent has
+      country EG and a rules_hash; `intl` is not called.
+  - id: S-RULE-002
+    title: "A foreign customer pays in USD at the locked rate; a webhook in the wrong currency never settles"
+    requirements: [R73, R76, R23]
+    profile: extended
+    rust: tests/rules.rs::a_foreign_customer_pays_in_usd_at_the_locked_rate
+    description: |
+      Given the area setup and the two-rule set.
+      When a routed checkout of 100000 EGP is made for customer country "de",
+      Then `intl` takes it for 2073 USD with base_amount 100000 EGP, an fx quote id and routing_rule
+      `world`; `fake` is not called.
+      When its paid webhook for 2073 USD arrives,
+      Then the response is 200 and the payment is `paid`.
+      When another payment (50000 EGP, country FR) receives a paid webhook for 50000 EGP,
+      Then that payment is not `paid` (wrong currency).
+  - id: S-RULE-003
+    title: "The rate stays locked on the intent"
+    requirements: [R75, R76]
+    profile: extended
+    rust: tests/rules.rs::the_rate_stays_locked_on_the_intent
+    description: |
+      Given the area setup, the two-rule set and an intent of 100000 EGP for country US (key order-7).
+      When its options are listed,
+      Then the `intl` option totals 2073 USD with base 100000 EGP and a rate.
+      When the rates change to USD:EGP=50 and the options are listed again,
+      Then the `intl` option still totals 2073; the stored decision's route rule is `world` and its
+      `intl` candidate has a quote.
+      And a new intent of 100000 EGP for US gets 2000 USD.
+  - id: S-RULE-004
+    title: "An unknown country takes the default route"
+    requirements: [R73, R78]
+    profile: extended
+    rust: tests/rules.rs::an_unknown_country_takes_the_default_route
+    description: |
+      Given the area setup and the two-rule set.
+      When a routed checkout of 100000 is made with no customer country,
+      Then `fake` takes it with no routing_rule; `intl` is not called; the stored decision has no
+      country and no matched step.
+  - id: S-RULE-005
+    title: "Execute refuses a gateway the decision does not offer"
+    requirements: [R73, R75]
+    profile: extended
+    rust: tests/rules.rs::execute_refuses_a_gateway_the_decision_does_not_offer
+    description: |
+      Given the area gateways and one constrain rule `no-intl-for-egypt` (when customer.country eq EG;
+      then deny [intl]), and an intent of 10000 for EG.
+      When it is executed on `intl`,
+      Then it fails with `not_allowed` (webhook status 403) and `intl` is not called; the options list
+      `intl` unavailable with reason "denied_by:no-intl-for-egypt".
+      When it is executed on `fake`,
+      Then a payment is created on `fake`.
+  - id: S-RULE-006
+    title: "A locked central rule beats the tenant's rules"
+    requirements: [R74, R57]
+    profile: extended
+    rust: tests/rules.rs::a_locked_central_rule_beats_the_tenants
+    description: |
+      Given the area gateways; central rules `sanctions` (constrain, locked; country eq US; deny [intl])
+      and `world` (route; country exists; gateways [fake]); tenant 7's rules `sanctions` (disabled) and
+      `world` (route; country exists; gateways [intl in USD, fake]); work done in tenant 7's scope.
+      When a routed checkout of 50000 is made for DE,
+      Then `intl` takes it in USD.
+      When one is made for US,
+      Then `fake` takes it; its decision lists constraint `sanctions` and drops `intl` with reason
+      "denied_by:sanctions".
+      And validating the rules warns `locked_override_ignored` for rule `sanctions`.
+  - id: S-RULE-007
+    title: "An intent opened before any rule is decided when used"
+    requirements: [R75]
+    profile: extended
+    rust: tests/rules.rs::an_intent_opened_before_any_rule_is_decided_when_used
+    description: |
+      Given the area gateways with no rules and an intent of 100000 for FR (no rules_hash, no decision).
+      When the two-rule set is installed and the intent's options are listed,
+      Then `intl` is available; the stored intent now has country FR and a rules_hash.
+      When it is executed on `intl`,
+      Then the payment is 2073 USD.
+  - id: S-RULE-008
+    title: "Simulate explains without storing"
+    requirements: [R79]
+    profile: extended
+    rust: tests/rules.rs::simulate_explains_without_storing
+    description: |
+      Given the area setup and the two-rule set.
+      When a context of 100000 EGP for SA is simulated,
+      Then the route rule is `world`, the `intl` candidate amount is 2073 USD with no stored quote, and
+      the trace's route.rule is `world`.
+  - id: S-RULE-009
+    title: "Unreadable configured rules fail closed"
+    requirements: [R74]
+    profile: extended
+    rust: tests/rules.rs::unreadable_configured_rules_fail_closed
+    description: |
+      Given the area gateways with configured rules "{ not json".
+      When a routed checkout is made,
+      Then it fails with `config` and no gateway is called.
+  - id: S-RULE-010
+    title: "A base-currency refund takes the proportional share"
+    requirements: [R76, R33]
+    profile: extended
+    rust: tests/rules.rs::a_base_currency_refund_takes_the_proportional_share
+    description: |
+      Given the area setup, the two-rule set and a routed checkout of 100000 EGP for GB paid in 2073 USD.
+      When 33333 EGP is refunded in the base currency,
+      Then the refund row is 691 USD with base_amount_minor 33333.
+      When the remaining 66667 EGP is refunded,
+      Then the refund row is 1382 USD (691 + 1382 = 2073).
+  - id: S-RULE-011
+    title: "Routing commands simulate, validate and export"
+    requirements: [R79, R39]
+    profile: platform
+    rust: tests/rules.rs::routing_commands_simulate_validate_and_export
+    description: |
+      Given the area setup and the two-rule set.
+      When `egypay:routing:simulate --amount 1000.00 --country DE` runs,
+      Then it succeeds and prints rule world, intl and 20.73 USD; with --country EG --json the JSON has
+      "route_rule": "egypt".
+      And `egypay:routing:validate` prints "central: ok"; `egypay:routing:export` prints current-route
+      and listed_then_configured.
+      When the configured rules route to an unknown gateway,
+      Then `egypay:routing:validate` fails with unknown_gateway.
+  - id: S-RULE-012
+    title: "The routing admin routes are opt-in and gated"
+    requirements: [R74, R79]
+    profile: extended
+    rust: tests/rules.rs::the_routing_admin_routes_are_opt_in_and_gated
+    description: |
+      Given the area setup and the two-rule set.
+      When admin routes are off, POST /egypay/routing/simulate answers 404.
+      Given admin routes on (EGYPAY_ROUTING_ADMIN_ROUTES) and the payment_routing_rules table enabled,
+      When no gate is installed, POST /egypay/routing/simulate (100000 EGP, country DE) answers 403.
+      When a gate admits header x-admin: yes as actor "ops",
+      Then without the header it answers 403; with it 200, route_rule `world`, first candidate `intl`.
+      And GET /egypay/routing/rules lists 2 rules; PUT /egypay/routing/rules/promo routing to an unknown
+      gateway answers 422 with error code unknown_gateway; PUT /egypay/routing/rules/vip (route;
+      customer.groups intersects [vip]; gateways [fake]) answers 200 and payment_routing_rules stores
+      updated_by "ops"; simulating DE with group vip picks rule `vip`; POST /egypay/routing/validate
+      answers 200.
+  - id: S-RULE-013
+    title: "Zero rules reproduce the 0.2 picker and routing"
+    requirements: [R43, R44, R46, R74]
+    profile: extended
+    rust: tests/zero_rules.rs::zero_rules_reproduce_0_2
+    description: |
+      Given gateways `fake`, `backup` (label "Backup cards", max_minor 30000), `spare` (disabled) and
+      `extra` (methods card), the route fake, backup, a surcharge of 500 on backup/card, a 200 bps gateway
+      fee rule "card processing", and no routing rules.
+      When the picker is listed for intents of 20000 EGP, 50000 EGP and 1000 USD; routed checkouts are
+      made for 10000 EGP, 1000 USD, 12000 EGP while `fake` refuses connections, and 40000 EGP (over
+      backup's maximum); and intents of 20000 are executed on backup/card, extra, extra/card, spare,
+      paymob (not configured) and nope (unknown),
+      Then every result — each option's gateway, driver, label, logo, method, total, surcharge, fees,
+      min, max, availability and reason; each checkout's provider, amount, method, replay flag and
+      skipped gateways (reason, and whether an attempt was stored), or its error — equals the record
+      pinned from 0.2 (rust/tests/fixtures/zero_rules_0_2.json).

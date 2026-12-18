@@ -1,0 +1,1446 @@
+{
+  "format": "1",
+  "suite": "egypay.driver.kashier",
+  "profile": "core",
+  "notes": "What the `kashier` driver sends for each operation and what it makes of the provider's documented answers. `responses` are the provider's answers by URL pattern (first match wins, `*` matches anything; fixtures under spec/fixtures); `expected.requests` are the HTTP calls in order (JSON bodies compared as JSON, form bodies as ordered pairs; headers the HTTP client adds itself are left out); `expected.result` is the normalised outcome without the redacted raw payloads, or `expected.error` the closed error code. Operations the provider has no API for return `unsupported`.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: every Gateway operation of the driver through the HTTP fake; tests/providers.rs asserts the same facts"
+  },
+  "cases": [
+    {
+      "id": "egypay.driver.kashier.checkout.default",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/payment/sessions",
+            "fixture": "kashier/session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "kashier",
+          "reference": "pay_fixture",
+          "provider_reference": "65f1c2a3b4d5e6f7a8b9c0d1",
+          "status": "pending",
+          "action": {
+            "type": "hosted_session",
+            "session_id": "65f1c2a3b4d5e6f7a8b9c0d1",
+            "url": "https://payments.kashier.io/session/65f1c2a3b4d5e6f7a8b9c0d1?mode=test",
+            "script_url": null,
+            "public_key": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://test-api.kashier.io/v3/payment/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-secret_key",
+              "api-key": "test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "expireAt": "2026-12-18T11:00:00Z",
+                "maxFailureAttempts": 3,
+                "paymentType": "credit",
+                "amount": "100.00",
+                "currency": "EGP",
+                "order": "pay_fixture",
+                "merchantId": "test-merchant_id",
+                "merchantRedirect": "https://shop.test/egypay/return/x",
+                "type": "one-time",
+                "display": "ar",
+                "interactionSource": "ECOMMERCE",
+                "customer": {
+                  "email": "customer@example.com",
+                  "reference": "cust_1"
+                },
+                "metaData": {
+                  "reference": "pay_fixture"
+                },
+                "serverWebhook": "https://shop.test/egypay/webhooks/x",
+                "description": "Order 1001"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.kashier.checkout.card",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "card"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/payment/sessions",
+            "fixture": "kashier/session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "kashier",
+          "reference": "pay_fixture",
+          "provider_reference": "65f1c2a3b4d5e6f7a8b9c0d1",
+          "status": "pending",
+          "action": {
+            "type": "hosted_session",
+            "session_id": "65f1c2a3b4d5e6f7a8b9c0d1",
+            "url": "https://payments.kashier.io/session/65f1c2a3b4d5e6f7a8b9c0d1?mode=test",
+            "script_url": null,
+            "public_key": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://test-api.kashier.io/v3/payment/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-secret_key",
+              "api-key": "test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "expireAt": "2026-12-18T11:00:00Z",
+                "maxFailureAttempts": 3,
+                "paymentType": "credit",
+                "amount": "100.00",
+                "currency": "EGP",
+                "order": "pay_fixture",
+                "merchantId": "test-merchant_id",
+                "merchantRedirect": "https://shop.test/egypay/return/x",
+                "type": "one-time",
+                "display": "ar",
+                "interactionSource": "ECOMMERCE",
+                "customer": {
+                  "email": "customer@example.com",
+                  "reference": "cust_1"
+                },
+                "metaData": {
+                  "reference": "pay_fixture"
+                },
+                "serverWebhook": "https://shop.test/egypay/webhooks/x",
+                "allowedMethods": "card",
+                "description": "Order 1001"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.kashier.checkout.wallet",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "wallet",
+              "provider": "any"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/payment/sessions",
+            "fixture": "kashier/session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "kashier",
+          "reference": "pay_fixture",
+          "provider_reference": "65f1c2a3b4d5e6f7a8b9c0d1",
+          "status": "pending",
+          "action": {
+            "type": "hosted_session",
+            "session_id": "65f1c2a3b4d5e6f7a8b9c0d1",
+            "url": "https://payments.kashier.io/session/65f1c2a3b4d5e6f7a8b9c0d1?mode=test",
+            "script_url": null,
+            "public_key": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://test-api.kashier.io/v3/payment/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-secret_key",
+              "api-key": "test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "expireAt": "2026-12-18T11:00:00Z",
+                "maxFailureAttempts": 3,
+                "paymentType": "credit",
+                "amount": "100.00",
+                "currency": "EGP",
+                "order": "pay_fixture",
+                "merchantId": "test-merchant_id",
+                "merchantRedirect": "https://shop.test/egypay/return/x",
+                "type": "one-time",
+                "display": "ar",
+                "interactionSource": "ECOMMERCE",
+                "customer": {
+                  "email": "customer@example.com",
+                  "reference": "cust_1"
+                },
+                "metaData": {
+                  "reference": "pay_fixture"
+                },
+                "serverWebhook": "https://shop.test/egypay/webhooks/x",
+                "allowedMethods": "wallet",
+                "description": "Order 1001"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.kashier.checkout.bank_installments",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "bank_installments"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/payment/sessions",
+            "fixture": "kashier/session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "kashier",
+          "reference": "pay_fixture",
+          "provider_reference": "65f1c2a3b4d5e6f7a8b9c0d1",
+          "status": "pending",
+          "action": {
+            "type": "hosted_session",
+            "session_id": "65f1c2a3b4d5e6f7a8b9c0d1",
+            "url": "https://payments.kashier.io/session/65f1c2a3b4d5e6f7a8b9c0d1?mode=test",
+            "script_url": null,
+            "public_key": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://test-api.kashier.io/v3/payment/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-secret_key",
+              "api-key": "test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "expireAt": "2026-12-18T11:00:00Z",
+                "maxFailureAttempts": 3,
+                "paymentType": "credit",
+                "amount": "100.00",
+                "currency": "EGP",
+                "order": "pay_fixture",
+                "merchantId": "test-merchant_id",
+                "merchantRedirect": "https://shop.test/egypay/return/x",
+                "type": "one-time",
+                "display": "ar",
+                "interactionSource": "ECOMMERCE",
+                "customer": {
+                  "email": "customer@example.com",
+                  "reference": "cust_1"
+                },
+                "metaData": {
+                  "reference": "pay_fixture"
+                },
+                "serverWebhook": "https://shop.test/egypay/webhooks/x",
+                "allowedMethods": "bank_installments",
+                "description": "Order 1001"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.kashier.checkout.bnpl",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "bnpl",
+              "provider": "valu"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/payment/sessions",
+            "fixture": "kashier/session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "kashier",
+          "reference": "pay_fixture",
+          "provider_reference": "65f1c2a3b4d5e6f7a8b9c0d1",
+          "status": "pending",
+          "action": {
+            "type": "hosted_session",
+            "session_id": "65f1c2a3b4d5e6f7a8b9c0d1",
+            "url": "https://payments.kashier.io/session/65f1c2a3b4d5e6f7a8b9c0d1?mode=test",
+            "script_url": null,
+            "public_key": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://test-api.kashier.io/v3/payment/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-secret_key",
+              "api-key": "test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "expireAt": "2026-12-18T11:00:00Z",
+                "maxFailureAttempts": 3,
+                "paymentType": "credit",
+                "amount": "100.00",
+                "currency": "EGP",
+                "order": "pay_fixture",
+                "merchantId": "test-merchant_id",
+                "merchantRedirect": "https://shop.test/egypay/return/x",
+                "type": "one-time",
+                "display": "ar",
+                "interactionSource": "ECOMMERCE",
+                "customer": {
+                  "email": "customer@example.com",
+                  "reference": "cust_1"
+                },
+                "metaData": {
+                  "reference": "pay_fixture"
+                },
+                "serverWebhook": "https://shop.test/egypay/webhooks/x",
+                "allowedMethods": "bnpl[valu]",
+                "description": "Order 1001"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.kashier.checkout.apple_pay",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "apple_pay"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/payment/sessions",
+            "fixture": "kashier/session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "kashier",
+          "reference": "pay_fixture",
+          "provider_reference": "65f1c2a3b4d5e6f7a8b9c0d1",
+          "status": "pending",
+          "action": {
+            "type": "hosted_session",
+            "session_id": "65f1c2a3b4d5e6f7a8b9c0d1",
+            "url": "https://payments.kashier.io/session/65f1c2a3b4d5e6f7a8b9c0d1?mode=test",
+            "script_url": null,
+            "public_key": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://test-api.kashier.io/v3/payment/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-secret_key",
+              "api-key": "test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "expireAt": "2026-12-18T11:00:00Z",
+                "maxFailureAttempts": 3,
+                "paymentType": "credit",
+                "amount": "100.00",
+                "currency": "EGP",
+                "order": "pay_fixture",
+                "merchantId": "test-merchant_id",
+                "merchantRedirect": "https://shop.test/egypay/return/x",
+                "type": "one-time",
+                "display": "ar",
+                "interactionSource": "ECOMMERCE",
+                "customer": {
+                  "email": "customer@example.com",
+                  "reference": "cust_1"
+                },
+                "metaData": {
+                  "reference": "pay_fixture"
+                },
+                "serverWebhook": "https://shop.test/egypay/webhooks/x",
+                "allowedMethods": "apple_pay",
+                "description": "Order 1001"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.kashier.checkout.meeza",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "meeza"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/payment/sessions",
+            "fixture": "kashier/session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "kashier",
+          "reference": "pay_fixture",
+          "provider_reference": "65f1c2a3b4d5e6f7a8b9c0d1",
+          "status": "pending",
+          "action": {
+            "type": "hosted_session",
+            "session_id": "65f1c2a3b4d5e6f7a8b9c0d1",
+            "url": "https://payments.kashier.io/session/65f1c2a3b4d5e6f7a8b9c0d1?mode=test",
+            "script_url": null,
+            "public_key": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://test-api.kashier.io/v3/payment/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-secret_key",
+              "api-key": "test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "expireAt": "2026-12-18T11:00:00Z",
+                "maxFailureAttempts": 3,
+                "paymentType": "credit",
+                "amount": "100.00",
+                "currency": "EGP",
+                "order": "pay_fixture",
+                "merchantId": "test-merchant_id",
+                "merchantRedirect": "https://shop.test/egypay/return/x",
+                "type": "one-time",
+                "display": "ar",
+                "interactionSource": "ECOMMERCE",
+                "customer": {
+                  "email": "customer@example.com",
+                  "reference": "cust_1"
+                },
+                "metaData": {
+                  "reference": "pay_fixture"
+                },
+                "serverWebhook": "https://shop.test/egypay/webhooks/x",
+                "allowedMethods": "card",
+                "description": "Order 1001"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.kashier.checkout.save_card",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "card"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {
+            "save_card": true
+          },
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/payment/sessions",
+            "fixture": "kashier/session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "kashier",
+          "reference": "pay_fixture",
+          "provider_reference": "65f1c2a3b4d5e6f7a8b9c0d1",
+          "status": "pending",
+          "action": {
+            "type": "hosted_session",
+            "session_id": "65f1c2a3b4d5e6f7a8b9c0d1",
+            "url": "https://payments.kashier.io/session/65f1c2a3b4d5e6f7a8b9c0d1?mode=test",
+            "script_url": null,
+            "public_key": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://test-api.kashier.io/v3/payment/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-secret_key",
+              "api-key": "test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "expireAt": "2026-12-18T11:00:00Z",
+                "maxFailureAttempts": 3,
+                "paymentType": "credit",
+                "amount": "100.00",
+                "currency": "EGP",
+                "order": "pay_fixture",
+                "merchantId": "test-merchant_id",
+                "merchantRedirect": "https://shop.test/egypay/return/x",
+                "type": "one-time",
+                "display": "ar",
+                "interactionSource": "ECOMMERCE",
+                "customer": {
+                  "email": "customer@example.com",
+                  "reference": "cust_1"
+                },
+                "metaData": {
+                  "reference": "pay_fixture"
+                },
+                "serverWebhook": "https://shop.test/egypay/webhooks/x",
+                "allowedMethods": "card",
+                "description": "Order 1001",
+                "saveCard": "forced"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.kashier.inquire",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "65f1c2a3b4d5e6f7a8b9c0d1",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/payment/sessions/*/payment",
+            "fixture": "kashier/session_payment.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "PAID",
+          "reference": "pay_fixture",
+          "provider_reference": "65f1c2a3b4d5e6f7a8b9c0d1",
+          "transaction_id": "9ad06b17-755b-4e21-9774-aff3e2726ac9",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "refunded": null,
+          "method": {
+            "type": "card"
+          },
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "https://test-api.kashier.io/v3/payment/sessions/65f1c2a3b4d5e6f7a8b9c0d1/payment",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-secret_key",
+              "api-key": "test-api_key"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.kashier.inquire_after_webhook",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "65f1c2a3b4d5e6f7a8b9c0d1",
+          "transaction_id": "9ad06b17-755b-4e21-9774-aff3e2726ac9:TX-249893963",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/payment/sessions/*/payment",
+            "fixture": "kashier/session_payment.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "PAID",
+          "reference": "pay_fixture",
+          "provider_reference": "65f1c2a3b4d5e6f7a8b9c0d1",
+          "transaction_id": "9ad06b17-755b-4e21-9774-aff3e2726ac9",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "refunded": null,
+          "method": {
+            "type": "card"
+          },
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "https://test-api.kashier.io/v3/payment/sessions/65f1c2a3b4d5e6f7a8b9c0d1/payment",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-secret_key",
+              "api-key": "test-api_key"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.kashier.refund",
+      "operation": "gateway.refund",
+      "input": {
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "65f1c2a3b4d5e6f7a8b9c0d1",
+          "transaction_id": "9ad06b17-755b-4e21-9774-aff3e2726ac9",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "refund": {
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          },
+          "reason": "requested_by_customer",
+          "refund_reference": "ref_fixture_1"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/orders/*",
+            "fixture": "kashier/refund.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "succeeded",
+          "provider_id": "TX-249894000",
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "PUT",
+            "url": "https://test-fep.kashier.io/v3/orders/9ad06b17-755b-4e21-9774-aff3e2726ac9",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-secret_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "apiOperation": "REFUND",
+                "reason": "requested_by_customer",
+                "transaction": {
+                  "amount": 25.0
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.kashier.void",
+      "operation": "gateway.void",
+      "input": {
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "65f1c2a3b4d5e6f7a8b9c0d1",
+          "transaction_id": "9ad06b17-755b-4e21-9774-aff3e2726ac9",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/orders/*",
+            "fixture": "kashier/refund.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "succeeded",
+          "provider_id": "TX-249894000",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "PUT",
+            "url": "https://test-fep.kashier.io/v3/orders/9ad06b17-755b-4e21-9774-aff3e2726ac9",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-secret_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "apiOperation": "VOID",
+                "transaction": {}
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.kashier.capture",
+      "operation": "gateway.capture",
+      "input": {
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "65f1c2a3b4d5e6f7a8b9c0d1",
+          "transaction_id": "9ad06b17-755b-4e21-9774-aff3e2726ac9",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "capture",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.kashier.cancel",
+      "operation": "gateway.cancel",
+      "input": {
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "65f1c2a3b4d5e6f7a8b9c0d1",
+          "transaction_id": "9ad06b17-755b-4e21-9774-aff3e2726ac9",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "cancel",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.kashier.complete",
+      "operation": "gateway.complete",
+      "input": {
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "65f1c2a3b4d5e6f7a8b9c0d1",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "complete",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.kashier.provider_methods",
+      "operation": "gateway.provider_methods",
+      "input": {
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "result": [],
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.kashier.charge_saved",
+      "operation": "gateway.charge_saved",
+      "input": {
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture_saved",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "card": {
+          "token": "tok_fixture",
+          "last_four": "4242",
+          "brand": "visa",
+          "expiry_month": null,
+          "expiry_year": null,
+          "provider_customer": "cus_fixture",
+          "kind": "card"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/orders",
+            "fixture": "kashier/pay_with_token.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "kashier",
+          "reference": "pay_fixture_saved",
+          "provider_reference": "00000000-0000-4000-8000-000000000008",
+          "status": "paid",
+          "action": {
+            "type": "await_approval",
+            "channel": "saved_card",
+            "qr_code": null
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://test-fep.kashier.io/v3/orders",
+            "headers": {
+              "accept": "application/json",
+              "kashier-hash": "17ee7bd25b32c422fda3afc711548c89a7d3dccd1ba762b6d646e9a3e745f029",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "apiOperation": "PAY",
+                "paymentMethod": {
+                  "type": "CARD",
+                  "card": {
+                    "cardToken": "tok_fixture",
+                    "enable3DS": false
+                  }
+                },
+                "order": {
+                  "reference": "pay_fixture_saved",
+                  "amount": "100.00",
+                  "currency": "EGP",
+                  "description": "Order 1001"
+                },
+                "customer": {
+                  "reference": "cust_1"
+                },
+                "interactionSource": "MOTO",
+                "reconciliation": {
+                  "webhookUrl": "https://shop.test/egypay/webhooks/x",
+                  "merchantRedirect": "https://shop.test/egypay/return/x",
+                  "redirect": true
+                },
+                "metaData": {
+                  "reference": "pay_fixture_saved"
+                },
+                "merchantId": "test-merchant_id",
+                "timestamp": "1797588000000"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

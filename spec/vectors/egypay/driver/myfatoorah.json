@@ -1,0 +1,827 @@
+{
+  "format": "1",
+  "suite": "egypay.driver.myfatoorah",
+  "profile": "extended",
+  "notes": "What the `myfatoorah` driver sends for each operation and what it makes of the provider's documented answers. `responses` are the provider's answers by URL pattern (first match wins, `*` matches anything; fixtures under spec/fixtures); `expected.requests` are the HTTP calls in order (JSON bodies compared as JSON, form bodies as ordered pairs; headers the HTTP client adds itself are left out); `expected.result` is the normalised outcome without the redacted raw payloads, or `expected.error` the closed error code. Operations the provider has no API for return `unsupported`.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: every Gateway operation of the driver through the HTTP fake; tests/providers.rs asserts the same facts"
+  },
+  "cases": [
+    {
+      "id": "egypay.driver.myfatoorah.checkout.default",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/payments",
+            "fixture": "myfatoorah/payment.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "myfatoorah",
+          "reference": "pay_fixture",
+          "provider_reference": "7323798",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://demo.MyFatoorah.com/EGY/ie/01072732379841-4f6031ae"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://apitest.myfatoorah.com/v3/payments",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "Order": {
+                  "Amount": 100.0,
+                  "Currency": "EGP",
+                  "ExternalIdentifier": "pay_fixture"
+                },
+                "Customer": {
+                  "Reference": "pay_fixture",
+                  "Name": "Test Customer",
+                  "Email": "customer@example.com"
+                },
+                "IntegrationUrls": {
+                  "Redirection": "https://shop.test/egypay/return/x?reference=pay_fixture",
+                  "Webhook": "https://shop.test/egypay/webhooks/x"
+                },
+                "Language": "AR"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.myfatoorah.checkout.card",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "card"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/payments",
+            "fixture": "myfatoorah/payment.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "myfatoorah",
+          "reference": "pay_fixture",
+          "provider_reference": "7323798",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://demo.MyFatoorah.com/EGY/ie/01072732379841-4f6031ae"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://apitest.myfatoorah.com/v3/payments",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "Order": {
+                  "Amount": 100.0,
+                  "Currency": "EGP",
+                  "ExternalIdentifier": "pay_fixture"
+                },
+                "Customer": {
+                  "Reference": "pay_fixture",
+                  "Name": "Test Customer",
+                  "Email": "customer@example.com"
+                },
+                "IntegrationUrls": {
+                  "Redirection": "https://shop.test/egypay/return/x?reference=pay_fixture",
+                  "Webhook": "https://shop.test/egypay/webhooks/x"
+                },
+                "Language": "AR",
+                "PaymentMethod": "CARD"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.myfatoorah.checkout.apple_pay",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "apple_pay"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/payments",
+            "fixture": "myfatoorah/payment.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "myfatoorah",
+          "reference": "pay_fixture",
+          "provider_reference": "7323798",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://demo.MyFatoorah.com/EGY/ie/01072732379841-4f6031ae"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://apitest.myfatoorah.com/v3/payments",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "Order": {
+                  "Amount": 100.0,
+                  "Currency": "EGP",
+                  "ExternalIdentifier": "pay_fixture"
+                },
+                "Customer": {
+                  "Reference": "pay_fixture",
+                  "Name": "Test Customer",
+                  "Email": "customer@example.com"
+                },
+                "IntegrationUrls": {
+                  "Redirection": "https://shop.test/egypay/return/x?reference=pay_fixture",
+                  "Webhook": "https://shop.test/egypay/webhooks/x"
+                },
+                "Language": "AR",
+                "PaymentMethod": "APPLE_PAY"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.myfatoorah.inquire",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "7323798",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/invoices/*",
+            "fixture": "myfatoorah/invoice.json"
+          },
+          {
+            "pattern": "*/v2/GetRefundStatus",
+            "fixture": "myfatoorah/refund_status.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "PAID",
+          "reference": "pay_fixture",
+          "provider_reference": "7323798",
+          "transaction_id": "07077323798392274173",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "refunded": null,
+          "method": {
+            "type": "card"
+          },
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "https://apitest.myfatoorah.com/v3/invoices/7323798",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-api_key"
+            }
+          },
+          {
+            "method": "POST",
+            "url": "https://apitest.myfatoorah.com/v2/GetRefundStatus",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "Key": "7323798",
+                "KeyType": "InvoiceId"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.myfatoorah.inquire_after_webhook",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "7323798",
+          "transaction_id": "07077323798392274173",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/invoices/*",
+            "fixture": "myfatoorah/invoice.json"
+          },
+          {
+            "pattern": "*/v2/GetRefundStatus",
+            "fixture": "myfatoorah/refund_status.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "PAID",
+          "reference": "pay_fixture",
+          "provider_reference": "7323798",
+          "transaction_id": "07077323798392274173",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "refunded": null,
+          "method": {
+            "type": "card"
+          },
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "https://apitest.myfatoorah.com/v3/invoices/7323798",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-api_key"
+            }
+          },
+          {
+            "method": "POST",
+            "url": "https://apitest.myfatoorah.com/v2/GetRefundStatus",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "Key": "7323798",
+                "KeyType": "InvoiceId"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.myfatoorah.refund",
+      "operation": "gateway.refund",
+      "input": {
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "7323798",
+          "transaction_id": "07077323798392274173",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "refund": {
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          },
+          "reason": "requested_by_customer",
+          "refund_reference": "ref_fixture_1"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v3/refunds",
+            "fixture": "myfatoorah/refund.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "pending",
+          "provider_id": "309963",
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://apitest.myfatoorah.com/v3/refunds",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "PaymentId": "07077323798392274173",
+                "Amount": 25.0,
+                "ExternalIdentifier": "ref_fixture_1",
+                "Comment": "requested_by_customer"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.myfatoorah.void",
+      "operation": "gateway.void",
+      "input": {
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "7323798",
+          "transaction_id": "07077323798392274173",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "void",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.myfatoorah.capture",
+      "operation": "gateway.capture",
+      "input": {
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "7323798",
+          "transaction_id": "07077323798392274173",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "capture",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.myfatoorah.cancel",
+      "operation": "gateway.cancel",
+      "input": {
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "7323798",
+          "transaction_id": "07077323798392274173",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "cancel",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.myfatoorah.complete",
+      "operation": "gateway.complete",
+      "input": {
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "7323798",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "complete",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.myfatoorah.provider_methods",
+      "operation": "gateway.provider_methods",
+      "input": {
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/v2/InitiatePayment",
+            "fixture": "myfatoorah/initiate_payment.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": [
+          {
+            "method": {
+              "type": "apple_pay"
+            },
+            "code": "ap",
+            "label": "Apple Pay",
+            "service_charge": {
+              "minor": "3",
+              "currency": "EGP"
+            },
+            "total": {
+              "minor": "10000",
+              "currency": "EGP"
+            },
+            "image_url": "https://demo.myfatoorah.com/imgs/payment-methods/ap.png"
+          },
+          {
+            "method": {
+              "type": "card"
+            },
+            "code": "vm",
+            "label": "VISA/MASTER",
+            "service_charge": {
+              "minor": "250",
+              "currency": "EGP"
+            },
+            "total": {
+              "minor": "10250",
+              "currency": "EGP"
+            },
+            "image_url": "https://demo.myfatoorah.com/imgs/payment-methods/vm.png"
+          }
+        ],
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://apitest.myfatoorah.com/v2/InitiatePayment",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-api_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "InvoiceAmount": 100.0,
+                "CurrencyIso": "EGP"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.myfatoorah.charge_saved",
+      "operation": "gateway.charge_saved",
+      "input": {
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture_saved",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "card": {
+          "token": "tok_fixture",
+          "last_four": "4242",
+          "brand": "visa",
+          "expiry_month": null,
+          "expiry_year": null,
+          "provider_customer": "cus_fixture",
+          "kind": "card"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "charge_saved_card",
+        "requests": []
+      }
+    }
+  ]
+}

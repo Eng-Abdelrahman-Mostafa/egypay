@@ -1,0 +1,53 @@
+{
+  "format": "1",
+  "suite": "egypay.signature.fawaterak",
+  "operation": "signature.fawaterak",
+  "profile": "extended",
+  "notes": "Fawaterak v2 webhook hashKey (hex HMAC-SHA256 with the vendor API key). Functions: paid_hash_string (invoice_id, invoice_key, payment_method → expected.message `InvoiceId=…&InvoiceKey=…&PaymentMethod=…`) and expiry_hash_string (reference_id, payment_method → message `referenceId=…&PaymentMethod=…`); with `key`, expected.signature.",
+  "provenance": {
+    "proof": "official-code-vector",
+    "source": "Fawaterak WooCommerce plugin verify_fawaterak_hash_key (v4.2.7) run with a made-up key; rust: drivers/fawaterak.rs tests",
+    "cross_check": "python hmac sha256"
+  },
+  "cases": [
+    {
+      "id": "egypay.signature.fawaterak.paid.official_plugin",
+      "input": {
+        "function": "paid_hash_string",
+        "invoice_id": "1000460",
+        "invoice_key": "eESoaX8Gr2B5xmH",
+        "payment_method": "Card",
+        "key": "vendor"
+      },
+      "expected": {
+        "message": "InvoiceId=1000460&InvoiceKey=eESoaX8Gr2B5xmH&PaymentMethod=Card",
+        "signature": "bb02cb97866dfb34aac57d0ca849afcaaf811652eb4fddc841eedee2129965c3"
+      }
+    },
+    {
+      "id": "egypay.signature.fawaterak.paid.documented_format",
+      "input": {
+        "function": "paid_hash_string",
+        "invoice_id": "1001",
+        "invoice_key": "abc",
+        "payment_method": "Card"
+      },
+      "expected": {
+        "message": "InvoiceId=1001&InvoiceKey=abc&PaymentMethod=Card"
+      },
+      "proof": "reference-implementation"
+    },
+    {
+      "id": "egypay.signature.fawaterak.expiry.documented_format",
+      "input": {
+        "function": "expiry_hash_string",
+        "reference_id": "r1",
+        "payment_method": "Fawry"
+      },
+      "expected": {
+        "message": "referenceId=r1&PaymentMethod=Fawry"
+      },
+      "proof": "reference-implementation"
+    }
+  ]
+}

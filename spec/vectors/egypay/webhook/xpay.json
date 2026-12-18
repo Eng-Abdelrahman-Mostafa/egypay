@@ -1,0 +1,185 @@
+{
+  "format": "1",
+  "suite": "egypay.webhook.xpay",
+  "profile": "extended",
+  "notes": "`xpay` webhooks: the provider's documented payload signed the way the provider signs it with the config's test secret (`paid`), the same bytes with a signed field changed (`tampered`), with no signature (`unsigned`), signed with another account's secret (`wrong_secret`) and, for providers that sign a timestamp, delivered after the tolerance (`stale`). The body bytes are exact (`utf8`); signatures are computed over them. `expected.result` is the parsed event (without the redacted payload) or `expected.error`. Every failure is fail-closed (R21).",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: testing::signed_webhook + Gateway::parse_webhook; tests/providers.rs::assert_webhook"
+  },
+  "cases": [
+    {
+      "id": "egypay.webhook.xpay.paid",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "xpay-signature": "t=1797588000,v1=7c5535d37aed17b8e8448b56a36eefd15388e460dd208572fc0b4cc1cebdc99e"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"id\":\"evt_test_7a8b9c0d\",\"object\":\"event\",\"api_version\":\"2026-12-10\",\"created\":\"2026-12-17T10:05:00.000Z\",\"type\":\"checkout.session.completed\",\"livemode\":false,\"data\":{\"object\":{\"id\":\"cs_test_a1b2c3d4e5f6\",\"object\":\"checkout.session\",\"mode\":\"payment\",\"uiMode\":\"hosted\",\"status\":\"complete\",\"paymentStatus\":\"paid\",\"currency\":\"EGP\",\"amountSubtotal\":10000,\"amountTotal\":10000,\"totalDetails\":{\"amountDiscount\":0,\"amountTax\":0},\"paymentIntentId\":\"pi_test_9f8e7d6c5b4a\",\"metadata\":{\"reference\":\"pay_fixture\"}}},\"request\":{\"id\":null,\"idempotency_key\":null}}"
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "provider": "xpay",
+          "kind": "payment",
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_a1b2c3d4e5f6",
+          "transaction_id": "pi_test_9f8e7d6c5b4a",
+          "status": "paid",
+          "raw_status": "checkout.session.completed",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "method": null,
+          "event_key": "evt_test_7a8b9c0d",
+          "signed_at": 1797588000,
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "dispute": null
+        }
+      }
+    },
+    {
+      "id": "egypay.webhook.xpay.tampered",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "xpay-signature": "t=1797588000,v1=7c5535d37aed17b8e8448b56a36eefd15388e460dd208572fc0b4cc1cebdc99e"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"id\":\"evt_test_7a8b9c0d\",\"object\":\"event\",\"api_version\":\"2026-12-10\",\"created\":\"2026-12-17T10:05:00.000Z\",\"type\":\"checkout.session.completed\",\"livemode\":false,\"data\":{\"object\":{\"id\":\"cs_test_a1b2c3d4e5f6\",\"object\":\"checkout.session\",\"mode\":\"payment\",\"uiMode\":\"hosted\",\"status\":\"complete\",\"paymentStatus\":\"paid\",\"currency\":\"EGP\",\"amountSubtotal\":10000,\"amountTotal\":100,\"totalDetails\":{\"amountDiscount\":0,\"amountTax\":0},\"paymentIntentId\":\"pi_test_9f8e7d6c5b4a\",\"metadata\":{\"reference\":\"pay_fixture\"}}},\"request\":{\"id\":null,\"idempotency_key\":null}}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.xpay.unsigned",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"id\":\"evt_test_7a8b9c0d\",\"object\":\"event\",\"api_version\":\"2026-12-10\",\"created\":\"2026-12-17T10:05:00.000Z\",\"type\":\"checkout.session.completed\",\"livemode\":false,\"data\":{\"object\":{\"id\":\"cs_test_a1b2c3d4e5f6\",\"object\":\"checkout.session\",\"mode\":\"payment\",\"uiMode\":\"hosted\",\"status\":\"complete\",\"paymentStatus\":\"paid\",\"currency\":\"EGP\",\"amountSubtotal\":10000,\"amountTotal\":10000,\"totalDetails\":{\"amountDiscount\":0,\"amountTax\":0},\"paymentIntentId\":\"pi_test_9f8e7d6c5b4a\",\"metadata\":{\"reference\":\"pay_fixture\"}}},\"request\":{\"id\":null,\"idempotency_key\":null}}"
+          }
+        }
+      },
+      "expected": {
+        "error": "missing_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.xpay.wrong_secret",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "xpay-signature": "t=1797588000,v1=3ddf30a0d23a9550449a7e2c59c79e249ec50f5d3c69ffce623d0bd87fbd48dc"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"id\":\"evt_test_7a8b9c0d\",\"object\":\"event\",\"api_version\":\"2026-12-10\",\"created\":\"2026-12-17T10:05:00.000Z\",\"type\":\"checkout.session.completed\",\"livemode\":false,\"data\":{\"object\":{\"id\":\"cs_test_a1b2c3d4e5f6\",\"object\":\"checkout.session\",\"mode\":\"payment\",\"uiMode\":\"hosted\",\"status\":\"complete\",\"paymentStatus\":\"paid\",\"currency\":\"EGP\",\"amountSubtotal\":10000,\"amountTotal\":10000,\"totalDetails\":{\"amountDiscount\":0,\"amountTax\":0},\"paymentIntentId\":\"pi_test_9f8e7d6c5b4a\",\"metadata\":{\"reference\":\"pay_fixture\"}}},\"request\":{\"id\":null,\"idempotency_key\":null}}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.xpay.stale",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T11:00:00Z",
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "xpay-signature": "t=1797588000,v1=7c5535d37aed17b8e8448b56a36eefd15388e460dd208572fc0b4cc1cebdc99e"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"id\":\"evt_test_7a8b9c0d\",\"object\":\"event\",\"api_version\":\"2026-12-10\",\"created\":\"2026-12-17T10:05:00.000Z\",\"type\":\"checkout.session.completed\",\"livemode\":false,\"data\":{\"object\":{\"id\":\"cs_test_a1b2c3d4e5f6\",\"object\":\"checkout.session\",\"mode\":\"payment\",\"uiMode\":\"hosted\",\"status\":\"complete\",\"paymentStatus\":\"paid\",\"currency\":\"EGP\",\"amountSubtotal\":10000,\"amountTotal\":10000,\"totalDetails\":{\"amountDiscount\":0,\"amountTax\":0},\"paymentIntentId\":\"pi_test_9f8e7d6c5b4a\",\"metadata\":{\"reference\":\"pay_fixture\"}}},\"request\":{\"id\":null,\"idempotency_key\":null}}"
+          }
+        }
+      },
+      "expected": {
+        "error": "stale_callback"
+      }
+    }
+  ]
+}

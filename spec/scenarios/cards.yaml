@@ -1,0 +1,70 @@
+# Standard setup, unless a scenario says otherwise:
+# - egypay's tables (spec/schema.yaml) migrated on a fresh database; the application URL is
+#   https://shop.test and egypay's routes are mounted under /egypay; the queue runs jobs
+#   synchronously and events are recorded by an event fake;
+# - the default gateway is `fake` (the fake driver, R18): checkout returns a redirect to
+#   https://fake.egypay.test/checkout/<reference> with provider_reference `fake_<reference>`; its
+#   webhooks are JSON bodies signed with the hex HMAC-SHA256 of the raw body in the header
+#   `x-egypay-fake-signature`, test secret `egypay-fake-webhook-secret`; "the paid webhook" of a
+#   payment is {"event_id": "evt_<reference>_paid", "reference", "transaction_id":
+#   "txn_<reference>", "status": "paid", "amount_minor", "currency"} for its amount; the provider
+#   side is scripted by the test (the status, amount and refunds an inquiry reports; the next error
+#   a call returns);
+# - amounts are minor units of EGP unless a currency is named; "a paid payment" is one checked out,
+#   then settled by an inquiry that reports paid.
+# Error names are the closed error codes; statuses are the payment_transactions.status values.
+
+area: cards
+title: "Saved cards and payouts"
+scenarios:
+  - id: S-CARD-001
+    title: "A saved card is charged on its gateway, for its customer only"
+    requirements: [R62]
+    profile: extended
+    rust: tests/cards.rs::a_saved_card_is_charged_on_its_gateway_for_its_customer_only
+    description: |
+      Given the standard setup and a save-card checkout of 1000 for customer cust-1, settled by a signed
+      paid webhook carrying card_token (the fake's token for the reference), card_last_four 4242 and
+      card_brand visa (200).
+      Then cust-1 has one payment_saved_cards row: last four 4242, provider `fake`, reference = that
+      payment; the stored token is not the plain token (it is encrypted) and the card's serialized form
+      has no `token`.
+      When another paid webhook for that payment with the same token arrives (event evt_again),
+      Then cust-1 still has one card.
+      When the card is charged 7500 for cust-1,
+      Then the payment is `paid` on `fake`; the provider got one saved-card charge, with the original
+      token; PaymentSucceeded was dispatched twice in all.
+      When the card is charged for customer cust-2,
+      Then it fails with `invalid_request`.
+      When the card is deleted,
+      Then cust-1 has no cards and charging it fails with `not_found`.
+  - id: S-CARD-002
+    title: "Cards are kept only when asked and for a payment that succeeded"
+    requirements: [R62]
+    profile: extended
+    rust: tests/cards.rs::cards_are_kept_only_when_asked_and_for_a_known_customer
+    description: |
+      Given the standard setup.
+      When a checkout of 1000 for cust-3 without save-card is paid by a webhook carrying card_token tok_x,
+      Then no card is saved.
+      When a save-card checkout for cust-3 receives a webhook with status `failed` and card_token tok_y,
+      Then no card is saved.
+  - id: S-CARD-003
+    title: "Payouts are idempotent and never resent when the outcome is unknown"
+    requirements: [R63]
+    profile: extended
+    rust: tests/cards.rs::payouts_are_idempotent_and_never_resent_when_the_outcome_is_unknown
+    description: |
+      Given the standard setup and a fake payout gateway.
+      When 25000 is sent to wallet 01012345678 (recipient "Mona Adel", idempotency key payout-1),
+      Then destination_hint is "…5678", the stored destination is not the plain number (it is
+      encrypted) and the serialized payout has no `destination`.
+      When it is sent again,
+      Then the same reference is returned and the provider got 1 send.
+      When payout-1 is sent to another destination,
+      Then it fails with `idempotency_conflict`.
+      When a send of 1000 (payout-2) times out, and payout-2 is sent again,
+      Then the first is an error and the second returns a `pending` payout without a second provider
+      call.
+      When the provider reports it succeeded and the payout is synced,
+      Then it is `succeeded` with completed_at set (payment_payouts).

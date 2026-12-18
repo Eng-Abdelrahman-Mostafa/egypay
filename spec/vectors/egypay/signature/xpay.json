@@ -1,0 +1,108 @@
+{
+  "format": "1",
+  "suite": "egypay.signature.xpay",
+  "operation": "signature.xpay",
+  "profile": "extended",
+  "notes": "XPay-Signature. Functions: signature_header (secret, timestamp: Unix seconds as a decimal string, body: raw bytes → expected.header `t={t},v1={hex HMAC-SHA256(secret, \"{t}.{body}\")}`; the `whsec_` secret is used as is), signed_payload (timestamp, body → expected.payload, the UTF-8 text `{t}.{body}`) and parse_signature_header (header → expected.parsed: {timestamp, v1: [lowercased signatures in order]}, or null when the timestamp is missing or not all digits, or there is no v1; unknown schemes such as v0 are ignored, parts are trimmed).",
+  "provenance": {
+    "proof": "official-code-vector",
+    "source": "xpayeg/xpay-for-woocommerce XPayEG_Signature::verify accepts the header built for the plugin test suite's secret, body and time; rust: drivers/xpay.rs tests",
+    "cross_check": "python hmac sha256"
+  },
+  "cases": [
+    {
+      "id": "egypay.signature.xpay.header.official_plugin",
+      "input": {
+        "function": "signature_header",
+        "secret": "whsec_test_0123456789abcdef",
+        "timestamp": "1700000000",
+        "body": {
+          "utf8": "{\"id\":\"evt_1\",\"type\":\"checkout.session.completed\",\"data\":{\"object\":{\"id\":\"cs_test_1\"}}}"
+        }
+      },
+      "expected": {
+        "header": "t=1700000000,v1=d591dfe9896bddd144ff537a945968c9e885048fcd9bdb139353347257e2d0f7"
+      }
+    },
+    {
+      "id": "egypay.signature.xpay.header.documented_scheme",
+      "input": {
+        "function": "signature_header",
+        "secret": "whsec_test",
+        "timestamp": "1730000000",
+        "body": {
+          "utf8": "{}"
+        }
+      },
+      "expected": {
+        "header": "t=1730000000,v1=3aba7d23b2459585401e0b41882604e29b60333f0743a78dfc2c893f84366c53"
+      },
+      "proof": "self-consistent",
+      "note": "v1 computed with Python over `1730000000.{}`."
+    },
+    {
+      "id": "egypay.signature.xpay.signed_payload.timestamp_dot_body",
+      "input": {
+        "function": "signed_payload",
+        "timestamp": "1730000000",
+        "body": {
+          "utf8": "{}"
+        }
+      },
+      "expected": {
+        "payload": "1730000000.{}"
+      },
+      "proof": "reference-implementation"
+    },
+    {
+      "id": "egypay.signature.xpay.parse.rotation_and_unknown_scheme",
+      "input": {
+        "function": "parse_signature_header",
+        "header": "t=1730000000, v1=AB,v1=cd,v0=x"
+      },
+      "expected": {
+        "parsed": {
+          "timestamp": "1730000000",
+          "v1": [
+            "ab",
+            "cd"
+          ]
+        }
+      },
+      "proof": "reference-implementation"
+    },
+    {
+      "id": "egypay.signature.xpay.parse.no_timestamp",
+      "input": {
+        "function": "parse_signature_header",
+        "header": "v1=ab"
+      },
+      "expected": {
+        "parsed": null
+      },
+      "proof": "reference-implementation"
+    },
+    {
+      "id": "egypay.signature.xpay.parse.timestamp_not_digits",
+      "input": {
+        "function": "parse_signature_header",
+        "header": "t=abc,v1=ab"
+      },
+      "expected": {
+        "parsed": null
+      },
+      "proof": "reference-implementation"
+    },
+    {
+      "id": "egypay.signature.xpay.parse.no_v1",
+      "input": {
+        "function": "parse_signature_header",
+        "header": "t=1"
+      },
+      "expected": {
+        "parsed": null
+      },
+      "proof": "reference-implementation"
+    }
+  ]
+}

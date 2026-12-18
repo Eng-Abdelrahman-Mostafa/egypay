@@ -1,0 +1,102 @@
+{
+  "format": "1",
+  "suite": "egypay.signature.geidea",
+  "operation": "signature.geidea",
+  "profile": "extended",
+  "notes": "Geidea signatures (Base64 HMAC-SHA256 with the API password). Functions: session_signature (api_password, public_key, amount, currency, reference, timestamp → expected.signature over public_key + amount + currency + reference + timestamp) and callback_string (public_key, order: the callback's `order` object, timestamp: its `timeStamp` → expected.message: public key, amount with two decimals, currency, orderId, status, merchantReferenceId, timestamp; with `key`, expected.signature = Base64 HMAC-SHA256(key, message)).",
+  "provenance": {
+    "proof": "official-code-vector",
+    "source": "GeideaSolutions WooCommerce generateSignature and the Magento module's checkSignature run with made-up keys on spec/fixtures/geidea/webhook_paid.json; rust: drivers/geidea.rs tests",
+    "cross_check": "python hmac sha256 + base64"
+  },
+  "cases": [
+    {
+      "id": "egypay.signature.geidea.session.official_plugin",
+      "input": {
+        "function": "session_signature",
+        "api_password": "df0fc687-783b-4058-af63-9e876444b357",
+        "public_key": "a087f4ca-9890-407b-9c2f-7630836cc020",
+        "amount": "1850.00",
+        "currency": "EGP",
+        "reference": "pay_1",
+        "timestamp": "2/21/2024 5:16:48 AM"
+      },
+      "expected": {
+        "signature": "VP51l7jADYhk8JdGZCgwoPIAX2V3soTQfLsNEe3WeZs="
+      }
+    },
+    {
+      "id": "egypay.signature.geidea.session.concatenation",
+      "input": {
+        "function": "session_signature",
+        "api_password": "pw",
+        "public_key": "pk",
+        "amount": "10.00",
+        "currency": "EGP",
+        "reference": "pay_1",
+        "timestamp": "t"
+      },
+      "expected": {
+        "signature": "SOG4HqYJAWCF87hjyIDc/MJ4WboUe2PDMSK0NfEmzXk="
+      },
+      "proof": "self-consistent",
+      "note": "Base64 HMAC-SHA256(\"pw\", \"pk10.00EGPpay_1t\"), computed with Python."
+    },
+    {
+      "id": "egypay.signature.geidea.callback.official_plugin_fixture",
+      "input": {
+        "function": "callback_string",
+        "public_key": "a087f4ca-9890-407b-9c2f-7630836cc020",
+        "order": {
+          "orderId": "8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d",
+          "amount": 100.0,
+          "currency": "EGP",
+          "status": "Success",
+          "detailedStatus": "Paid",
+          "merchantReferenceId": "pay_fixture",
+          "totalAuthorizedAmount": 100.0,
+          "totalCapturedAmount": 100.0,
+          "totalRefundedAmount": 0,
+          "createdDate": "2024-02-21T05:16:30.000Z",
+          "paymentMethod": {
+            "type": "Card",
+            "brand": "Visa",
+            "cardholderName": "TEST CARD",
+            "maskedCardNumber": "411111******1111"
+          }
+        },
+        "timestamp": "2/21/2024 5:16:48 AM",
+        "key": "df0fc687-783b-4058-af63-9e876444b357"
+      },
+      "expected": {
+        "message": "a087f4ca-9890-407b-9c2f-7630836cc020100.00EGP8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5dSuccesspay_fixture2/21/2024 5:16:48 AM",
+        "signature": "Z2/2tPy2ZScRBbQ1Grjtv5EIAuaVvoeM0icGL6jGX6g="
+      },
+      "note": "The order of spec/fixtures/geidea/webhook_paid.json."
+    },
+    {
+      "id": "egypay.signature.geidea.callback.integer_amount",
+      "input": {
+        "function": "callback_string",
+        "public_key": "pk",
+        "order": {
+          "orderId": "ord-1",
+          "amount": 1850,
+          "currency": "EGP",
+          "status": "Success",
+          "detailedStatus": "Paid",
+          "merchantReferenceId": "pay_g1",
+          "paymentMethod": {
+            "type": "Card",
+            "brand": "Visa"
+          }
+        },
+        "timestamp": "1/2/2025 3:04:05 PM"
+      },
+      "expected": {
+        "message": "pk1850.00EGPord-1Successpay_g11/2/2025 3:04:05 PM"
+      },
+      "proof": "reference-implementation"
+    }
+  ]
+}

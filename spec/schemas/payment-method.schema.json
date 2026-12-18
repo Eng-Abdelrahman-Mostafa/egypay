@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/spec/schemas/payment-method.schema.json",
+  "title": "PaymentMethod",
+  "description": "A normalised payment method (R6), tagged by `type`.",
+  "type": "object",
+  "required": [
+    "type"
+  ],
+  "properties": {
+    "type": {
+      "enum": [
+        "card",
+        "wallet",
+        "fawry_reference",
+        "kiosk",
+        "bnpl",
+        "bank_installments",
+        "meeza",
+        "apple_pay",
+        "insta_pay",
+        "paypal",
+        "google_pay",
+        "link",
+        "other"
+      ]
+    },
+    "provider": {
+      "type": "string"
+    },
+    "network": {
+      "type": "string"
+    },
+    "value": {
+      "type": "string"
+    }
+  }
+}

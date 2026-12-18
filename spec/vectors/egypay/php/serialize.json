@@ -1,0 +1,85 @@
+{
+  "format": "1",
+  "suite": "egypay.php.serialize",
+  "operation": "php.serialize",
+  "profile": "extended",
+  "notes": "PHP `serialize()` of the JSON values settings hold. String lengths are in bytes (UTF-8). Objects with string keys become arrays.",
+  "provenance": {
+    "proof": "official-code-vector",
+    "source": "spec/fixtures/laravel-crypt.json (php_serialized)"
+  },
+  "cases": [
+    {
+      "id": "egypay.php.serialize.string",
+      "input": {
+        "value": "sk_live_9f8e7d6c"
+      },
+      "expected": {
+        "serialized": "s:16:\"sk_live_9f8e7d6c\";"
+      }
+    },
+    {
+      "id": "egypay.php.serialize.unicode",
+      "input": {
+        "value": "مفتاح-سري-١٢٣"
+      },
+      "expected": {
+        "serialized": "s:24:\"مفتاح-سري-١٢٣\";"
+      }
+    },
+    {
+      "id": "egypay.php.serialize.integer",
+      "input": {
+        "value": 1234567
+      },
+      "expected": {
+        "serialized": "i:1234567;"
+      }
+    },
+    {
+      "id": "egypay.php.serialize.boolean",
+      "input": {
+        "value": true
+      },
+      "expected": {
+        "serialized": "b:1;"
+      }
+    },
+    {
+      "id": "egypay.php.serialize.array",
+      "input": {
+        "value": {
+          "merchant_id": "MID-1",
+          "ids": [
+            10,
+            20
+          ]
+        }
+      },
+      "expected": {
+        "serialized": "a:2:{s:11:\"merchant_id\";s:5:\"MID-1\";s:3:\"ids\";a:2:{i:0;i:10;i:1;i:20;}}"
+      }
+    },
+    {
+      "id": "egypay.php.serialize.list",
+      "input": {
+        "value": [
+          "a",
+          "b"
+        ]
+      },
+      "expected": {
+        "serialized": "a:2:{i:0;s:1:\"a\";i:1;s:1:\"b\";}"
+      }
+    },
+    {
+      "id": "egypay.php.serialize.null",
+      "input": {
+        "value": null
+      },
+      "expected": {
+        "serialized": "N;"
+      }
+    }
+  ]
+}

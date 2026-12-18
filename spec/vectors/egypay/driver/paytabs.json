@@ -1,0 +1,1182 @@
+{
+  "format": "1",
+  "suite": "egypay.driver.paytabs",
+  "profile": "extended",
+  "notes": "What the `paytabs` driver sends for each operation and what it makes of the provider's documented answers. `responses` are the provider's answers by URL pattern (first match wins, `*` matches anything; fixtures under spec/fixtures); `expected.requests` are the HTTP calls in order (JSON bodies compared as JSON, form bodies as ordered pairs; headers the HTTP client adds itself are left out); `expected.result` is the normalised outcome without the redacted raw payloads, or `expected.error` the closed error code. Operations the provider has no API for return `unsupported`.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: every Gateway operation of the driver through the HTTP fake; tests/providers.rs asserts the same facts"
+  },
+  "cases": [
+    {
+      "id": "egypay.driver.paytabs.checkout.default",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment/request",
+            "fixture": "paytabs/request.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "paytabs",
+          "reference": "pay_fixture",
+          "provider_reference": "TST2105900091714",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://secure-egypt.paytabs.com/payment/page/599458B182A6F5E8A9B2C3D4E5F60718"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://secure-egypt.paytabs.com/payment/request",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-server_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "profile_id": 12345,
+                "tran_type": "sale",
+                "tran_class": "ecom",
+                "cart_id": "pay_fixture",
+                "cart_description": "Order 1001",
+                "cart_currency": "EGP",
+                "cart_amount": 100.0,
+                "paypage_lang": "ar",
+                "hide_shipping": true,
+                "customer_details": {
+                  "name": "Test Customer",
+                  "email": "customer@example.com",
+                  "phone": "01234567891",
+                  "street1": "NA",
+                  "city": "Cairo",
+                  "state": "C",
+                  "country": "EG"
+                },
+                "callback": "https://shop.test/egypay/webhooks/x",
+                "return": "https://shop.test/egypay/return/x"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paytabs.checkout.card",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "card"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment/request",
+            "fixture": "paytabs/request.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "paytabs",
+          "reference": "pay_fixture",
+          "provider_reference": "TST2105900091714",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://secure-egypt.paytabs.com/payment/page/599458B182A6F5E8A9B2C3D4E5F60718"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://secure-egypt.paytabs.com/payment/request",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-server_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "profile_id": 12345,
+                "tran_type": "sale",
+                "tran_class": "ecom",
+                "cart_id": "pay_fixture",
+                "cart_description": "Order 1001",
+                "cart_currency": "EGP",
+                "cart_amount": 100.0,
+                "paypage_lang": "ar",
+                "hide_shipping": true,
+                "customer_details": {
+                  "name": "Test Customer",
+                  "email": "customer@example.com",
+                  "phone": "01234567891",
+                  "street1": "NA",
+                  "city": "Cairo",
+                  "state": "C",
+                  "country": "EG"
+                },
+                "callback": "https://shop.test/egypay/webhooks/x",
+                "return": "https://shop.test/egypay/return/x",
+                "payment_methods": [
+                  "creditcard"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paytabs.checkout.meeza",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "meeza"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment/request",
+            "fixture": "paytabs/request.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "paytabs",
+          "reference": "pay_fixture",
+          "provider_reference": "TST2105900091714",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://secure-egypt.paytabs.com/payment/page/599458B182A6F5E8A9B2C3D4E5F60718"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://secure-egypt.paytabs.com/payment/request",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-server_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "profile_id": 12345,
+                "tran_type": "sale",
+                "tran_class": "ecom",
+                "cart_id": "pay_fixture",
+                "cart_description": "Order 1001",
+                "cart_currency": "EGP",
+                "cart_amount": 100.0,
+                "paypage_lang": "ar",
+                "hide_shipping": true,
+                "customer_details": {
+                  "name": "Test Customer",
+                  "email": "customer@example.com",
+                  "phone": "01234567891",
+                  "street1": "NA",
+                  "city": "Cairo",
+                  "state": "C",
+                  "country": "EG"
+                },
+                "callback": "https://shop.test/egypay/webhooks/x",
+                "return": "https://shop.test/egypay/return/x",
+                "payment_methods": [
+                  "meezaqr"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paytabs.checkout.bnpl",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "bnpl",
+              "provider": "valu"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment/request",
+            "fixture": "paytabs/request.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "paytabs",
+          "reference": "pay_fixture",
+          "provider_reference": "TST2105900091714",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://secure-egypt.paytabs.com/payment/page/599458B182A6F5E8A9B2C3D4E5F60718"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://secure-egypt.paytabs.com/payment/request",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-server_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "profile_id": 12345,
+                "tran_type": "sale",
+                "tran_class": "ecom",
+                "cart_id": "pay_fixture",
+                "cart_description": "Order 1001",
+                "cart_currency": "EGP",
+                "cart_amount": 100.0,
+                "paypage_lang": "ar",
+                "hide_shipping": true,
+                "customer_details": {
+                  "name": "Test Customer",
+                  "email": "customer@example.com",
+                  "phone": "01234567891",
+                  "street1": "NA",
+                  "city": "Cairo",
+                  "state": "C",
+                  "country": "EG"
+                },
+                "callback": "https://shop.test/egypay/webhooks/x",
+                "return": "https://shop.test/egypay/return/x",
+                "payment_methods": [
+                  "valu"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paytabs.checkout.kiosk",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "kiosk",
+              "network": "any"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment/request",
+            "fixture": "paytabs/request.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "paytabs",
+          "reference": "pay_fixture",
+          "provider_reference": "TST2105900091714",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://secure-egypt.paytabs.com/payment/page/599458B182A6F5E8A9B2C3D4E5F60718"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://secure-egypt.paytabs.com/payment/request",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-server_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "profile_id": 12345,
+                "tran_type": "sale",
+                "tran_class": "ecom",
+                "cart_id": "pay_fixture",
+                "cart_description": "Order 1001",
+                "cart_currency": "EGP",
+                "cart_amount": 100.0,
+                "paypage_lang": "ar",
+                "hide_shipping": true,
+                "customer_details": {
+                  "name": "Test Customer",
+                  "email": "customer@example.com",
+                  "phone": "01234567891",
+                  "street1": "NA",
+                  "city": "Cairo",
+                  "state": "C",
+                  "country": "EG"
+                },
+                "callback": "https://shop.test/egypay/webhooks/x",
+                "return": "https://shop.test/egypay/return/x",
+                "payment_methods": [
+                  "aman"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paytabs.checkout.apple_pay",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "apple_pay"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment/request",
+            "fixture": "paytabs/request.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "paytabs",
+          "reference": "pay_fixture",
+          "provider_reference": "TST2105900091714",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://secure-egypt.paytabs.com/payment/page/599458B182A6F5E8A9B2C3D4E5F60718"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://secure-egypt.paytabs.com/payment/request",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-server_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "profile_id": 12345,
+                "tran_type": "sale",
+                "tran_class": "ecom",
+                "cart_id": "pay_fixture",
+                "cart_description": "Order 1001",
+                "cart_currency": "EGP",
+                "cart_amount": 100.0,
+                "paypage_lang": "ar",
+                "hide_shipping": true,
+                "customer_details": {
+                  "name": "Test Customer",
+                  "email": "customer@example.com",
+                  "phone": "01234567891",
+                  "street1": "NA",
+                  "city": "Cairo",
+                  "state": "C",
+                  "country": "EG"
+                },
+                "callback": "https://shop.test/egypay/webhooks/x",
+                "return": "https://shop.test/egypay/return/x",
+                "payment_methods": [
+                  "applepay"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paytabs.inquire",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "TST2105900091714",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment/query",
+            "fixture": "paytabs/query.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "Sale:A",
+          "reference": "pay_fixture",
+          "provider_reference": "TST2105900091714",
+          "transaction_id": "TST2105900091714",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "refunded": null,
+          "method": {
+            "type": "card"
+          },
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://secure-egypt.paytabs.com/payment/query",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-server_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "profile_id": 12345,
+                "tran_ref": "TST2105900091714"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paytabs.inquire_after_webhook",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "TST2105900091714",
+          "transaction_id": "TST2105900091714",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment/query",
+            "fixture": "paytabs/query.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "Sale:A",
+          "reference": "pay_fixture",
+          "provider_reference": "TST2105900091714",
+          "transaction_id": "TST2105900091714",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "refunded": null,
+          "method": {
+            "type": "card"
+          },
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://secure-egypt.paytabs.com/payment/query",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-server_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "profile_id": 12345,
+                "tran_ref": "TST2105900091714"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paytabs.refund",
+      "operation": "gateway.refund",
+      "input": {
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "TST2105900091714",
+          "transaction_id": "TST2105900091714",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "refund": {
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          },
+          "reason": "requested_by_customer",
+          "refund_reference": "ref_fixture_1"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment/request",
+            "fixture": "paytabs/request.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "failed",
+          "provider_id": "TST2105900091714",
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://secure-egypt.paytabs.com/payment/request",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-server_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "profile_id": 12345,
+                "tran_type": "refund",
+                "tran_class": "ecom",
+                "cart_id": "ref_fixture_1",
+                "cart_currency": "EGP",
+                "cart_amount": 25.0,
+                "cart_description": "requested_by_customer",
+                "tran_ref": "TST2105900091714"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paytabs.void",
+      "operation": "gateway.void",
+      "input": {
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "TST2105900091714",
+          "transaction_id": "TST2105900091714",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment/request",
+            "fixture": "paytabs/request.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "failed",
+          "provider_id": "TST2105900091714",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://secure-egypt.paytabs.com/payment/request",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-server_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "profile_id": 12345,
+                "tran_type": "void",
+                "tran_class": "ecom",
+                "cart_id": "pay_fixture",
+                "cart_currency": "EGP",
+                "cart_amount": 100.0,
+                "cart_description": "void",
+                "tran_ref": "TST2105900091714"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paytabs.capture",
+      "operation": "gateway.capture",
+      "input": {
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "TST2105900091714",
+          "transaction_id": "TST2105900091714",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment/request",
+            "fixture": "paytabs/request.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "failed",
+          "provider_id": "TST2105900091714",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://secure-egypt.paytabs.com/payment/request",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "test-server_key",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "profile_id": 12345,
+                "tran_type": "capture",
+                "tran_class": "ecom",
+                "cart_id": "pay_fixture",
+                "cart_currency": "EGP",
+                "cart_amount": 100.0,
+                "cart_description": "capture",
+                "tran_ref": "TST2105900091714"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.paytabs.cancel",
+      "operation": "gateway.cancel",
+      "input": {
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "TST2105900091714",
+          "transaction_id": "TST2105900091714",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "cancel",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.paytabs.complete",
+      "operation": "gateway.complete",
+      "input": {
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "TST2105900091714",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "complete",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.paytabs.provider_methods",
+      "operation": "gateway.provider_methods",
+      "input": {
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "result": [],
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.paytabs.charge_saved",
+      "operation": "gateway.charge_saved",
+      "input": {
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture_saved",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "card": {
+          "token": "tok_fixture",
+          "last_four": "4242",
+          "brand": "visa",
+          "expiry_month": null,
+          "expiry_year": null,
+          "provider_customer": "cus_fixture",
+          "kind": "card"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "charge_saved_card",
+        "requests": []
+      }
+    }
+  ]
+}

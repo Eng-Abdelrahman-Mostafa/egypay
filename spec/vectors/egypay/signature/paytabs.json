@@ -1,0 +1,92 @@
+{
+  "format": "1",
+  "suite": "egypay.signature.paytabs",
+  "operation": "signature.paytabs",
+  "profile": "extended",
+  "notes": "PayTabs (hex HMAC-SHA256 with the server key). Functions: return_string (fields: the return POST's fields → expected.message: every non-empty field except `signature`, sorted by name, encoded like PHP http_build_query; with `key`, expected.signature) and ipn (body: the raw IPN bytes, key → expected.signature over the bytes exactly as received; a re-serialised body does not verify).",
+  "provenance": {
+    "proof": "known-answer",
+    "source": "PayTabs support article \"How to verify the response received from PayTabs\"; paytabscom/php-sdk (6a4aba50) BrowserAsPost and Callback::isGenuine run with a made-up key; rust: drivers/paytabs.rs tests",
+    "cross_check": "python hmac sha256"
+  },
+  "cases": [
+    {
+      "id": "egypay.signature.paytabs.return.support_article",
+      "input": {
+        "function": "return_string",
+        "fields": {
+          "acquirerMessage": "",
+          "acquirerRRN": "",
+          "cartId": "cart_11111",
+          "customerEmail": "email@domain.com",
+          "respCode": "G84718",
+          "respMessage": "Authorised",
+          "respStatus": "A",
+          "signature": "7a181a32c768621eb6966107752ee70205a01f1c4403a3d13c0ff604f591f988",
+          "token": "",
+          "tranRef": "TST2215201242166"
+        },
+        "key": "SGJNZ96JLG-JDMKHGRWT9-RWRK2KJNRJ"
+      },
+      "expected": {
+        "message": "cartId=cart_11111&customerEmail=email%40domain.com&respCode=G84718&respMessage=Authorised&respStatus=A&tranRef=TST2215201242166",
+        "signature": "7a181a32c768621eb6966107752ee70205a01f1c4403a3d13c0ff604f591f988"
+      },
+      "note": "The article's form body, parsed; the published signature is the one in `fields.signature`."
+    },
+    {
+      "id": "egypay.signature.paytabs.return.official_sdk",
+      "input": {
+        "function": "return_string",
+        "fields": {
+          "tranRef": "TST2234500123456",
+          "respMessage": "Authorised",
+          "respStatus": "A",
+          "respCode": "G12345",
+          "cartId": "order 42/x",
+          "customerEmail": "a.b+c@example.com",
+          "acquirerMessage": "",
+          "acquirerRRN": "",
+          "token": ""
+        },
+        "key": "SJN9LKZ6ML-J2BTMN6RKB-6NBNKM9Z2G"
+      },
+      "expected": {
+        "message": "cartId=order+42%2Fx&customerEmail=a.b%2Bc%40example.com&respCode=G12345&respMessage=Authorised&respStatus=A&tranRef=TST2234500123456",
+        "signature": "4aa25144b5571fbae579ba2cf233033adfa2d5398885c1634a1bd7d1bd8db0cd"
+      },
+      "proof": "official-code-vector"
+    },
+    {
+      "id": "egypay.signature.paytabs.return.drop_empty_and_encode",
+      "input": {
+        "function": "return_string",
+        "fields": {
+          "tranRef": "TST1",
+          "respMessage": "Authorised ok",
+          "cartId": "pay_pt1",
+          "respStatus": "A",
+          "token": ""
+        }
+      },
+      "expected": {
+        "message": "cartId=pay_pt1&respMessage=Authorised+ok&respStatus=A&tranRef=TST1"
+      },
+      "proof": "reference-implementation"
+    },
+    {
+      "id": "egypay.signature.paytabs.ipn.official_sdk",
+      "input": {
+        "function": "ipn",
+        "body": {
+          "utf8": "{\"tran_ref\":\"TST2234500123456\",\"cart_id\":\"order-42\",\"cart_description\":\"x\",\"cart_currency\":\"EGP\",\"cart_amount\":\"120.50\",\"tran_currency\":\"EGP\",\"tran_total\":\"120.50\",\"tran_type\":\"Sale\",\"tran_class\":\"ECom\",\"payment_result\":{\"response_status\":\"A\",\"response_code\":\"G12345\",\"response_message\":\"Authorised\",\"transaction_time\":\"2026-01-01T10:00:00Z\"},\"payment_info\":{\"payment_method\":\"Visa\",\"card_type\":\"Credit\",\"card_scheme\":\"Visa\",\"payment_description\":\"4111 11## #### 1111\"},\"profile_id\":123456,\"merchant_id\":1}"
+        },
+        "key": "SJN9LKZ6ML-J2BTMN6RKB-6NBNKM9Z2G"
+      },
+      "expected": {
+        "signature": "e3fb23d73bd1f762088d0a5aaf60e49369990623dcd7207458aa7b22bd5a3f97"
+      },
+      "proof": "official-code-vector"
+    }
+  ]
+}

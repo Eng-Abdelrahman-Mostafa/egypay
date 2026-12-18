@@ -1,0 +1,26 @@
+{
+  "Success": true,
+  "Message": "",
+  "TotalCountAllTransaction": 1,
+  "Transactions": [
+    {
+      "Date": "21/02/2024",
+      "DateTransactions": [
+        {
+          "MerchantReference": "pay_fixture",
+          "Status": "Approved",
+          "TransType": "Sale",
+          "Amnt": "10000",
+          "Currency": "818",
+          "RRN": "405205123456",
+          "STAN": "123456",
+          "ReceiptNo": "405205123456",
+          "TxnDateTime": "21/02/24 05:16",
+          "PaidThrough": "Card",
+          "CardNo": "411111******1111",
+          "ISN": "f1e2d3c4"
+        }
+      ]
+    }
+  ]
+}

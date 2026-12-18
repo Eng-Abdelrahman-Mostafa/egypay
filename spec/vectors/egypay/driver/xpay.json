@@ -1,0 +1,1068 @@
+{
+  "format": "1",
+  "suite": "egypay.driver.xpay",
+  "profile": "extended",
+  "notes": "What the `xpay` driver sends for each operation and what it makes of the provider's documented answers. `responses` are the provider's answers by URL pattern (first match wins, `*` matches anything; fixtures under spec/fixtures); `expected.requests` are the HTTP calls in order (JSON bodies compared as JSON, form bodies as ordered pairs; headers the HTTP client adds itself are left out); `expected.result` is the normalised outcome without the redacted raw payloads, or `expected.error` the closed error code. Operations the provider has no API for return `unsupported`.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: every Gateway operation of the driver through the HTTP fake; tests/providers.rs asserts the same facts"
+  },
+  "cases": [
+    {
+      "id": "egypay.driver.xpay.checkout.default",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/checkout/sessions",
+            "fixture": "xpay/checkout_session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "xpay",
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_a1b2c3d4e5f6",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://checkout.xpay.app/c/cs_test_a1b2c3d4e5f6"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.xpay.app/checkout/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-secret_key",
+              "x-api-version": "2026-12-10",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "mode": "payment",
+                "uiMode": "hosted",
+                "currency": "EGP",
+                "lineItems": [
+                  {
+                    "quantity": 1,
+                    "priceData": {
+                      "currency": "EGP",
+                      "unitAmount": 10000,
+                      "productData": {
+                        "name": "Order 1001"
+                      }
+                    }
+                  }
+                ],
+                "afterCompletion": {
+                  "type": "redirect",
+                  "redirect": {
+                    "url": "https://shop.test/egypay/return/x?session_id={CHECKOUT_SESSION_ID}"
+                  }
+                },
+                "locale": "ar",
+                "metadata": {
+                  "reference": "pay_fixture"
+                },
+                "customerDetails": {
+                  "name": "Test Customer",
+                  "email": "customer@example.com",
+                  "phone": "01234567891"
+                },
+                "externalCustomerId": "cust_1"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.xpay.checkout.card",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "card"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/checkout/sessions",
+            "fixture": "xpay/checkout_session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "xpay",
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_a1b2c3d4e5f6",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://checkout.xpay.app/c/cs_test_a1b2c3d4e5f6"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.xpay.app/checkout/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-secret_key",
+              "x-api-version": "2026-12-10",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "mode": "payment",
+                "uiMode": "hosted",
+                "currency": "EGP",
+                "lineItems": [
+                  {
+                    "quantity": 1,
+                    "priceData": {
+                      "currency": "EGP",
+                      "unitAmount": 10000,
+                      "productData": {
+                        "name": "Order 1001"
+                      }
+                    }
+                  }
+                ],
+                "afterCompletion": {
+                  "type": "redirect",
+                  "redirect": {
+                    "url": "https://shop.test/egypay/return/x?session_id={CHECKOUT_SESSION_ID}"
+                  }
+                },
+                "locale": "ar",
+                "metadata": {
+                  "reference": "pay_fixture"
+                },
+                "customerDetails": {
+                  "name": "Test Customer",
+                  "email": "customer@example.com",
+                  "phone": "01234567891"
+                },
+                "externalCustomerId": "cust_1",
+                "paymentMethodTypes": [
+                  "card"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.xpay.checkout.fawry_reference",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "fawry_reference"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/checkout/sessions",
+            "fixture": "xpay/checkout_session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "xpay",
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_a1b2c3d4e5f6",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://checkout.xpay.app/c/cs_test_a1b2c3d4e5f6"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.xpay.app/checkout/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-secret_key",
+              "x-api-version": "2026-12-10",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "mode": "payment",
+                "uiMode": "hosted",
+                "currency": "EGP",
+                "lineItems": [
+                  {
+                    "quantity": 1,
+                    "priceData": {
+                      "currency": "EGP",
+                      "unitAmount": 10000,
+                      "productData": {
+                        "name": "Order 1001"
+                      }
+                    }
+                  }
+                ],
+                "afterCompletion": {
+                  "type": "redirect",
+                  "redirect": {
+                    "url": "https://shop.test/egypay/return/x?session_id={CHECKOUT_SESSION_ID}"
+                  }
+                },
+                "locale": "ar",
+                "metadata": {
+                  "reference": "pay_fixture"
+                },
+                "customerDetails": {
+                  "name": "Test Customer",
+                  "email": "customer@example.com",
+                  "phone": "01234567891"
+                },
+                "externalCustomerId": "cust_1",
+                "paymentMethodTypes": [
+                  "fawry"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.xpay.checkout.bnpl",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "bnpl",
+              "provider": "valu"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/checkout/sessions",
+            "fixture": "xpay/checkout_session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "xpay",
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_a1b2c3d4e5f6",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://checkout.xpay.app/c/cs_test_a1b2c3d4e5f6"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.xpay.app/checkout/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-secret_key",
+              "x-api-version": "2026-12-10",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "mode": "payment",
+                "uiMode": "hosted",
+                "currency": "EGP",
+                "lineItems": [
+                  {
+                    "quantity": 1,
+                    "priceData": {
+                      "currency": "EGP",
+                      "unitAmount": 10000,
+                      "productData": {
+                        "name": "Order 1001"
+                      }
+                    }
+                  }
+                ],
+                "afterCompletion": {
+                  "type": "redirect",
+                  "redirect": {
+                    "url": "https://shop.test/egypay/return/x?session_id={CHECKOUT_SESSION_ID}"
+                  }
+                },
+                "locale": "ar",
+                "metadata": {
+                  "reference": "pay_fixture"
+                },
+                "customerDetails": {
+                  "name": "Test Customer",
+                  "email": "customer@example.com",
+                  "phone": "01234567891"
+                },
+                "externalCustomerId": "cust_1",
+                "paymentMethodTypes": [
+                  "valu"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.xpay.checkout.apple_pay",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "apple_pay"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/checkout/sessions",
+            "fixture": "xpay/checkout_session.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "xpay",
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_a1b2c3d4e5f6",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://checkout.xpay.app/c/cs_test_a1b2c3d4e5f6"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.xpay.app/checkout/sessions",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-secret_key",
+              "x-api-version": "2026-12-10",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "mode": "payment",
+                "uiMode": "hosted",
+                "currency": "EGP",
+                "lineItems": [
+                  {
+                    "quantity": 1,
+                    "priceData": {
+                      "currency": "EGP",
+                      "unitAmount": 10000,
+                      "productData": {
+                        "name": "Order 1001"
+                      }
+                    }
+                  }
+                ],
+                "afterCompletion": {
+                  "type": "redirect",
+                  "redirect": {
+                    "url": "https://shop.test/egypay/return/x?session_id={CHECKOUT_SESSION_ID}"
+                  }
+                },
+                "locale": "ar",
+                "metadata": {
+                  "reference": "pay_fixture"
+                },
+                "customerDetails": {
+                  "name": "Test Customer",
+                  "email": "customer@example.com",
+                  "phone": "01234567891"
+                },
+                "externalCustomerId": "cust_1",
+                "paymentMethodTypes": [
+                  "apple_pay"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.xpay.inquire",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_a1b2c3d4e5f6",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/checkout/sessions/*",
+            "fixture": "xpay/checkout_session_paid.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "complete:paid",
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_a1b2c3d4e5f6",
+          "transaction_id": "pi_test_9f8e7d6c5b4a",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "refunded": null,
+          "method": {
+            "type": "card"
+          },
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "https://api.xpay.app/checkout/sessions/cs_test_a1b2c3d4e5f6",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-secret_key",
+              "x-api-version": "2026-12-10"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.xpay.inquire_after_webhook",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_a1b2c3d4e5f6",
+          "transaction_id": "pi_test_9f8e7d6c5b4a",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/checkout/sessions/*",
+            "fixture": "xpay/checkout_session_paid.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "complete:paid",
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_a1b2c3d4e5f6",
+          "transaction_id": "pi_test_9f8e7d6c5b4a",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "refunded": null,
+          "method": {
+            "type": "card"
+          },
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "https://api.xpay.app/checkout/sessions/cs_test_a1b2c3d4e5f6",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-secret_key",
+              "x-api-version": "2026-12-10"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.xpay.refund",
+      "operation": "gateway.refund",
+      "input": {
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_a1b2c3d4e5f6",
+          "transaction_id": "pi_test_9f8e7d6c5b4a",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "refund": {
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          },
+          "reason": "requested_by_customer",
+          "refund_reference": "ref_fixture_1"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/refunds",
+            "fixture": "xpay/refund.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "succeeded",
+          "provider_id": "re_test_3c4d5e6f",
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.xpay.app/refunds",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-secret_key",
+              "x-api-version": "2026-12-10",
+              "idempotency-key": "ref_fixture_1",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "paymentIntentId": "pi_test_9f8e7d6c5b4a",
+                "amount": 2500,
+                "reason": "requested_by_customer",
+                "metadata": {
+                  "reference": "pay_fixture",
+                  "refund": "ref_fixture_1"
+                },
+                "description": "requested_by_customer"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.xpay.void",
+      "operation": "gateway.void",
+      "input": {
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_a1b2c3d4e5f6",
+          "transaction_id": "pi_test_9f8e7d6c5b4a",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/payment-intents/*/cancel",
+            "fixture": "xpay/cancel.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "succeeded",
+          "provider_id": "pi_test_9f8e7d6c5b4a",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://api.xpay.app/payment-intents/pi_test_9f8e7d6c5b4a/cancel",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-secret_key",
+              "x-api-version": "2026-12-10",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "cancellationReason": "requested_by_customer"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.xpay.capture",
+      "operation": "gateway.capture",
+      "input": {
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_a1b2c3d4e5f6",
+          "transaction_id": "pi_test_9f8e7d6c5b4a",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "capture",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.xpay.cancel",
+      "operation": "gateway.cancel",
+      "input": {
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_a1b2c3d4e5f6",
+          "transaction_id": "pi_test_9f8e7d6c5b4a",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "cancel",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.xpay.complete",
+      "operation": "gateway.complete",
+      "input": {
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "cs_test_a1b2c3d4e5f6",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "complete",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.xpay.provider_methods",
+      "operation": "gateway.provider_methods",
+      "input": {
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "result": [],
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.xpay.charge_saved",
+      "operation": "gateway.charge_saved",
+      "input": {
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "reference": "pay_fixture_saved",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "card": {
+          "token": "tok_fixture",
+          "last_four": "4242",
+          "brand": "visa",
+          "expiry_month": null,
+          "expiry_year": null,
+          "provider_customer": "cus_fixture",
+          "kind": "card"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "charge_saved_card",
+        "requests": []
+      }
+    }
+  ]
+}

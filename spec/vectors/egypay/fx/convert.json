@@ -2,7 +2,7 @@
   "format": "1",
   "suite": "egypay.fx.convert",
   "operation": "fx.convert",
-  "profile": "core",
+  "profile": "extended",
   "cases": [
     {
       "id": "egypay.fx.convert.egp_usd_half_up",

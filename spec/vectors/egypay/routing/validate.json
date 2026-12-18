@@ -2,7 +2,7 @@
   "format": "1",
   "suite": "egypay.routing.validate",
   "operation": "routing.validate",
-  "profile": "core",
+  "profile": "extended",
   "cases": [
     {
       "id": "egypay.routing.validate.valid",

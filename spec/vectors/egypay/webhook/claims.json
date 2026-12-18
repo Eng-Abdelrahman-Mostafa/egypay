@@ -1,0 +1,621 @@
+{
+  "format": "1",
+  "suite": "egypay.webhook.claims",
+  "profile": "extended",
+  "notes": "The single webhook URL (R55): which drivers claim a delivery by its shape (headers, query, body keys) before any signature is checked. The URL settles only when exactly one claiming driver's signature verifies.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: Gateway::claims_webhook of every built-in driver"
+  },
+  "cases": [
+    {
+      "id": "egypay.webhook.claims.paymob",
+      "input": {
+        "drivers": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah",
+          "stripe",
+          "paypal"
+        ],
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [
+            [
+              "hmac",
+              "5f0cbccd4f6980b5ed2eecff14fd74ad654791bbee6749da07a04431d2d7464a8b5d7e739a99dba00682054a2669918cf8c64512acc9c0d7194481d0088a979d"
+            ]
+          ],
+          "body": {
+            "utf8": "{\"type\":\"TRANSACTION\",\"obj\":{\"id\":192036465,\"pending\":false,\"amount_cents\":10000,\"success\":true,\"is_auth\":false,\"is_capture\":false,\"is_standalone_payment\":true,\"is_voided\":false,\"is_refunded\":false,\"is_3d_secure\":true,\"integration_id\":4097558,\"profile_id\":302852,\"has_parent_transaction\":false,\"order\":{\"id\":217503754,\"created_at\":\"2024-06-13T11:32:09.628623\",\"delivery_needed\":false,\"merchant\":{\"id\":302852,\"company_name\":\"Test Merchant\"},\"amount_cents\":10000,\"currency\":\"EGP\",\"merchant_order_id\":\"pay_fixture\",\"paid_amount_cents\":10000},\"created_at\":\"2024-06-13T11:33:44.592345\",\"currency\":\"EGP\",\"source_data\":{\"pan\":\"2346\",\"type\":\"card\",\"tenure\":null,\"sub_type\":\"MasterCard\"},\"api_source\":\"INVOICE\",\"is_void\":false,\"is_refund\":false,\"error_occured\":false,\"refunded_amount_cents\":0,\"captured_amount\":0,\"merchant_commission\":0,\"data\":{\"message\":\"Approved\",\"txn_response_code\":\"APPROVED\"},\"owner\":302852,\"parent_transaction\":null},\"issuer_bank\":null,\"transaction_processed_callback_responses\":\"\"}"
+          }
+        }
+      },
+      "expected": {
+        "claimed_by": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah"
+        ]
+      }
+    },
+    {
+      "id": "egypay.webhook.claims.paymob_legacy",
+      "input": {
+        "drivers": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah",
+          "stripe",
+          "paypal"
+        ],
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [
+            [
+              "hmac",
+              "5f0cbccd4f6980b5ed2eecff14fd74ad654791bbee6749da07a04431d2d7464a8b5d7e739a99dba00682054a2669918cf8c64512acc9c0d7194481d0088a979d"
+            ]
+          ],
+          "body": {
+            "utf8": "{\"type\":\"TRANSACTION\",\"obj\":{\"id\":192036465,\"pending\":false,\"amount_cents\":10000,\"success\":true,\"is_auth\":false,\"is_capture\":false,\"is_standalone_payment\":true,\"is_voided\":false,\"is_refunded\":false,\"is_3d_secure\":true,\"integration_id\":4097558,\"profile_id\":302852,\"has_parent_transaction\":false,\"order\":{\"id\":217503754,\"created_at\":\"2024-06-13T11:32:09.628623\",\"delivery_needed\":false,\"merchant\":{\"id\":302852,\"company_name\":\"Test Merchant\"},\"amount_cents\":10000,\"currency\":\"EGP\",\"merchant_order_id\":\"pay_fixture\",\"paid_amount_cents\":10000},\"created_at\":\"2024-06-13T11:33:44.592345\",\"currency\":\"EGP\",\"source_data\":{\"pan\":\"2346\",\"type\":\"card\",\"tenure\":null,\"sub_type\":\"MasterCard\"},\"api_source\":\"INVOICE\",\"is_void\":false,\"is_refund\":false,\"error_occured\":false,\"refunded_amount_cents\":0,\"captured_amount\":0,\"merchant_commission\":0,\"data\":{\"message\":\"Approved\",\"txn_response_code\":\"APPROVED\"},\"owner\":302852,\"parent_transaction\":null},\"issuer_bank\":null,\"transaction_processed_callback_responses\":\"\"}"
+          }
+        }
+      },
+      "expected": {
+        "claimed_by": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah"
+        ]
+      }
+    },
+    {
+      "id": "egypay.webhook.claims.fawry",
+      "input": {
+        "drivers": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah",
+          "stripe",
+          "paypal"
+        ],
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"requestId\":\"c72827d084ea4b88949d91dd2db4996e\",\"fawryRefNumber\":\"963455678\",\"merchantRefNumber\":\"pay_fixture\",\"customerMobile\":\"01234567891\",\"customerMail\":\"customer@example.com\",\"paymentAmount\":100.0,\"orderAmount\":100.0,\"fawryFees\":0.0,\"orderStatus\":\"PAID\",\"paymentMethod\":\"PAYATFAWRY\",\"paymentTime\":1718278424592,\"paymentRefrenceNumber\":\"1234567\",\"orderExpiryDate\":1718364824592,\"orderItems\":[{\"itemCode\":\"1\",\"price\":100.0,\"quantity\":1}],\"messageSignature\":\"bc2dc54f458d24da0d939b852636e0f703546301529dabae2b8e9dbcc90295ba\"}"
+          }
+        }
+      },
+      "expected": {
+        "claimed_by": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah"
+        ]
+      }
+    },
+    {
+      "id": "egypay.webhook.claims.kashier",
+      "input": {
+        "drivers": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah",
+          "stripe",
+          "paypal"
+        ],
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "x-kashier-signature": "703b83078644562db4bc83d0420961b04ef2ddcdcbf43bc0efc6568fddd895b4"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"event\":\"pay\",\"data\":{\"amount\":100,\"channel\":\"online | e-commerce\",\"currency\":\"EGP\",\"kashierOrderId\":\"9ad06b17-755b-4e21-9774-aff3e2726ac9\",\"merchantOrderId\":\"pay_fixture\",\"method\":\"card\",\"orderReference\":\"TEST-ORD-38855\",\"status\":\"SUCCESS\",\"transactionId\":\"TX-249893963\",\"transactionResponseCode\":\"00\",\"signatureKeys\":[\"amount\",\"channel\",\"currency\",\"kashierOrderId\",\"merchantOrderId\",\"method\",\"orderReference\",\"status\",\"transactionId\",\"transactionResponseCode\"]}}"
+          }
+        }
+      },
+      "expected": {
+        "claimed_by": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah"
+        ]
+      }
+    },
+    {
+      "id": "egypay.webhook.claims.geidea",
+      "input": {
+        "drivers": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah",
+          "stripe",
+          "paypal"
+        ],
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"order\":{\"orderId\":\"8a3c2b1e-4d5f-4a6b-9c7d-0e1f2a3b4c5d\",\"amount\":100.0,\"currency\":\"EGP\",\"status\":\"Success\",\"detailedStatus\":\"Paid\",\"merchantReferenceId\":\"pay_fixture\",\"totalAuthorizedAmount\":100.0,\"totalCapturedAmount\":100.0,\"totalRefundedAmount\":0,\"createdDate\":\"2024-02-21T05:16:30.000Z\",\"paymentMethod\":{\"type\":\"Card\",\"brand\":\"Visa\",\"cardholderName\":\"TEST CARD\",\"maskedCardNumber\":\"411111******1111\"}},\"timeStamp\":\"2/21/2024 5:16:48 AM\",\"signature\":\"Of3ej6IU9HmE6zj2bLdefKkT847uRsTi9MlB/BfrZnw=\"}"
+          }
+        }
+      },
+      "expected": {
+        "claimed_by": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah"
+        ]
+      }
+    },
+    {
+      "id": "egypay.webhook.claims.paysky",
+      "input": {
+        "drivers": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah",
+          "stripe",
+          "paypal"
+        ],
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"Amount\":\"10000\",\"Currency\":\"818\",\"PaidThrough\":\"Card\",\"TerminalId\":\"84949616\",\"MerchantId\":\"45374\",\"DateTimeLocalTrxn\":\"20240221051648\",\"ActionCode\":\"00\",\"Message\":\"Approved\",\"MerchantReference\":\"pay_fixture\",\"SystemReference\":\"405205123456\",\"NetworkReference\":\"405205123456\",\"TxnType\":\"1\",\"PayerAccount\":\"411111******1111\",\"PayerName\":\"TEST CARD\",\"SecureHash\":\"CB7C3D0B8C11C52E468ABAAB3295C37A328E67016DF9D06D6930CCB0E8A4BC43\"}"
+          }
+        }
+      },
+      "expected": {
+        "claimed_by": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah"
+        ]
+      }
+    },
+    {
+      "id": "egypay.webhook.claims.opay",
+      "input": {
+        "drivers": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah",
+          "stripe",
+          "paypal"
+        ],
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"type\":\"transaction-status\",\"payload\":{\"amount\":\"10000\",\"channel\":\"Web\",\"country\":\"EG\",\"currency\":\"EGP\",\"displayedFailure\":\"\",\"fee\":\"0\",\"instrumentType\":\"BankCard\",\"reference\":\"pay_fixture\",\"refunded\":false,\"status\":\"SUCCESS\",\"timestamp\":\"2024-02-21T05:16:48Z\",\"token\":\"211004140885521681\",\"transactionId\":\"211004140885521681\"},\"sha512\":\"3839920082371d854c41db1502800ba82fcce2568006e068c3a7b2dcf92cab580bc378b199c27e1da642c5163ebadfa7b416affb4b736d474865f2f42f1f27af\"}"
+          }
+        }
+      },
+      "expected": {
+        "claimed_by": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah"
+        ]
+      }
+    },
+    {
+      "id": "egypay.webhook.claims.fawaterak",
+      "input": {
+        "drivers": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah",
+          "stripe",
+          "paypal"
+        ],
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"invoice_id\":1000460,\"invoice_key\":\"eESoaX8Gr2B5xmH\",\"payment_method\":\"Card\",\"invoice_status\":\"paid\",\"pay_load\":\"{\\\"reference\\\":\\\"pay_fixture\\\"}\",\"referenceNumber\":\"1000460123\",\"hashKey\":\"36da144fe9a218d7ff0427b9ef495b62d99fa00ca1c772068b89061b322fbfdc\"}"
+          }
+        }
+      },
+      "expected": {
+        "claimed_by": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah"
+        ]
+      }
+    },
+    {
+      "id": "egypay.webhook.claims.paytabs",
+      "input": {
+        "drivers": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah",
+          "stripe",
+          "paypal"
+        ],
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "signature": "0d905bb2eb64f7245b9fc68c34d48810b0d8ffe6e711afe32383a9973e37c72c"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"tran_ref\":\"TST2105900091714\",\"cart_id\":\"pay_fixture\",\"cart_description\":\"Order pay_fixture\",\"cart_currency\":\"EGP\",\"cart_amount\":\"100.00\",\"tran_currency\":\"EGP\",\"tran_total\":\"100.00\",\"tran_type\":\"Sale\",\"tran_class\":\"ECom\",\"customer_details\":{\"name\":\"Test Customer\",\"email\":\"customer@example.com\",\"phone\":\"01234567891\",\"street1\":\"NA\",\"city\":\"Cairo\",\"state\":\"C\",\"country\":\"EG\"},\"payment_result\":{\"response_status\":\"A\",\"response_code\":\"G96376\",\"response_message\":\"Authorised\",\"transaction_time\":\"2024-02-21T05:16:48Z\"},\"payment_info\":{\"payment_method\":\"Visa\",\"card_type\":\"Credit\",\"card_scheme\":\"Visa\",\"payment_description\":\"4111 11## #### 1111\",\"expiryMonth\":12,\"expiryYear\":2030},\"serviceId\":2,\"profile_id\":12345,\"merchantId\":67890,\"trace\":\"PMNT0403.65D58A10.0001A2B3\"}"
+          }
+        }
+      },
+      "expected": {
+        "claimed_by": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah"
+        ]
+      }
+    },
+    {
+      "id": "egypay.webhook.claims.xpay",
+      "input": {
+        "drivers": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah",
+          "stripe",
+          "paypal"
+        ],
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "xpay-signature": "t=1797588000,v1=7c5535d37aed17b8e8448b56a36eefd15388e460dd208572fc0b4cc1cebdc99e"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"id\":\"evt_test_7a8b9c0d\",\"object\":\"event\",\"api_version\":\"2026-12-10\",\"created\":\"2026-12-17T10:05:00.000Z\",\"type\":\"checkout.session.completed\",\"livemode\":false,\"data\":{\"object\":{\"id\":\"cs_test_a1b2c3d4e5f6\",\"object\":\"checkout.session\",\"mode\":\"payment\",\"uiMode\":\"hosted\",\"status\":\"complete\",\"paymentStatus\":\"paid\",\"currency\":\"EGP\",\"amountSubtotal\":10000,\"amountTotal\":10000,\"totalDetails\":{\"amountDiscount\":0,\"amountTax\":0},\"paymentIntentId\":\"pi_test_9f8e7d6c5b4a\",\"metadata\":{\"reference\":\"pay_fixture\"}}},\"request\":{\"id\":null,\"idempotency_key\":null}}"
+          }
+        }
+      },
+      "expected": {
+        "claimed_by": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah"
+        ]
+      }
+    },
+    {
+      "id": "egypay.webhook.claims.myfatoorah",
+      "input": {
+        "drivers": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah",
+          "stripe",
+          "paypal"
+        ],
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "myfatoorah-signature": "MYmjn4diRhNG7AL8Kyet1WZcvgcrrDh6e8R3+aAqwkk=",
+            "myfatoorah-webhook-version": "v2"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"Event\":{\"Code\":1,\"Name\":\"PAYMENT_STATUS_CHANGED\",\"CountryIsoCode\":\"EGY\",\"CreationDate\":\"2026-10-29T20:11:10.3670000Z\",\"Reference\":\"WH-1137282\"},\"Data\":{\"Invoice\":{\"Id\":\"7323798\",\"Status\":\"PAID\",\"Reference\":\"2026008310\",\"CreationDate\":\"2026-10-29T20:11:07.7495486Z\",\"ExpirationDate\":\"2027-03-28T20:11:07.7495486Z\",\"UserDefinedField\":\"\",\"ExternalIdentifier\":\"pay_fixture\",\"MetaData\":null},\"Transaction\":{\"Id\":\"166166\",\"Status\":\"SUCCESS\",\"PaymentMethod\":\"VISA/MASTER\",\"PaymentId\":\"07077323798392274173\",\"ReferenceId\":\"630220165146\",\"TrackId\":\"29-10-2026_3922741\",\"AuthorizationId\":\"165146\",\"TransactionDate\":\"2026-10-29T20:11:10.3524018Z\",\"ECI\":\"\",\"NetworkTransactionId\":\"777123456789\",\"AgreementId\":\"\",\"IP\":{\"Address\":\"\",\"Country\":\"\"},\"Error\":{\"Code\":\"\",\"Message\":\"\",\"ResponseCode\":\"00\",\"MerchantAdviceCode\":\"\"},\"Card\":{\"NameOnCard\":\"JOHN DOE\",\"Number\":\"222300xxxxxx0007\",\"Token\":\"TKN-2556b5b7-e6aa-4765-be53-e81f3ad861c5\",\"PanHash\":\"c546530474ccebec86da0df2b3983a599c3348f497ab599548f206f73d4b736b\",\"ExpiryMonth\":\"01\",\"ExpiryYear\":\"39\",\"Brand\":\"Mastercard\",\"Issuer\":\"\",\"IssuerCountry\":\"\",\"FundingMethod\":\"\"}},\"Customer\":{\"Name\":\"Anonymous\",\"Mobile\":\"+20\",\"Email\":\"\"},\"Amount\":{\"BaseCurrency\":\"EGP\",\"ValueInBaseCurrency\":\"100\",\"ServiceCharge\":\"2.5\",\"ServiceChargeVAT\":\"0.35\",\"ReceivableAmount\":\"0\",\"DisplayCurrency\":\"EGP\",\"ValueInDisplayCurrency\":\"100\",\"PayCurrency\":\"EGP\",\"ValueInPayCurrency\":\"100\"},\"Suppliers\":[]}}"
+          }
+        }
+      },
+      "expected": {
+        "claimed_by": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah"
+        ]
+      }
+    },
+    {
+      "id": "egypay.webhook.claims.stripe",
+      "input": {
+        "drivers": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah",
+          "stripe",
+          "paypal"
+        ],
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "stripe-signature": "t=1797588000,v1=a98bb33005f060c9a726c174654d3d22f0a88a1e2bc08c6822b88c0d6f03d6a0"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"id\":\"evt_test_fixture_paid\",\"object\":\"event\",\"api_version\":\"2026-12-16.endive\",\"created\":1797588000,\"type\":\"checkout.session.completed\",\"livemode\":false,\"data\":{\"object\":{\"id\":\"cs_test_fixture\",\"object\":\"checkout.session\",\"mode\":\"payment\",\"status\":\"complete\",\"payment_status\":\"paid\",\"amount_total\":2073,\"currency\":\"usd\",\"client_reference_id\":\"pay_fixture\",\"metadata\":{\"egypay_reference\":\"pay_fixture\"},\"payment_intent\":\"pi_test_fixture\"}}}"
+          }
+        }
+      },
+      "expected": {
+        "claimed_by": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah",
+          "stripe"
+        ]
+      }
+    },
+    {
+      "id": "egypay.webhook.claims.paypal",
+      "input": {
+        "drivers": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah",
+          "stripe",
+          "paypal"
+        ],
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "paypal-auth-algo": "SHA256withRSA",
+            "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+            "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+            "paypal-transmission-sig": "dANlEslbIZgQs5NY3hTkJtZFV98D3WRvws9dyucs2eVCWkwXnozdFIYNHnWHpDRo/Is5poFJdpEcJmimaJmytEAQY71tFXlIoaIqoAdKA2C7CVjjzCGk1bKIxAKMjKdeT94lOOSwNfxuTiSf46CpDsndzH2rkL4dnZFjNsW+LqRudPLdJ5Q2AJPTUQO5DR/FILReq1OPnumu4yUbICJ45C/iv+SOfdalJuO8GKIuvDVVIzp3WyuH5DOncFK4y8m6YdN+RyBkb8O+XexhUZAnL2l5AVcbZik3k7Mcr8eeDuazdYwaP+cRZkw+9zqVZohTDfrA8OnUjiPZ/UtIjsnsxQ==",
+            "paypal-transmission-time": "2026-12-18T10:00:00Z"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"id\":\"WH-TEST-1\",\"event_type\":\"PAYMENT.CAPTURE.COMPLETED\",\"resource\":{\"id\":\"2GG279541U471931P\",\"status\":\"COMPLETED\",\"amount\":{\"currency_code\":\"USD\",\"value\":\"20.73\"},\"custom_id\":\"pay_ABCDEFGHJKMNPQRSTVWXYZ23\",\"supplementary_data\":{\"related_ids\":{\"order_id\":\"5O190127TN364715T\"}}}}"
+          }
+        }
+      },
+      "expected": {
+        "claimed_by": [
+          "paymob",
+          "paymob_legacy",
+          "fawry",
+          "kashier",
+          "geidea",
+          "paysky",
+          "opay",
+          "fawaterak",
+          "paytabs",
+          "xpay",
+          "myfatoorah",
+          "paypal"
+        ]
+      }
+    }
+  ],
+  "operation": "gateway.claims_webhook"
+}

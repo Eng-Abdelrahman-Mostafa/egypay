@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/spec/schemas/scenario-file.schema.json",
+  "title": "Scenario file",
+  "description": "spec/scenarios/<area>.yaml: database-level behaviour every implementation proves with its own tests.",
+  "type": "object",
+  "required": [
+    "area",
+    "scenarios"
+  ],
+  "properties": {
+    "area": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "requirements",
+          "profile",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^S-[A-Z]+-[0-9]{3}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^R[0-9]+[ab]?$"
+            }
+          },
+          "profile": {
+            "enum": [
+              "core",
+              "extended",
+              "platform"
+            ]
+          },
+          "rust": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

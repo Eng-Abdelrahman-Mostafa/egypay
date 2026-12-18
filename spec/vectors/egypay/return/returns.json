@@ -1,0 +1,843 @@
+{
+  "format": "1",
+  "suite": "egypay.return",
+  "profile": "core",
+  "notes": "Browser returns (R30): what each driver reads from the return query and whether it could verify a signature. A return never settles: even a verified one only triggers an inquiry.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: Gateway::verify_return of every built-in driver"
+  },
+  "cases": [
+    {
+      "id": "egypay.return.paymob.unsigned",
+      "profile": "core",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paymob",
+          "driver": "paymob",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560,valu=4097561,installments=4097562,apple_pay=4097563,meeza=4097564",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "method": "GET",
+          "headers": {},
+          "query": [
+            [
+              "merchantOrderId",
+              "pay_fixture"
+            ],
+            [
+              "reference",
+              "pay_fixture"
+            ],
+            [
+              "success",
+              "true"
+            ]
+          ],
+          "body": {
+            "utf8": ""
+          }
+        }
+      },
+      "expected": {
+        "error": "missing_signature"
+      }
+    },
+    {
+      "id": "egypay.return.paymob_legacy.unsigned",
+      "profile": "core",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paymob_legacy",
+          "driver": "paymob_legacy",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret"
+          },
+          "options": {
+            "iframe_id": "830123",
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560"
+          }
+        },
+        "request": {
+          "method": "GET",
+          "headers": {},
+          "query": [
+            [
+              "merchantOrderId",
+              "pay_fixture"
+            ],
+            [
+              "reference",
+              "pay_fixture"
+            ],
+            [
+              "success",
+              "true"
+            ]
+          ],
+          "body": {
+            "utf8": ""
+          }
+        }
+      },
+      "expected": {
+        "error": "missing_signature"
+      }
+    },
+    {
+      "id": "egypay.return.fawry.unsigned",
+      "profile": "core",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "fawry",
+          "driver": "fawry",
+          "mode": "sandbox",
+          "credentials": {
+            "secure_key": "test-secure_key"
+          },
+          "options": {
+            "merchant_code": "test-merchant_code"
+          }
+        },
+        "request": {
+          "method": "GET",
+          "headers": {},
+          "query": [
+            [
+              "merchantOrderId",
+              "pay_fixture"
+            ],
+            [
+              "reference",
+              "pay_fixture"
+            ],
+            [
+              "success",
+              "true"
+            ]
+          ],
+          "body": {
+            "utf8": ""
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "reference": null,
+          "provider_reference": null,
+          "verified": false
+        }
+      }
+    },
+    {
+      "id": "egypay.return.kashier.unsigned",
+      "profile": "core",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "kashier",
+          "driver": "kashier",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id"
+          }
+        },
+        "request": {
+          "method": "GET",
+          "headers": {},
+          "query": [
+            [
+              "merchantOrderId",
+              "pay_fixture"
+            ],
+            [
+              "reference",
+              "pay_fixture"
+            ],
+            [
+              "success",
+              "true"
+            ]
+          ],
+          "body": {
+            "utf8": ""
+          }
+        }
+      },
+      "expected": {
+        "error": "missing_signature"
+      }
+    },
+    {
+      "id": "egypay.return.geidea.unsigned",
+      "profile": "extended",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "geidea",
+          "driver": "geidea",
+          "mode": "sandbox",
+          "credentials": {
+            "api_password": "test-api_password"
+          },
+          "options": {
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "method": "GET",
+          "headers": {},
+          "query": [
+            [
+              "merchantOrderId",
+              "pay_fixture"
+            ],
+            [
+              "reference",
+              "pay_fixture"
+            ],
+            [
+              "success",
+              "true"
+            ]
+          ],
+          "body": {
+            "utf8": ""
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "reference": "pay_fixture",
+          "provider_reference": null,
+          "verified": false
+        }
+      }
+    },
+    {
+      "id": "egypay.return.paysky.unsigned",
+      "profile": "extended",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paysky",
+          "driver": "paysky",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "74657374"
+          },
+          "options": {
+            "merchant_id": "45374",
+            "terminal_id": "84949616"
+          }
+        },
+        "request": {
+          "method": "GET",
+          "headers": {},
+          "query": [
+            [
+              "merchantOrderId",
+              "pay_fixture"
+            ],
+            [
+              "reference",
+              "pay_fixture"
+            ],
+            [
+              "success",
+              "true"
+            ]
+          ],
+          "body": {
+            "utf8": ""
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "reference": "pay_fixture",
+          "provider_reference": null,
+          "verified": false
+        }
+      }
+    },
+    {
+      "id": "egypay.return.opay.unsigned",
+      "profile": "extended",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "method": "GET",
+          "headers": {},
+          "query": [
+            [
+              "merchantOrderId",
+              "pay_fixture"
+            ],
+            [
+              "reference",
+              "pay_fixture"
+            ],
+            [
+              "success",
+              "true"
+            ]
+          ],
+          "body": {
+            "utf8": ""
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "reference": "pay_fixture",
+          "provider_reference": null,
+          "verified": false
+        }
+      }
+    },
+    {
+      "id": "egypay.return.fawaterak.unsigned",
+      "profile": "extended",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "fawaterak",
+          "driver": "fawaterak",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "GET",
+          "headers": {},
+          "query": [
+            [
+              "merchantOrderId",
+              "pay_fixture"
+            ],
+            [
+              "reference",
+              "pay_fixture"
+            ],
+            [
+              "success",
+              "true"
+            ]
+          ],
+          "body": {
+            "utf8": ""
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "reference": "pay_fixture",
+          "provider_reference": null,
+          "verified": false
+        }
+      }
+    },
+    {
+      "id": "egypay.return.paytabs.unsigned",
+      "profile": "extended",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paytabs",
+          "driver": "paytabs",
+          "mode": "sandbox",
+          "credentials": {
+            "server_key": "test-server_key"
+          },
+          "options": {
+            "profile_id": "12345"
+          }
+        },
+        "request": {
+          "method": "GET",
+          "headers": {},
+          "query": [
+            [
+              "merchantOrderId",
+              "pay_fixture"
+            ],
+            [
+              "reference",
+              "pay_fixture"
+            ],
+            [
+              "success",
+              "true"
+            ]
+          ],
+          "body": {
+            "utf8": ""
+          }
+        }
+      },
+      "expected": {
+        "error": "missing_signature"
+      }
+    },
+    {
+      "id": "egypay.return.xpay.unsigned",
+      "profile": "extended",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "xpay",
+          "driver": "xpay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "GET",
+          "headers": {},
+          "query": [
+            [
+              "merchantOrderId",
+              "pay_fixture"
+            ],
+            [
+              "reference",
+              "pay_fixture"
+            ],
+            [
+              "success",
+              "true"
+            ]
+          ],
+          "body": {
+            "utf8": ""
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "reference": null,
+          "provider_reference": null,
+          "verified": false
+        }
+      }
+    },
+    {
+      "id": "egypay.return.myfatoorah.unsigned",
+      "profile": "extended",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "GET",
+          "headers": {},
+          "query": [
+            [
+              "merchantOrderId",
+              "pay_fixture"
+            ],
+            [
+              "reference",
+              "pay_fixture"
+            ],
+            [
+              "success",
+              "true"
+            ]
+          ],
+          "body": {
+            "utf8": ""
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "reference": "pay_fixture",
+          "provider_reference": null,
+          "verified": false
+        }
+      }
+    },
+    {
+      "id": "egypay.return.stripe.unsigned",
+      "profile": "extended",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "stripe",
+          "driver": "stripe",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "sk_test_egypay",
+            "webhook_secret": "whsec_test_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "GET",
+          "headers": {},
+          "query": [
+            [
+              "merchantOrderId",
+              "pay_fixture"
+            ],
+            [
+              "reference",
+              "pay_fixture"
+            ],
+            [
+              "success",
+              "true"
+            ]
+          ],
+          "body": {
+            "utf8": ""
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "reference": null,
+          "provider_reference": null,
+          "verified": false
+        }
+      }
+    },
+    {
+      "id": "egypay.return.paypal.unsigned",
+      "profile": "extended",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paypal",
+          "driver": "paypal",
+          "mode": "sandbox",
+          "credentials": {
+            "client_id": "test-client_id",
+            "client_secret": "test-client_secret"
+          },
+          "options": {
+            "webhook_id": "1JE4291016473214C"
+          }
+        },
+        "request": {
+          "method": "GET",
+          "headers": {},
+          "query": [
+            [
+              "merchantOrderId",
+              "pay_fixture"
+            ],
+            [
+              "reference",
+              "pay_fixture"
+            ],
+            [
+              "success",
+              "true"
+            ]
+          ],
+          "body": {
+            "utf8": ""
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "reference": null,
+          "provider_reference": null,
+          "verified": false
+        }
+      }
+    },
+    {
+      "id": "egypay.return.paymob.signed",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paymob",
+          "driver": "paymob",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560,valu=4097561,installments=4097562,apple_pay=4097563,meeza=4097564",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "method": "GET",
+          "headers": {},
+          "query": [
+            [
+              "amount_cents",
+              "10000"
+            ],
+            [
+              "created_at",
+              "2024-06-13T11:33:44.592345"
+            ],
+            [
+              "currency",
+              "EGP"
+            ],
+            [
+              "error_occured",
+              "false"
+            ],
+            [
+              "has_parent_transaction",
+              "false"
+            ],
+            [
+              "id",
+              "192036465"
+            ],
+            [
+              "integration_id",
+              "4097558"
+            ],
+            [
+              "is_3d_secure",
+              "true"
+            ],
+            [
+              "is_auth",
+              "false"
+            ],
+            [
+              "is_capture",
+              "false"
+            ],
+            [
+              "is_refunded",
+              "false"
+            ],
+            [
+              "is_standalone_payment",
+              "true"
+            ],
+            [
+              "is_voided",
+              "false"
+            ],
+            [
+              "order",
+              "217503754"
+            ],
+            [
+              "owner",
+              "302852"
+            ],
+            [
+              "pending",
+              "false"
+            ],
+            [
+              "source_data.pan",
+              "2346"
+            ],
+            [
+              "source_data.sub_type",
+              "MasterCard"
+            ],
+            [
+              "source_data.type",
+              "card"
+            ],
+            [
+              "success",
+              "true"
+            ],
+            [
+              "merchant_order_id",
+              "pay_fixture"
+            ],
+            [
+              "hmac",
+              "5f0cbccd4f6980b5ed2eecff14fd74ad654791bbee6749da07a04431d2d7464a8b5d7e739a99dba00682054a2669918cf8c64512acc9c0d7194481d0088a979d"
+            ]
+          ],
+          "body": {
+            "utf8": ""
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "reference": "pay_fixture",
+          "provider_reference": "217503754",
+          "verified": true
+        }
+      }
+    },
+    {
+      "id": "egypay.return.paymob.forged",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paymob",
+          "driver": "paymob",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560,valu=4097561,installments=4097562,apple_pay=4097563,meeza=4097564",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "method": "GET",
+          "headers": {},
+          "query": [
+            [
+              "amount_cents",
+              "10000"
+            ],
+            [
+              "created_at",
+              "2024-06-13T11:33:44.592345"
+            ],
+            [
+              "currency",
+              "EGP"
+            ],
+            [
+              "error_occured",
+              "false"
+            ],
+            [
+              "has_parent_transaction",
+              "false"
+            ],
+            [
+              "id",
+              "192036465"
+            ],
+            [
+              "integration_id",
+              "4097558"
+            ],
+            [
+              "is_3d_secure",
+              "true"
+            ],
+            [
+              "is_auth",
+              "false"
+            ],
+            [
+              "is_capture",
+              "false"
+            ],
+            [
+              "is_refunded",
+              "false"
+            ],
+            [
+              "is_standalone_payment",
+              "true"
+            ],
+            [
+              "is_voided",
+              "false"
+            ],
+            [
+              "order",
+              "217503754"
+            ],
+            [
+              "owner",
+              "302852"
+            ],
+            [
+              "pending",
+              "false"
+            ],
+            [
+              "source_data.pan",
+              "2346"
+            ],
+            [
+              "source_data.sub_type",
+              "MasterCard"
+            ],
+            [
+              "source_data.type",
+              "card"
+            ],
+            [
+              "success",
+              "false"
+            ],
+            [
+              "merchant_order_id",
+              "pay_fixture"
+            ],
+            [
+              "hmac",
+              "5f0cbccd4f6980b5ed2eecff14fd74ad654791bbee6749da07a04431d2d7464a8b5d7e739a99dba00682054a2669918cf8c64512acc9c0d7194481d0088a979d"
+            ]
+          ],
+          "body": {
+            "utf8": ""
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    }
+  ],
+  "operation": "gateway.verify_return"
+}

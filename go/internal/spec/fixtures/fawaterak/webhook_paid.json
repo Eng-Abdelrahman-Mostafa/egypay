@@ -1,0 +1,8 @@
+{
+  "invoice_id": 1000460,
+  "invoice_key": "eESoaX8Gr2B5xmH",
+  "payment_method": "Card",
+  "invoice_status": "paid",
+  "pay_load": "{\"reference\":\"pay_fixture\"}",
+  "referenceNumber": "1000460123"
+}

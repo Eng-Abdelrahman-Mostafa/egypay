@@ -1,0 +1,265 @@
+{
+  "format": "1",
+  "suite": "egypay.status_map.geidea",
+  "operation": "status_map.geidea",
+  "profile": "extended",
+  "notes": "Geidea order → payment status. Function status_of (order: an object with `status` and `detailedStatus` → expected.status and expected.raw = \"{status}/{detailedStatus}\", or `status` alone when detailedStatus is empty). detailedStatus decides (any letter case); Paid/Captured count only with status Success; an unknown detailedStatus falls back to status (Failed → failed, else pending).",
+  "provenance": {
+    "proof": "reference-implementation",
+    "source": "rust: drivers/geidea.rs status_of (every arm) and its tests",
+    "cross_check": "n/a"
+  },
+  "cases": [
+    {
+      "id": "egypay.status_map.geidea.status_of.success_paid",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Success",
+          "detailedStatus": "Paid"
+        }
+      },
+      "expected": {
+        "status": "paid",
+        "raw": "Success/Paid"
+      }
+    },
+    {
+      "id": "egypay.status_map.geidea.status_of.success_captured",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Success",
+          "detailedStatus": "Captured"
+        }
+      },
+      "expected": {
+        "status": "paid",
+        "raw": "Success/Captured"
+      }
+    },
+    {
+      "id": "egypay.status_map.geidea.status_of.failed_paid_is_pending",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Failed",
+          "detailedStatus": "Paid"
+        }
+      },
+      "expected": {
+        "status": "pending",
+        "raw": "Failed/Paid"
+      }
+    },
+    {
+      "id": "egypay.status_map.geidea.status_of.authorized",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Success",
+          "detailedStatus": "Authorized"
+        }
+      },
+      "expected": {
+        "status": "authorized",
+        "raw": "Success/Authorized"
+      }
+    },
+    {
+      "id": "egypay.status_map.geidea.status_of.refunded",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Success",
+          "detailedStatus": "Refunded"
+        }
+      },
+      "expected": {
+        "status": "refunded",
+        "raw": "Success/Refunded"
+      }
+    },
+    {
+      "id": "egypay.status_map.geidea.status_of.partially_refunded",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Success",
+          "detailedStatus": "PartiallyRefunded"
+        }
+      },
+      "expected": {
+        "status": "partially_refunded",
+        "raw": "Success/PartiallyRefunded"
+      }
+    },
+    {
+      "id": "egypay.status_map.geidea.status_of.partially_refunded_snake",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Success",
+          "detailedStatus": "Partially_Refunded"
+        }
+      },
+      "expected": {
+        "status": "partially_refunded",
+        "raw": "Success/Partially_Refunded"
+      }
+    },
+    {
+      "id": "egypay.status_map.geidea.status_of.voided",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Success",
+          "detailedStatus": "Voided"
+        }
+      },
+      "expected": {
+        "status": "voided",
+        "raw": "Success/Voided"
+      }
+    },
+    {
+      "id": "egypay.status_map.geidea.status_of.reversed",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Success",
+          "detailedStatus": "Reversed"
+        }
+      },
+      "expected": {
+        "status": "voided",
+        "raw": "Success/Reversed"
+      }
+    },
+    {
+      "id": "egypay.status_map.geidea.status_of.cancelled",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Success",
+          "detailedStatus": "Cancelled"
+        }
+      },
+      "expected": {
+        "status": "cancelled",
+        "raw": "Success/Cancelled"
+      }
+    },
+    {
+      "id": "egypay.status_map.geidea.status_of.canceled",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Success",
+          "detailedStatus": "Canceled"
+        }
+      },
+      "expected": {
+        "status": "cancelled",
+        "raw": "Success/Canceled"
+      }
+    },
+    {
+      "id": "egypay.status_map.geidea.status_of.expired",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Success",
+          "detailedStatus": "Expired"
+        }
+      },
+      "expected": {
+        "status": "expired",
+        "raw": "Success/Expired"
+      }
+    },
+    {
+      "id": "egypay.status_map.geidea.status_of.failed",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Failed",
+          "detailedStatus": "Failed"
+        }
+      },
+      "expected": {
+        "status": "failed",
+        "raw": "Failed/Failed"
+      }
+    },
+    {
+      "id": "egypay.status_map.geidea.status_of.declined",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Failed",
+          "detailedStatus": "Declined"
+        }
+      },
+      "expected": {
+        "status": "failed",
+        "raw": "Failed/Declined"
+      }
+    },
+    {
+      "id": "egypay.status_map.geidea.status_of.authentication_failed",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Failed",
+          "detailedStatus": "AuthenticationFailed"
+        }
+      },
+      "expected": {
+        "status": "failed",
+        "raw": "Failed/AuthenticationFailed"
+      }
+    },
+    {
+      "id": "egypay.status_map.geidea.status_of.unknown_detail_failed_status",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Failed",
+          "detailedStatus": "Whatever"
+        }
+      },
+      "expected": {
+        "status": "failed",
+        "raw": "Failed/Whatever"
+      }
+    },
+    {
+      "id": "egypay.status_map.geidea.status_of.unknown_detail",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Success",
+          "detailedStatus": "Initiated"
+        }
+      },
+      "expected": {
+        "status": "pending",
+        "raw": "Success/Initiated"
+      }
+    },
+    {
+      "id": "egypay.status_map.geidea.status_of.no_detailed_status",
+      "input": {
+        "function": "status_of",
+        "order": {
+          "status": "Failed"
+        }
+      },
+      "expected": {
+        "status": "failed",
+        "raw": "Failed"
+      }
+    }
+  ]
+}

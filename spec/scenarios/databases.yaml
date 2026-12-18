@@ -1,0 +1,49 @@
+# Standard setup, unless a scenario says otherwise:
+# - egypay's tables (spec/schema.yaml) migrated on a fresh database; the application URL is
+#   https://shop.test and egypay's routes are mounted under /egypay; the queue runs jobs
+#   synchronously and events are recorded by an event fake;
+# - the default gateway is `fake` (the fake driver, R18): checkout returns a redirect to
+#   https://fake.egypay.test/checkout/<reference> with provider_reference `fake_<reference>`; its
+#   webhooks are JSON bodies signed with the hex HMAC-SHA256 of the raw body in the header
+#   `x-egypay-fake-signature`, test secret `egypay-fake-webhook-secret`; "the paid webhook" of a
+#   payment is {"event_id": "evt_<reference>_paid", "reference", "transaction_id":
+#   "txn_<reference>", "status": "paid", "amount_minor", "currency"} for its amount; the provider
+#   side is scripted by the test (the status, amount and refunds an inquiry reports; the next error
+#   a call returns);
+# - amounts are minor units of EGP unless a currency is named; "a paid payment" is one checked out,
+#   then settled by an inquiry that reports paid.
+# Error names are the closed error codes; statuses are the payment_transactions.status values.
+#
+# Area setup: the shared flow runs against a real server (spec/schema.yaml's tables, row locks,
+# insert-or-ignore, timestamps, index names and key lengths); the scenario passes only when the
+# server was reachable.
+
+area: databases
+title: "The payment flow on PostgreSQL and MySQL"
+scenarios:
+  - id: S-DB-001
+    title: "Payments, refunds, webhooks and reconcile on PostgreSQL"
+    requirements: [R31, R61, R32, R33, R25, R34]
+    profile: core
+    rust: tests/servers.rs::payments_refunds_and_webhooks_on_postgres
+    description: |
+      Given egypay's tables migrated on PostgreSQL.
+      When a checkout of 12000 with idempotency key pg-1 is made twice,
+      Then the second is a replay.
+      When its paid webhook is POSTed twice to /egypay/webhooks/fake,
+      Then both answer 200 and the payment is `paid`.
+      When 10000 is refunded, then 2001 more,
+      Then the first succeeds and the second fails with `refund_exceeds_paid`; the payment is
+      `partially_refunded` with refunded_minor 10000 and 3 history rows.
+      When, 30 minutes later, a payment of 500 is made that the provider reports expired, and after 30
+      more minutes reconcile runs (older than 15 minutes, limit 10),
+      Then it checks 1 and changes 1.
+  - id: S-DB-002
+    title: "Payments, refunds, webhooks and reconcile on MySQL"
+    requirements: [R31, R61, R32, R33, R25, R34]
+    profile: core
+    rust: tests/servers.rs::payments_refunds_and_webhooks_on_mysql
+    description: |
+      Given egypay's tables migrated on MySQL,
+      When the steps of S-DB-001 run,
+      Then every outcome of S-DB-001 holds.

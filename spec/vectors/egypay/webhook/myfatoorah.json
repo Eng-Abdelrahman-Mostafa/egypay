@@ -1,0 +1,202 @@
+{
+  "format": "1",
+  "suite": "egypay.webhook.myfatoorah",
+  "profile": "extended",
+  "notes": "`myfatoorah` webhooks: the provider's documented payload signed the way the provider signs it with the config's test secret (`paid`), the same bytes with a signed field changed (`tampered`), with no signature (`unsigned`), signed with another account's secret (`wrong_secret`) and, for providers that sign a timestamp, delivered after the tolerance (`stale`). The body bytes are exact (`utf8`); signatures are computed over them. `expected.result` is the parsed event (without the redacted payload) or `expected.error`. Every failure is fail-closed (R21).",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: testing::signed_webhook + Gateway::parse_webhook; tests/providers.rs::assert_webhook"
+  },
+  "cases": [
+    {
+      "id": "egypay.webhook.myfatoorah.paid",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "myfatoorah-signature": "MYmjn4diRhNG7AL8Kyet1WZcvgcrrDh6e8R3+aAqwkk=",
+            "myfatoorah-webhook-version": "v2"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"Event\":{\"Code\":1,\"Name\":\"PAYMENT_STATUS_CHANGED\",\"CountryIsoCode\":\"EGY\",\"CreationDate\":\"2026-10-29T20:11:10.3670000Z\",\"Reference\":\"WH-1137282\"},\"Data\":{\"Invoice\":{\"Id\":\"7323798\",\"Status\":\"PAID\",\"Reference\":\"2026008310\",\"CreationDate\":\"2026-10-29T20:11:07.7495486Z\",\"ExpirationDate\":\"2027-03-28T20:11:07.7495486Z\",\"UserDefinedField\":\"\",\"ExternalIdentifier\":\"pay_fixture\",\"MetaData\":null},\"Transaction\":{\"Id\":\"166166\",\"Status\":\"SUCCESS\",\"PaymentMethod\":\"VISA/MASTER\",\"PaymentId\":\"07077323798392274173\",\"ReferenceId\":\"630220165146\",\"TrackId\":\"29-10-2026_3922741\",\"AuthorizationId\":\"165146\",\"TransactionDate\":\"2026-10-29T20:11:10.3524018Z\",\"ECI\":\"\",\"NetworkTransactionId\":\"777123456789\",\"AgreementId\":\"\",\"IP\":{\"Address\":\"\",\"Country\":\"\"},\"Error\":{\"Code\":\"\",\"Message\":\"\",\"ResponseCode\":\"00\",\"MerchantAdviceCode\":\"\"},\"Card\":{\"NameOnCard\":\"JOHN DOE\",\"Number\":\"222300xxxxxx0007\",\"Token\":\"TKN-2556b5b7-e6aa-4765-be53-e81f3ad861c5\",\"PanHash\":\"c546530474ccebec86da0df2b3983a599c3348f497ab599548f206f73d4b736b\",\"ExpiryMonth\":\"01\",\"ExpiryYear\":\"39\",\"Brand\":\"Mastercard\",\"Issuer\":\"\",\"IssuerCountry\":\"\",\"FundingMethod\":\"\"}},\"Customer\":{\"Name\":\"Anonymous\",\"Mobile\":\"+20\",\"Email\":\"\"},\"Amount\":{\"BaseCurrency\":\"EGP\",\"ValueInBaseCurrency\":\"100\",\"ServiceCharge\":\"2.5\",\"ServiceChargeVAT\":\"0.35\",\"ReceivableAmount\":\"0\",\"DisplayCurrency\":\"EGP\",\"ValueInDisplayCurrency\":\"100\",\"PayCurrency\":\"EGP\",\"ValueInPayCurrency\":\"100\"},\"Suppliers\":[]}}"
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "provider": "myfatoorah",
+          "kind": "payment",
+          "reference": null,
+          "provider_reference": "7323798",
+          "transaction_id": "07077323798392274173",
+          "status": "paid",
+          "raw_status": "SUCCESS",
+          "amount": null,
+          "method": null,
+          "event_key": "7323798:07077323798392274173:SUCCESS",
+          "signed_at": null,
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "dispute": null
+        }
+      }
+    },
+    {
+      "id": "egypay.webhook.myfatoorah.tampered",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "myfatoorah-signature": "MYmjn4diRhNG7AL8Kyet1WZcvgcrrDh6e8R3+aAqwkk=",
+            "myfatoorah-webhook-version": "v2"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"Event\":{\"Code\":1,\"Name\":\"PAYMENT_STATUS_CHANGED\",\"CountryIsoCode\":\"EGY\",\"CreationDate\":\"2026-10-29T20:11:10.3670000Z\",\"Reference\":\"WH-1137282\"},\"Data\":{\"Invoice\":{\"Id\":\"7323798\",\"Status\":\"PAID\",\"Reference\":\"2026008310\",\"CreationDate\":\"2026-10-29T20:11:07.7495486Z\",\"ExpirationDate\":\"2027-03-28T20:11:07.7495486Z\",\"UserDefinedField\":\"\",\"ExternalIdentifier\":\"pay_fixture\",\"MetaData\":null},\"Transaction\":{\"Id\":\"166166\",\"Status\":\"FAILED\",\"PaymentMethod\":\"VISA/MASTER\",\"PaymentId\":\"07077323798392274173\",\"ReferenceId\":\"630220165146\",\"TrackId\":\"29-10-2026_3922741\",\"AuthorizationId\":\"165146\",\"TransactionDate\":\"2026-10-29T20:11:10.3524018Z\",\"ECI\":\"\",\"NetworkTransactionId\":\"777123456789\",\"AgreementId\":\"\",\"IP\":{\"Address\":\"\",\"Country\":\"\"},\"Error\":{\"Code\":\"\",\"Message\":\"\",\"ResponseCode\":\"00\",\"MerchantAdviceCode\":\"\"},\"Card\":{\"NameOnCard\":\"JOHN DOE\",\"Number\":\"222300xxxxxx0007\",\"Token\":\"TKN-2556b5b7-e6aa-4765-be53-e81f3ad861c5\",\"PanHash\":\"c546530474ccebec86da0df2b3983a599c3348f497ab599548f206f73d4b736b\",\"ExpiryMonth\":\"01\",\"ExpiryYear\":\"39\",\"Brand\":\"Mastercard\",\"Issuer\":\"\",\"IssuerCountry\":\"\",\"FundingMethod\":\"\"}},\"Customer\":{\"Name\":\"Anonymous\",\"Mobile\":\"+20\",\"Email\":\"\"},\"Amount\":{\"BaseCurrency\":\"EGP\",\"ValueInBaseCurrency\":\"100\",\"ServiceCharge\":\"2.5\",\"ServiceChargeVAT\":\"0.35\",\"ReceivableAmount\":\"0\",\"DisplayCurrency\":\"EGP\",\"ValueInDisplayCurrency\":\"100\",\"PayCurrency\":\"EGP\",\"ValueInPayCurrency\":\"100\"},\"Suppliers\":[]}}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.myfatoorah.unsigned",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"Event\":{\"Code\":1,\"Name\":\"PAYMENT_STATUS_CHANGED\",\"CountryIsoCode\":\"EGY\",\"CreationDate\":\"2026-10-29T20:11:10.3670000Z\",\"Reference\":\"WH-1137282\"},\"Data\":{\"Invoice\":{\"Id\":\"7323798\",\"Status\":\"PAID\",\"Reference\":\"2026008310\",\"CreationDate\":\"2026-10-29T20:11:07.7495486Z\",\"ExpirationDate\":\"2027-03-28T20:11:07.7495486Z\",\"UserDefinedField\":\"\",\"ExternalIdentifier\":\"pay_fixture\",\"MetaData\":null},\"Transaction\":{\"Id\":\"166166\",\"Status\":\"SUCCESS\",\"PaymentMethod\":\"VISA/MASTER\",\"PaymentId\":\"07077323798392274173\",\"ReferenceId\":\"630220165146\",\"TrackId\":\"29-10-2026_3922741\",\"AuthorizationId\":\"165146\",\"TransactionDate\":\"2026-10-29T20:11:10.3524018Z\",\"ECI\":\"\",\"NetworkTransactionId\":\"777123456789\",\"AgreementId\":\"\",\"IP\":{\"Address\":\"\",\"Country\":\"\"},\"Error\":{\"Code\":\"\",\"Message\":\"\",\"ResponseCode\":\"00\",\"MerchantAdviceCode\":\"\"},\"Card\":{\"NameOnCard\":\"JOHN DOE\",\"Number\":\"222300xxxxxx0007\",\"Token\":\"TKN-2556b5b7-e6aa-4765-be53-e81f3ad861c5\",\"PanHash\":\"c546530474ccebec86da0df2b3983a599c3348f497ab599548f206f73d4b736b\",\"ExpiryMonth\":\"01\",\"ExpiryYear\":\"39\",\"Brand\":\"Mastercard\",\"Issuer\":\"\",\"IssuerCountry\":\"\",\"FundingMethod\":\"\"}},\"Customer\":{\"Name\":\"Anonymous\",\"Mobile\":\"+20\",\"Email\":\"\"},\"Amount\":{\"BaseCurrency\":\"EGP\",\"ValueInBaseCurrency\":\"100\",\"ServiceCharge\":\"2.5\",\"ServiceChargeVAT\":\"0.35\",\"ReceivableAmount\":\"0\",\"DisplayCurrency\":\"EGP\",\"ValueInDisplayCurrency\":\"100\",\"PayCurrency\":\"EGP\",\"ValueInPayCurrency\":\"100\"},\"Suppliers\":[]}}"
+          }
+        }
+      },
+      "expected": {
+        "error": "missing_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.myfatoorah.wrong_secret",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "myfatoorah-signature": "zmJY4K6pj4ES6BKb1Bzdu2B8NUTlEgPNq9AhZoJ9gsU=",
+            "myfatoorah-webhook-version": "v2"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"Event\":{\"Code\":1,\"Name\":\"PAYMENT_STATUS_CHANGED\",\"CountryIsoCode\":\"EGY\",\"CreationDate\":\"2026-10-29T20:11:10.3670000Z\",\"Reference\":\"WH-1137282\"},\"Data\":{\"Invoice\":{\"Id\":\"7323798\",\"Status\":\"PAID\",\"Reference\":\"2026008310\",\"CreationDate\":\"2026-10-29T20:11:07.7495486Z\",\"ExpirationDate\":\"2027-03-28T20:11:07.7495486Z\",\"UserDefinedField\":\"\",\"ExternalIdentifier\":\"pay_fixture\",\"MetaData\":null},\"Transaction\":{\"Id\":\"166166\",\"Status\":\"SUCCESS\",\"PaymentMethod\":\"VISA/MASTER\",\"PaymentId\":\"07077323798392274173\",\"ReferenceId\":\"630220165146\",\"TrackId\":\"29-10-2026_3922741\",\"AuthorizationId\":\"165146\",\"TransactionDate\":\"2026-10-29T20:11:10.3524018Z\",\"ECI\":\"\",\"NetworkTransactionId\":\"777123456789\",\"AgreementId\":\"\",\"IP\":{\"Address\":\"\",\"Country\":\"\"},\"Error\":{\"Code\":\"\",\"Message\":\"\",\"ResponseCode\":\"00\",\"MerchantAdviceCode\":\"\"},\"Card\":{\"NameOnCard\":\"JOHN DOE\",\"Number\":\"222300xxxxxx0007\",\"Token\":\"TKN-2556b5b7-e6aa-4765-be53-e81f3ad861c5\",\"PanHash\":\"c546530474ccebec86da0df2b3983a599c3348f497ab599548f206f73d4b736b\",\"ExpiryMonth\":\"01\",\"ExpiryYear\":\"39\",\"Brand\":\"Mastercard\",\"Issuer\":\"\",\"IssuerCountry\":\"\",\"FundingMethod\":\"\"}},\"Customer\":{\"Name\":\"Anonymous\",\"Mobile\":\"+20\",\"Email\":\"\"},\"Amount\":{\"BaseCurrency\":\"EGP\",\"ValueInBaseCurrency\":\"100\",\"ServiceCharge\":\"2.5\",\"ServiceChargeVAT\":\"0.35\",\"ReceivableAmount\":\"0\",\"DisplayCurrency\":\"EGP\",\"ValueInDisplayCurrency\":\"100\",\"PayCurrency\":\"EGP\",\"ValueInPayCurrency\":\"100\"},\"Suppliers\":[]}}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.myfatoorah.refund",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "myfatoorah",
+          "driver": "myfatoorah",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "webhook_secret": "test-webhook_secret"
+          },
+          "options": {}
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json",
+            "myfatoorah-signature": "nILSX8o17L7shWk8VQo2Hsp7gd0Lg/ZmwNqHbNA8Y2Y=",
+            "myfatoorah-webhook-version": "v2"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"Event\":{\"Code\":2,\"Name\":\"REFUND_STATUS_CHANGED\",\"CountryIsoCode\":\"EGY\",\"CreationDate\":\"2026-10-29T21:06:20.4000000Z\",\"Reference\":\"WH-128044\"},\"Data\":{\"Refund\":{\"Id\":\"309963\",\"Reference\":\"2026002050\",\"Status\":\"REFUNDED\",\"InvoiceId\":\"7323799\",\"CreationDate\":\"2026-10-29T21:06:19.247Z\",\"RefundDate\":\"2026-10-29T21:06:20.2019805Z\",\"RRN\":\"513306098825\",\"Comment\":\"\",\"VendorComment\":\"\"},\"Amount\":{\"BaseCurrency\":\"EGP\",\"ValueInBaseCurrency\":\"25\",\"Distribution\":{\"Vendor\":\"25\",\"Suppliers\":[]}},\"ReferencedInvoice\":{\"Id\":\"7323798\",\"Reference\":\"2026008310\",\"ExternalIdentifier\":\"pay_fixture\",\"PaymentMethod\":\"VISA/MASTER\",\"BaseCurrency\":\"EGP\",\"ValueInBaseCurrency\":\"100\",\"RemainingValueInBaseCurrency\":\"75\"}}}"
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "provider": "myfatoorah",
+          "kind": "refund",
+          "reference": null,
+          "provider_reference": "7323798",
+          "transaction_id": null,
+          "status": "refunded",
+          "raw_status": "refund:REFUNDED",
+          "amount": null,
+          "method": null,
+          "event_key": "refund:309963:REFUNDED",
+          "signed_at": null,
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "dispute": null
+        }
+      }
+    }
+  ]
+}

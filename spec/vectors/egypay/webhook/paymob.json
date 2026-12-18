@@ -1,0 +1,184 @@
+{
+  "format": "1",
+  "suite": "egypay.webhook.paymob",
+  "profile": "core",
+  "notes": "`paymob` webhooks: the provider's documented payload signed the way the provider signs it with the config's test secret (`paid`), the same bytes with a signed field changed (`tampered`), with no signature (`unsigned`), signed with another account's secret (`wrong_secret`) and, for providers that sign a timestamp, delivered after the tolerance (`stale`). The body bytes are exact (`utf8`); signatures are computed over them. `expected.result` is the parsed event (without the redacted payload) or `expected.error`. Every failure is fail-closed (R21).",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: testing::signed_webhook + Gateway::parse_webhook; tests/providers.rs::assert_webhook"
+  },
+  "cases": [
+    {
+      "id": "egypay.webhook.paymob.paid",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paymob",
+          "driver": "paymob",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560,valu=4097561,installments=4097562,apple_pay=4097563,meeza=4097564",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [
+            [
+              "hmac",
+              "5f0cbccd4f6980b5ed2eecff14fd74ad654791bbee6749da07a04431d2d7464a8b5d7e739a99dba00682054a2669918cf8c64512acc9c0d7194481d0088a979d"
+            ]
+          ],
+          "body": {
+            "utf8": "{\"type\":\"TRANSACTION\",\"obj\":{\"id\":192036465,\"pending\":false,\"amount_cents\":10000,\"success\":true,\"is_auth\":false,\"is_capture\":false,\"is_standalone_payment\":true,\"is_voided\":false,\"is_refunded\":false,\"is_3d_secure\":true,\"integration_id\":4097558,\"profile_id\":302852,\"has_parent_transaction\":false,\"order\":{\"id\":217503754,\"created_at\":\"2024-06-13T11:32:09.628623\",\"delivery_needed\":false,\"merchant\":{\"id\":302852,\"company_name\":\"Test Merchant\"},\"amount_cents\":10000,\"currency\":\"EGP\",\"merchant_order_id\":\"pay_fixture\",\"paid_amount_cents\":10000},\"created_at\":\"2024-06-13T11:33:44.592345\",\"currency\":\"EGP\",\"source_data\":{\"pan\":\"2346\",\"type\":\"card\",\"tenure\":null,\"sub_type\":\"MasterCard\"},\"api_source\":\"INVOICE\",\"is_void\":false,\"is_refund\":false,\"error_occured\":false,\"refunded_amount_cents\":0,\"captured_amount\":0,\"merchant_commission\":0,\"data\":{\"message\":\"Approved\",\"txn_response_code\":\"APPROVED\"},\"owner\":302852,\"parent_transaction\":null},\"issuer_bank\":null,\"transaction_processed_callback_responses\":\"\"}"
+          }
+        }
+      },
+      "expected": {
+        "result": {
+          "provider": "paymob",
+          "kind": "payment",
+          "reference": null,
+          "provider_reference": "217503754",
+          "transaction_id": "192036465",
+          "status": "paid",
+          "raw_status": "success",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "method": {
+            "type": "card"
+          },
+          "event_key": "192036465:paid",
+          "signed_at": null,
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "dispute": null
+        }
+      }
+    },
+    {
+      "id": "egypay.webhook.paymob.tampered",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paymob",
+          "driver": "paymob",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560,valu=4097561,installments=4097562,apple_pay=4097563,meeza=4097564",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [
+            [
+              "hmac",
+              "5f0cbccd4f6980b5ed2eecff14fd74ad654791bbee6749da07a04431d2d7464a8b5d7e739a99dba00682054a2669918cf8c64512acc9c0d7194481d0088a979d"
+            ]
+          ],
+          "body": {
+            "utf8": "{\"type\":\"TRANSACTION\",\"obj\":{\"id\":192036465,\"pending\":false,\"amount_cents\":10000,\"success\":false,\"is_auth\":false,\"is_capture\":false,\"is_standalone_payment\":true,\"is_voided\":false,\"is_refunded\":false,\"is_3d_secure\":true,\"integration_id\":4097558,\"profile_id\":302852,\"has_parent_transaction\":false,\"order\":{\"id\":217503754,\"created_at\":\"2024-06-13T11:32:09.628623\",\"delivery_needed\":false,\"merchant\":{\"id\":302852,\"company_name\":\"Test Merchant\"},\"amount_cents\":10000,\"currency\":\"EGP\",\"merchant_order_id\":\"pay_fixture\",\"paid_amount_cents\":10000},\"created_at\":\"2024-06-13T11:33:44.592345\",\"currency\":\"EGP\",\"source_data\":{\"pan\":\"2346\",\"type\":\"card\",\"tenure\":null,\"sub_type\":\"MasterCard\"},\"api_source\":\"INVOICE\",\"is_void\":false,\"is_refund\":false,\"error_occured\":false,\"refunded_amount_cents\":0,\"captured_amount\":0,\"merchant_commission\":0,\"data\":{\"message\":\"Approved\",\"txn_response_code\":\"APPROVED\"},\"owner\":302852,\"parent_transaction\":null},\"issuer_bank\":null,\"transaction_processed_callback_responses\":\"\"}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.paymob.unsigned",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paymob",
+          "driver": "paymob",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560,valu=4097561,installments=4097562,apple_pay=4097563,meeza=4097564",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [],
+          "body": {
+            "utf8": "{\"type\":\"TRANSACTION\",\"obj\":{\"id\":192036465,\"pending\":false,\"amount_cents\":10000,\"success\":true,\"is_auth\":false,\"is_capture\":false,\"is_standalone_payment\":true,\"is_voided\":false,\"is_refunded\":false,\"is_3d_secure\":true,\"integration_id\":4097558,\"profile_id\":302852,\"has_parent_transaction\":false,\"order\":{\"id\":217503754,\"created_at\":\"2024-06-13T11:32:09.628623\",\"delivery_needed\":false,\"merchant\":{\"id\":302852,\"company_name\":\"Test Merchant\"},\"amount_cents\":10000,\"currency\":\"EGP\",\"merchant_order_id\":\"pay_fixture\",\"paid_amount_cents\":10000},\"created_at\":\"2024-06-13T11:33:44.592345\",\"currency\":\"EGP\",\"source_data\":{\"pan\":\"2346\",\"type\":\"card\",\"tenure\":null,\"sub_type\":\"MasterCard\"},\"api_source\":\"INVOICE\",\"is_void\":false,\"is_refund\":false,\"error_occured\":false,\"refunded_amount_cents\":0,\"captured_amount\":0,\"merchant_commission\":0,\"data\":{\"message\":\"Approved\",\"txn_response_code\":\"APPROVED\"},\"owner\":302852,\"parent_transaction\":null},\"issuer_bank\":null,\"transaction_processed_callback_responses\":\"\"}"
+          }
+        }
+      },
+      "expected": {
+        "error": "missing_signature"
+      }
+    },
+    {
+      "id": "egypay.webhook.paymob.wrong_secret",
+      "operation": "gateway.parse_webhook",
+      "input": {
+        "now": "2026-12-18T10:00:00Z",
+        "config": {
+          "name": "paymob",
+          "driver": "paymob",
+          "mode": "sandbox",
+          "credentials": {
+            "api_key": "test-api_key",
+            "hmac_secret": "test-hmac_secret",
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "integration_ids": "card=4097558,wallet=4097559,kiosk=4097560,valu=4097561,installments=4097562,apple_pay=4097563,meeza=4097564",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "method": "POST",
+          "headers": {
+            "content-type": "application/json"
+          },
+          "query": [
+            [
+              "hmac",
+              "f07b691c2db425f79d8a76f7c76e7a079f102be3da36f53772e3a25d586123bb8b5fb6ff572fdd60ac0e52709bd27fa2cb4a9dbb1cd6d211e5157b740f57c5d4"
+            ]
+          ],
+          "body": {
+            "utf8": "{\"type\":\"TRANSACTION\",\"obj\":{\"id\":192036465,\"pending\":false,\"amount_cents\":10000,\"success\":true,\"is_auth\":false,\"is_capture\":false,\"is_standalone_payment\":true,\"is_voided\":false,\"is_refunded\":false,\"is_3d_secure\":true,\"integration_id\":4097558,\"profile_id\":302852,\"has_parent_transaction\":false,\"order\":{\"id\":217503754,\"created_at\":\"2024-06-13T11:32:09.628623\",\"delivery_needed\":false,\"merchant\":{\"id\":302852,\"company_name\":\"Test Merchant\"},\"amount_cents\":10000,\"currency\":\"EGP\",\"merchant_order_id\":\"pay_fixture\",\"paid_amount_cents\":10000},\"created_at\":\"2024-06-13T11:33:44.592345\",\"currency\":\"EGP\",\"source_data\":{\"pan\":\"2346\",\"type\":\"card\",\"tenure\":null,\"sub_type\":\"MasterCard\"},\"api_source\":\"INVOICE\",\"is_void\":false,\"is_refund\":false,\"error_occured\":false,\"refunded_amount_cents\":0,\"captured_amount\":0,\"merchant_commission\":0,\"data\":{\"message\":\"Approved\",\"txn_response_code\":\"APPROVED\"},\"owner\":302852,\"parent_transaction\":null},\"issuer_bank\":null,\"transaction_processed_callback_responses\":\"\"}"
+          }
+        }
+      },
+      "expected": {
+        "error": "invalid_signature"
+      }
+    }
+  ]
+}

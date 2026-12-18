@@ -1,0 +1,17 @@
+{
+  "type": "PaymentStatusResponse",
+  "referenceNumber": "963455678",
+  "fawryRefNumber": "963455678",
+  "merchantRefNumber": "pay_fixture",
+  "orderAmount": 100.0,
+  "paymentAmount": 100.0,
+  "fawryFees": 0.0,
+  "paymentMethod": "PAYATFAWRY",
+  "orderStatus": "PAID",
+  "paymentTime": 1718278424592,
+  "customerMobile": "01234567891",
+  "customerMail": "customer@example.com",
+  "customerProfileId": "",
+  "statusCode": 200,
+  "statusDescription": "Operation done successfully"
+}

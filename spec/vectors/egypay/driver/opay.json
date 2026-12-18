@@ -1,0 +1,1181 @@
+{
+  "format": "1",
+  "suite": "egypay.driver.opay",
+  "profile": "extended",
+  "notes": "What the `opay` driver sends for each operation and what it makes of the provider's documented answers. `responses` are the provider's answers by URL pattern (first match wins, `*` matches anything; fixtures under spec/fixtures); `expected.requests` are the HTTP calls in order (JSON bodies compared as JSON, form bodies as ordered pairs; headers the HTTP client adds itself are left out); `expected.result` is the normalised outcome without the redacted raw payloads, or `expected.error` the closed error code. Operations the provider has no API for return `unsupported`.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: every Gateway operation of the driver through the HTTP fake; tests/providers.rs asserts the same facts"
+  },
+  "cases": [
+    {
+      "id": "egypay.driver.opay.checkout.default",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/v1/international/cashier/create",
+            "fixture": "opay/create.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "opay",
+          "reference": "pay_fixture",
+          "provider_reference": "211004140885521681",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://sandboxcashier.opaycheckout.com/apiCashier/redirect/payment/checkoutHome?orderToken=TOKEN.fixture"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://sandboxapi.opaycheckout.com/api/v1/international/cashier/create",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-public_key",
+              "merchantid": "test-merchant_id",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "country": "EG",
+                "reference": "pay_fixture",
+                "amount": {
+                  "total": 10000,
+                  "currency": "EGP"
+                },
+                "returnUrl": "https://shop.test/egypay/return/x",
+                "callbackUrl": "https://shop.test/egypay/webhooks/x",
+                "cancelUrl": "https://shop.test/egypay/return/x",
+                "expireAt": 30,
+                "product": {
+                  "name": "Order 1001",
+                  "description": "Order 1001"
+                },
+                "productList": [
+                  {
+                    "productId": "pay_fixture",
+                    "name": "Order 1001",
+                    "description": "Order 1001",
+                    "price": 10000,
+                    "quantity": 1
+                  }
+                ],
+                "userInfo": {
+                  "userEmail": "customer@example.com",
+                  "userId": "cust_1",
+                  "userMobile": "01234567891",
+                  "userName": "Test Customer"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.opay.checkout.card",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "card"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/v1/international/cashier/create",
+            "fixture": "opay/create.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "opay",
+          "reference": "pay_fixture",
+          "provider_reference": "211004140885521681",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://sandboxcashier.opaycheckout.com/apiCashier/redirect/payment/checkoutHome?orderToken=TOKEN.fixture"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://sandboxapi.opaycheckout.com/api/v1/international/cashier/create",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-public_key",
+              "merchantid": "test-merchant_id",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "country": "EG",
+                "reference": "pay_fixture",
+                "amount": {
+                  "total": 10000,
+                  "currency": "EGP"
+                },
+                "returnUrl": "https://shop.test/egypay/return/x",
+                "callbackUrl": "https://shop.test/egypay/webhooks/x",
+                "cancelUrl": "https://shop.test/egypay/return/x",
+                "expireAt": 30,
+                "product": {
+                  "name": "Order 1001",
+                  "description": "Order 1001"
+                },
+                "productList": [
+                  {
+                    "productId": "pay_fixture",
+                    "name": "Order 1001",
+                    "description": "Order 1001",
+                    "price": 10000,
+                    "quantity": 1
+                  }
+                ],
+                "userInfo": {
+                  "userEmail": "customer@example.com",
+                  "userId": "cust_1",
+                  "userMobile": "01234567891",
+                  "userName": "Test Customer"
+                },
+                "payMethod": "BankCard"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.opay.checkout.wallet",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "wallet",
+              "provider": "any"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/v1/international/cashier/create",
+            "fixture": "opay/create.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "opay",
+          "reference": "pay_fixture",
+          "provider_reference": "211004140885521681",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://sandboxcashier.opaycheckout.com/apiCashier/redirect/payment/checkoutHome?orderToken=TOKEN.fixture"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://sandboxapi.opaycheckout.com/api/v1/international/cashier/create",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-public_key",
+              "merchantid": "test-merchant_id",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "country": "EG",
+                "reference": "pay_fixture",
+                "amount": {
+                  "total": 10000,
+                  "currency": "EGP"
+                },
+                "returnUrl": "https://shop.test/egypay/return/x",
+                "callbackUrl": "https://shop.test/egypay/webhooks/x",
+                "cancelUrl": "https://shop.test/egypay/return/x",
+                "expireAt": 30,
+                "product": {
+                  "name": "Order 1001",
+                  "description": "Order 1001"
+                },
+                "productList": [
+                  {
+                    "productId": "pay_fixture",
+                    "name": "Order 1001",
+                    "description": "Order 1001",
+                    "price": 10000,
+                    "quantity": 1
+                  }
+                ],
+                "userInfo": {
+                  "userEmail": "customer@example.com",
+                  "userId": "cust_1",
+                  "userMobile": "01234567891",
+                  "userName": "Test Customer"
+                },
+                "payMethod": "MWALLET"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.opay.checkout.kiosk",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "kiosk",
+              "network": "any"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/v1/international/cashier/create",
+            "fixture": "opay/create.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "opay",
+          "reference": "pay_fixture",
+          "provider_reference": "211004140885521681",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://sandboxcashier.opaycheckout.com/apiCashier/redirect/payment/checkoutHome?orderToken=TOKEN.fixture"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://sandboxapi.opaycheckout.com/api/v1/international/cashier/create",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-public_key",
+              "merchantid": "test-merchant_id",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "country": "EG",
+                "reference": "pay_fixture",
+                "amount": {
+                  "total": 10000,
+                  "currency": "EGP"
+                },
+                "returnUrl": "https://shop.test/egypay/return/x",
+                "callbackUrl": "https://shop.test/egypay/webhooks/x",
+                "cancelUrl": "https://shop.test/egypay/return/x",
+                "expireAt": 30,
+                "product": {
+                  "name": "Order 1001",
+                  "description": "Order 1001"
+                },
+                "productList": [
+                  {
+                    "productId": "pay_fixture",
+                    "name": "Order 1001",
+                    "description": "Order 1001",
+                    "price": 10000,
+                    "quantity": 1
+                  }
+                ],
+                "userInfo": {
+                  "userEmail": "customer@example.com",
+                  "userId": "cust_1",
+                  "userMobile": "01234567891",
+                  "userName": "Test Customer"
+                },
+                "payMethod": "ReferenceCode"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.opay.checkout.bnpl",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "bnpl",
+              "provider": "valu"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/v1/international/cashier/create",
+            "fixture": "opay/create.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "opay",
+          "reference": "pay_fixture",
+          "provider_reference": "211004140885521681",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://sandboxcashier.opaycheckout.com/apiCashier/redirect/payment/checkoutHome?orderToken=TOKEN.fixture"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://sandboxapi.opaycheckout.com/api/v1/international/cashier/create",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-public_key",
+              "merchantid": "test-merchant_id",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "country": "EG",
+                "reference": "pay_fixture",
+                "amount": {
+                  "total": 10000,
+                  "currency": "EGP"
+                },
+                "returnUrl": "https://shop.test/egypay/return/x",
+                "callbackUrl": "https://shop.test/egypay/webhooks/x",
+                "cancelUrl": "https://shop.test/egypay/return/x",
+                "expireAt": 30,
+                "product": {
+                  "name": "Order 1001",
+                  "description": "Order 1001"
+                },
+                "productList": [
+                  {
+                    "productId": "pay_fixture",
+                    "name": "Order 1001",
+                    "description": "Order 1001",
+                    "price": 10000,
+                    "quantity": 1
+                  }
+                ],
+                "userInfo": {
+                  "userEmail": "customer@example.com",
+                  "userId": "cust_1",
+                  "userMobile": "01234567891",
+                  "userName": "Test Customer"
+                },
+                "payMethod": "VALU"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.opay.checkout.bank_installments",
+      "operation": "gateway.checkout",
+      "input": {
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [
+            {
+              "type": "bank_installments"
+            }
+          ],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/v1/international/cashier/create",
+            "fixture": "opay/create.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "provider": "opay",
+          "reference": "pay_fixture",
+          "provider_reference": "211004140885521681",
+          "status": "pending",
+          "action": {
+            "type": "redirect",
+            "url": "https://sandboxcashier.opaycheckout.com/apiCashier/redirect/payment/checkoutHome?orderToken=TOKEN.fixture"
+          },
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://sandboxapi.opaycheckout.com/api/v1/international/cashier/create",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer test-public_key",
+              "merchantid": "test-merchant_id",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "country": "EG",
+                "reference": "pay_fixture",
+                "amount": {
+                  "total": 10000,
+                  "currency": "EGP"
+                },
+                "returnUrl": "https://shop.test/egypay/return/x",
+                "callbackUrl": "https://shop.test/egypay/webhooks/x",
+                "cancelUrl": "https://shop.test/egypay/return/x",
+                "expireAt": 30,
+                "product": {
+                  "name": "Order 1001",
+                  "description": "Order 1001"
+                },
+                "productList": [
+                  {
+                    "productId": "pay_fixture",
+                    "name": "Order 1001",
+                    "description": "Order 1001",
+                    "price": 10000,
+                    "quantity": 1
+                  }
+                ],
+                "userInfo": {
+                  "userEmail": "customer@example.com",
+                  "userId": "cust_1",
+                  "userMobile": "01234567891",
+                  "userName": "Test Customer"
+                },
+                "payMethod": "BankInstallment"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.opay.inquire",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "211004140885521681",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/v1/international/cashier/status",
+            "fixture": "opay/status.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "SUCCESS",
+          "reference": "pay_fixture",
+          "provider_reference": "211004140885521681",
+          "transaction_id": "211004140885521681",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "refunded": null,
+          "method": null,
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://sandboxapi.opaycheckout.com/api/v1/international/cashier/status",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer 9b93f8128d5b127c389d7d1d61f4083b4d5e14c958d0c14b03286df41d27c93913ec39e0f2ce8d0385d63b70176fdc056e2aaa3aeb93f4192bbeb5f7e6e3252e",
+              "merchantid": "test-merchant_id",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "country": "EG",
+                "reference": "pay_fixture"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.opay.inquire_after_webhook",
+      "operation": "gateway.inquire",
+      "input": {
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "211004140885521681",
+          "transaction_id": "211004140885521681",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/v1/international/cashier/status",
+            "fixture": "opay/status.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "paid",
+          "raw_status": "SUCCESS",
+          "reference": "pay_fixture",
+          "provider_reference": "211004140885521681",
+          "transaction_id": "211004140885521681",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "refunded": null,
+          "method": null,
+          "card": null,
+          "completion": null,
+          "payer_country": null,
+          "settled": null,
+          "customer_paid": null
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://sandboxapi.opaycheckout.com/api/v1/international/cashier/status",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer 9b93f8128d5b127c389d7d1d61f4083b4d5e14c958d0c14b03286df41d27c93913ec39e0f2ce8d0385d63b70176fdc056e2aaa3aeb93f4192bbeb5f7e6e3252e",
+              "merchantid": "test-merchant_id",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "country": "EG",
+                "reference": "pay_fixture"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.opay.refund",
+      "operation": "gateway.refund",
+      "input": {
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "211004140885521681",
+          "transaction_id": "211004140885521681",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "refund": {
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          },
+          "reason": "requested_by_customer",
+          "refund_reference": "ref_fixture_1"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": [
+          {
+            "pattern": "*/api/v1/international/payment/refund/create",
+            "fixture": "opay/refund.json"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "status": "succeeded",
+          "provider_id": "211004140885529999",
+          "amount": {
+            "minor": "2500",
+            "currency": "EGP"
+          }
+        },
+        "requests": [
+          {
+            "method": "POST",
+            "url": "https://sandboxapi.opaycheckout.com/api/v1/international/payment/refund/create",
+            "headers": {
+              "accept": "application/json",
+              "authorization": "Bearer 168de85a4b193e8e0398cea2b325ebff12a0518f5a3dc14c34d596decc1267fe57b28aad19fcf9b7b64e458930ced745d15251fa0b57a16e4de05ffea2909839",
+              "merchantid": "test-merchant_id",
+              "content-type": "application/json"
+            },
+            "body": {
+              "json": {
+                "amount": {
+                  "currency": "EGP",
+                  "total": 2500
+                },
+                "country": "EG",
+                "originalReference": "pay_fixture",
+                "reference": "ref_fixture_1",
+                "refundReason": "requested_by_customer"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "egypay.driver.opay.void",
+      "operation": "gateway.void",
+      "input": {
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "211004140885521681",
+          "transaction_id": "211004140885521681",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "void",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.opay.capture",
+      "operation": "gateway.capture",
+      "input": {
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "211004140885521681",
+          "transaction_id": "211004140885521681",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "capture",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.opay.cancel",
+      "operation": "gateway.cancel",
+      "input": {
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "211004140885521681",
+          "transaction_id": "211004140885521681",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "cancel",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.opay.complete",
+      "operation": "gateway.complete",
+      "input": {
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "payment": {
+          "reference": "pay_fixture",
+          "provider_reference": "211004140885521681",
+          "transaction_id": null,
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "save_card_for": null
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "complete",
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.opay.provider_methods",
+      "operation": "gateway.provider_methods",
+      "input": {
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "amount": {
+          "minor": "10000",
+          "currency": "EGP"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "result": [],
+        "requests": []
+      }
+    },
+    {
+      "id": "egypay.driver.opay.charge_saved",
+      "operation": "gateway.charge_saved",
+      "input": {
+        "config": {
+          "name": "opay",
+          "driver": "opay",
+          "mode": "sandbox",
+          "credentials": {
+            "secret_key": "test-secret_key"
+          },
+          "options": {
+            "merchant_id": "test-merchant_id",
+            "public_key": "test-public_key"
+          }
+        },
+        "request": {
+          "reference": "pay_fixture_saved",
+          "amount": {
+            "minor": "10000",
+            "currency": "EGP"
+          },
+          "description": "Order 1001",
+          "customer": {
+            "id": "cust_1",
+            "first_name": "Test",
+            "last_name": "Customer",
+            "email": "customer@example.com",
+            "phone": "01234567891",
+            "city": null,
+            "street": null,
+            "country": null
+          },
+          "items": [],
+          "methods": [],
+          "return_url": "https://shop.test/egypay/return/x",
+          "webhook_url": "https://shop.test/egypay/webhooks/x",
+          "language": "ar",
+          "expires_in": null,
+          "metadata": {},
+          "options": {},
+          "idempotency_key": null,
+          "on_behalf_of": null
+        },
+        "card": {
+          "token": "tok_fixture",
+          "last_four": "4242",
+          "brand": "visa",
+          "expiry_month": null,
+          "expiry_year": null,
+          "provider_customer": "cus_fixture",
+          "kind": "card"
+        },
+        "now": "2026-12-18T10:00:00Z",
+        "responses": []
+      },
+      "expected": {
+        "error": "unsupported",
+        "operation": "charge_saved_card",
+        "requests": []
+      }
+    }
+  ]
+}

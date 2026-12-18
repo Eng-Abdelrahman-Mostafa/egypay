@@ -1,0 +1,1723 @@
+{
+  "format": "1",
+  "suite": "egypay.db.schema.sqlite",
+  "profile": "core",
+  "notes": "The tables, columns and indexes egypay's migrations (with the spatie `settings` table) create on sqlite, read from the engine's catalogue: the golden snapshot every port's migrations must reproduce so that apps in different languages can share one database. `spec/schema.yaml` describes the same tables engine-neutrally. Column types are as the engine reports them; index names are part of the contract (`(primary)` and `(u)`/`(pk)` mark unnamed ones).",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: database/migrations and database/settings, migrated on a fresh database"
+  },
+  "cases": [
+    {
+      "id": "egypay.db.schema.sqlite.tables",
+      "input": {
+        "engine": "sqlite"
+      },
+      "expected": {
+        "payment_fx_quotes": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": true
+            },
+            {
+              "name": "tenant_id",
+              "type": "varchar",
+              "nullable": false,
+              "default": "''",
+              "primary": false
+            },
+            {
+              "name": "reference",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "intent_id",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "generation",
+              "type": "integer",
+              "nullable": false,
+              "default": "1",
+              "primary": false
+            },
+            {
+              "name": "base_minor",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "base_currency",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "presentment_currency",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "rate",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "per",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "rate_date",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "rate_provider",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "rounding",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "markup_bps",
+              "type": "integer",
+              "nullable": false,
+              "default": "0",
+              "primary": false
+            },
+            {
+              "name": "expires_at",
+              "type": "datetime",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "created_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "updated_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            }
+          ],
+          "indexes": [
+            {
+              "name": "payment_fx_quotes_intent_currency_unique",
+              "columns": [
+                "tenant_id",
+                "intent_id",
+                "presentment_currency",
+                "generation"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_fx_quotes_tenant_reference_unique",
+              "columns": [
+                "tenant_id",
+                "reference"
+              ],
+              "unique": true
+            }
+          ]
+        },
+        "payment_intents": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": true
+            },
+            {
+              "name": "tenant_id",
+              "type": "varchar",
+              "nullable": false,
+              "default": "''",
+              "primary": false
+            },
+            {
+              "name": "reference",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "idempotency_key",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "fingerprint",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "amount_minor",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "currency",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "status",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "description",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "customer",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "items",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "metadata",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "options",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "beneficiary_id",
+              "type": "varchar",
+              "nullable": false,
+              "default": "''",
+              "primary": false
+            },
+            {
+              "name": "paid_transaction_id",
+              "type": "integer",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "paid_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "created_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "updated_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "routing_decision",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "rules_hash",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "country",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "context",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            }
+          ],
+          "indexes": [
+            {
+              "name": "payment_intents_tenant_idempotency_unique",
+              "columns": [
+                "tenant_id",
+                "idempotency_key"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_intents_tenant_reference_unique",
+              "columns": [
+                "tenant_id",
+                "reference"
+              ],
+              "unique": true
+            }
+          ]
+        },
+        "payment_outbox": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": true
+            },
+            {
+              "name": "tenant_id",
+              "type": "varchar",
+              "nullable": false,
+              "default": "''",
+              "primary": false
+            },
+            {
+              "name": "payment_transaction_id",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "kind",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "dedupe_key",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "payload",
+              "type": "text",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "status",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "attempts",
+              "type": "integer",
+              "nullable": false,
+              "default": "0",
+              "primary": false
+            },
+            {
+              "name": "last_error",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "claimed_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "delivered_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "created_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "updated_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            }
+          ],
+          "indexes": [
+            {
+              "name": "payment_outbox_status_updated_index",
+              "columns": [
+                "status",
+                "updated_at"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_outbox_tenant_dedupe_unique",
+              "columns": [
+                "tenant_id",
+                "dedupe_key"
+              ],
+              "unique": true
+            }
+          ]
+        },
+        "payment_payouts": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": true
+            },
+            {
+              "name": "tenant_id",
+              "type": "varchar",
+              "nullable": false,
+              "default": "''",
+              "primary": false
+            },
+            {
+              "name": "provider",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "reference",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "idempotency_key",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "amount_minor",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "currency",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "method",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "destination",
+              "type": "text",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "destination_hint",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "status",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "provider_reference",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "raw",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "last_error",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "completed_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "created_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "updated_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            }
+          ],
+          "indexes": [
+            {
+              "name": "payment_payouts_status_updated_index",
+              "columns": [
+                "status",
+                "updated_at"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_payouts_tenant_idempotency_unique",
+              "columns": [
+                "tenant_id",
+                "idempotency_key"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_payouts_tenant_reference_unique",
+              "columns": [
+                "tenant_id",
+                "reference"
+              ],
+              "unique": true
+            }
+          ]
+        },
+        "payment_provider_customers": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": true
+            },
+            {
+              "name": "tenant_id",
+              "type": "varchar",
+              "nullable": false,
+              "default": "''",
+              "primary": false
+            },
+            {
+              "name": "provider",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "customer",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "provider_customer_id",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "created_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "updated_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            }
+          ],
+          "indexes": [
+            {
+              "name": "payment_provider_customers_unique",
+              "columns": [
+                "tenant_id",
+                "provider",
+                "customer"
+              ],
+              "unique": true
+            }
+          ]
+        },
+        "payment_refunds": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": true
+            },
+            {
+              "name": "payment_transaction_id",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "tenant_id",
+              "type": "varchar",
+              "nullable": false,
+              "default": "''",
+              "primary": false
+            },
+            {
+              "name": "refund_reference",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "idempotency_key",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "amount_minor",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "currency",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "status",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "reason",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "provider_id",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "raw",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "last_error",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "created_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "updated_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "base_amount_minor",
+              "type": "integer",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            }
+          ],
+          "indexes": [
+            {
+              "name": "payment_refunds_tenant_reference_unique",
+              "columns": [
+                "tenant_id",
+                "refund_reference"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_refunds_tx_idempotency_unique",
+              "columns": [
+                "payment_transaction_id",
+                "idempotency_key"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_refunds_tx_index",
+              "columns": [
+                "payment_transaction_id"
+              ],
+              "unique": false
+            }
+          ]
+        },
+        "payment_routing_rules": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": true
+            },
+            {
+              "name": "tenant_id",
+              "type": "varchar",
+              "nullable": false,
+              "default": "''",
+              "primary": false
+            },
+            {
+              "name": "rule_id",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "position",
+              "type": "integer",
+              "nullable": false,
+              "default": "0",
+              "primary": false
+            },
+            {
+              "name": "priority",
+              "type": "integer",
+              "nullable": false,
+              "default": "0",
+              "primary": false
+            },
+            {
+              "name": "enabled",
+              "type": "tinyint(1)",
+              "nullable": false,
+              "default": "1",
+              "primary": false
+            },
+            {
+              "name": "locked",
+              "type": "tinyint(1)",
+              "nullable": false,
+              "default": "0",
+              "primary": false
+            },
+            {
+              "name": "body",
+              "type": "text",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "version",
+              "type": "integer",
+              "nullable": false,
+              "default": "1",
+              "primary": false
+            },
+            {
+              "name": "updated_by",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "created_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "updated_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            }
+          ],
+          "indexes": [
+            {
+              "name": "payment_routing_rules_tenant_enabled_index",
+              "columns": [
+                "tenant_id",
+                "enabled"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_routing_rules_tenant_rule_unique",
+              "columns": [
+                "tenant_id",
+                "rule_id"
+              ],
+              "unique": true
+            }
+          ]
+        },
+        "payment_saved_cards": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": true
+            },
+            {
+              "name": "tenant_id",
+              "type": "varchar",
+              "nullable": false,
+              "default": "''",
+              "primary": false
+            },
+            {
+              "name": "provider",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "customer",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "reference",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "status",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "token",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "token_hash",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "last_four",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "brand",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "expiry_month",
+              "type": "integer",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "expiry_year",
+              "type": "integer",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "is_default",
+              "type": "tinyint(1)",
+              "nullable": false,
+              "default": "0",
+              "primary": false
+            },
+            {
+              "name": "created_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "updated_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "provider_customer",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "kind",
+              "type": "varchar",
+              "nullable": false,
+              "default": "'card'",
+              "primary": false
+            }
+          ],
+          "indexes": [
+            {
+              "name": "payment_cards_tenant_customer_index",
+              "columns": [
+                "tenant_id",
+                "provider",
+                "customer"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_cards_tenant_reference_unique",
+              "columns": [
+                "tenant_id",
+                "reference"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_cards_tenant_token_index",
+              "columns": [
+                "tenant_id",
+                "provider",
+                "token_hash"
+              ],
+              "unique": false
+            }
+          ]
+        },
+        "payment_transaction_events": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": true
+            },
+            {
+              "name": "payment_transaction_id",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "from_status",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "to_status",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "source",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "raw_status",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "note",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "payload",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "created_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "tenant_id",
+              "type": "varchar",
+              "nullable": false,
+              "default": "''",
+              "primary": false
+            }
+          ],
+          "indexes": [
+            {
+              "name": "payment_tx_events_tx_index",
+              "columns": [
+                "payment_transaction_id"
+              ],
+              "unique": false
+            }
+          ]
+        },
+        "payment_transactions": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": true
+            },
+            {
+              "name": "tenant_id",
+              "type": "varchar",
+              "nullable": false,
+              "default": "''",
+              "primary": false
+            },
+            {
+              "name": "provider",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "driver",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "reference",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "provider_reference",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "transaction_id",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "idempotency_key",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "fingerprint",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "amount_minor",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "refunded_minor",
+              "type": "integer",
+              "nullable": false,
+              "default": "0",
+              "primary": false
+            },
+            {
+              "name": "currency",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "status",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "raw_status",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "method",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "description",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "action",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "customer",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "metadata",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "raw_request",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "raw_response",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "last_error",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "authorized_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "paid_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "failed_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "refunded_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "voided_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "expired_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "cancelled_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "created_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "updated_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "intent_id",
+              "type": "integer",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "collector",
+              "type": "varchar",
+              "nullable": false,
+              "default": "''",
+              "primary": false
+            },
+            {
+              "name": "beneficiary_id",
+              "type": "varchar",
+              "nullable": false,
+              "default": "''",
+              "primary": false
+            },
+            {
+              "name": "mirror_of",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "needs_review",
+              "type": "tinyint(1)",
+              "nullable": false,
+              "default": "0",
+              "primary": false
+            },
+            {
+              "name": "review_reason",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "paid_minor",
+              "type": "integer",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "fx_quote_id",
+              "type": "integer",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "base_amount_minor",
+              "type": "integer",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "base_currency",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "routing_rule",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "settled_minor",
+              "type": "integer",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "settled_currency",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "payer_country",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "customer_paid_minor",
+              "type": "integer",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "customer_paid_currency",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "completion_requested_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            }
+          ],
+          "indexes": [
+            {
+              "name": "payment_tx_beneficiary_index",
+              "columns": [
+                "beneficiary_id"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_tx_status_created_index",
+              "columns": [
+                "status",
+                "created_at"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_tx_tenant_idempotency_unique",
+              "columns": [
+                "tenant_id",
+                "idempotency_key"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_tx_tenant_intent_index",
+              "columns": [
+                "tenant_id",
+                "intent_id"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_tx_tenant_provider_ref_index",
+              "columns": [
+                "tenant_id",
+                "provider",
+                "provider_reference"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_tx_tenant_provider_txn_index",
+              "columns": [
+                "tenant_id",
+                "provider",
+                "transaction_id"
+              ],
+              "unique": false
+            },
+            {
+              "name": "payment_tx_tenant_reference_unique",
+              "columns": [
+                "tenant_id",
+                "reference"
+              ],
+              "unique": true
+            }
+          ]
+        },
+        "payment_webhook_receipts": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": true
+            },
+            {
+              "name": "tenant_id",
+              "type": "varchar",
+              "nullable": false,
+              "default": "''",
+              "primary": false
+            },
+            {
+              "name": "provider",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "event_key",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "status",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "reference",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "attempts",
+              "type": "integer",
+              "nullable": false,
+              "default": "0",
+              "primary": false
+            },
+            {
+              "name": "event",
+              "type": "text",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "last_error",
+              "type": "text",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "processed_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "created_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "updated_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "claimed_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "format",
+              "type": "varchar",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            }
+          ],
+          "indexes": [
+            {
+              "name": "payment_webhooks_provider_tenant_event_unique",
+              "columns": [
+                "provider",
+                "tenant_id",
+                "event_key"
+              ],
+              "unique": true
+            },
+            {
+              "name": "payment_webhooks_status_updated_index",
+              "columns": [
+                "status",
+                "updated_at"
+              ],
+              "unique": false
+            }
+          ]
+        },
+        "settings": {
+          "columns": [
+            {
+              "name": "id",
+              "type": "integer",
+              "nullable": false,
+              "default": null,
+              "primary": true
+            },
+            {
+              "name": "group",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "name",
+              "type": "varchar",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "locked",
+              "type": "tinyint(1)",
+              "nullable": false,
+              "default": "0",
+              "primary": false
+            },
+            {
+              "name": "payload",
+              "type": "text",
+              "nullable": false,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "created_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            },
+            {
+              "name": "updated_at",
+              "type": "datetime",
+              "nullable": true,
+              "default": null,
+              "primary": false
+            }
+          ],
+          "indexes": [
+            {
+              "name": "settings_group_name_unique",
+              "columns": [
+                "group",
+                "name"
+              ],
+              "unique": true
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "operation": "db.schema"
+}

@@ -1,0 +1,67 @@
+{
+  "format": "1",
+  "suite": "egypay.config.env_name",
+  "profile": "core",
+  "notes": "The environment-variable segment of a gateway name: `EGYPAY_<SEGMENT>_<KEY>`.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: config::env_name"
+  },
+  "cases": [
+    {
+      "id": "egypay.config.env_name.paymob",
+      "input": {
+        "name": "paymob"
+      },
+      "expected": {
+        "env": "PAYMOB"
+      }
+    },
+    {
+      "id": "egypay.config.env_name.paymob_legacy",
+      "input": {
+        "name": "paymob_legacy"
+      },
+      "expected": {
+        "env": "PAYMOB_LEGACY"
+      }
+    },
+    {
+      "id": "egypay.config.env_name.my_gateway",
+      "input": {
+        "name": "my-gateway"
+      },
+      "expected": {
+        "env": "MY_GATEWAY"
+      }
+    },
+    {
+      "id": "egypay.config.env_name.stripe_eu",
+      "input": {
+        "name": "stripe eu"
+      },
+      "expected": {
+        "env": "STRIPE_EU"
+      }
+    },
+    {
+      "id": "egypay.config.env_name.kashier2",
+      "input": {
+        "name": "Kashier2"
+      },
+      "expected": {
+        "env": "KASHIER2"
+      }
+    },
+    {
+      "id": "egypay.config.env_name.a_b",
+      "input": {
+        "name": "a.b"
+      },
+      "expected": {
+        "env": "A_B"
+      }
+    }
+  ],
+  "operation": "config.env_name"
+}

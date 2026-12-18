@@ -1,0 +1,114 @@
+{
+  "format": "1",
+  "suite": "egypay.status_map.opay",
+  "operation": "status_map.opay",
+  "profile": "extended",
+  "notes": "OPay status → payment status. Function status_of (raw, any letter case → expected.status); INITIAL, PENDING and unknown values are pending.",
+  "provenance": {
+    "proof": "reference-implementation",
+    "source": "rust: drivers/opay.rs status_of (every arm) and its tests",
+    "cross_check": "n/a"
+  },
+  "cases": [
+    {
+      "id": "egypay.status_map.opay.status_of.success",
+      "input": {
+        "function": "status_of",
+        "raw": "SUCCESS"
+      },
+      "expected": {
+        "status": "paid"
+      }
+    },
+    {
+      "id": "egypay.status_map.opay.status_of.fail",
+      "input": {
+        "function": "status_of",
+        "raw": "FAIL"
+      },
+      "expected": {
+        "status": "failed"
+      }
+    },
+    {
+      "id": "egypay.status_map.opay.status_of.failed",
+      "input": {
+        "function": "status_of",
+        "raw": "FAILED"
+      },
+      "expected": {
+        "status": "failed"
+      }
+    },
+    {
+      "id": "egypay.status_map.opay.status_of.close",
+      "input": {
+        "function": "status_of",
+        "raw": "CLOSE"
+      },
+      "expected": {
+        "status": "expired"
+      }
+    },
+    {
+      "id": "egypay.status_map.opay.status_of.closed",
+      "input": {
+        "function": "status_of",
+        "raw": "CLOSED"
+      },
+      "expected": {
+        "status": "expired"
+      }
+    },
+    {
+      "id": "egypay.status_map.opay.status_of.cancel",
+      "input": {
+        "function": "status_of",
+        "raw": "CANCEL"
+      },
+      "expected": {
+        "status": "cancelled"
+      }
+    },
+    {
+      "id": "egypay.status_map.opay.status_of.cancelled",
+      "input": {
+        "function": "status_of",
+        "raw": "CANCELLED"
+      },
+      "expected": {
+        "status": "cancelled"
+      }
+    },
+    {
+      "id": "egypay.status_map.opay.status_of.initial",
+      "input": {
+        "function": "status_of",
+        "raw": "INITIAL"
+      },
+      "expected": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "egypay.status_map.opay.status_of.pending",
+      "input": {
+        "function": "status_of",
+        "raw": "PENDING"
+      },
+      "expected": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "egypay.status_map.opay.status_of.success_lowercase",
+      "input": {
+        "function": "status_of",
+        "raw": "success"
+      },
+      "expected": {
+        "status": "paid"
+      }
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "format": "1",
+  "suite": "egypay.status_map.fawry",
+  "operation": "status_map.fawry",
+  "profile": "core",
+  "notes": "Fawry order status → payment status. Function status_of (raw, any letter case → expected.status); unknown values (NEW, UNPAID, ...) are pending.",
+  "provenance": {
+    "proof": "reference-implementation",
+    "source": "rust: drivers/fawry.rs status_of (every arm) and its tests",
+    "cross_check": "n/a"
+  },
+  "cases": [
+    {
+      "id": "egypay.status_map.fawry.status_of.paid",
+      "input": {
+        "function": "status_of",
+        "raw": "PAID"
+      },
+      "expected": {
+        "status": "paid"
+      }
+    },
+    {
+      "id": "egypay.status_map.fawry.status_of.delivered",
+      "input": {
+        "function": "status_of",
+        "raw": "DELIVERED"
+      },
+      "expected": {
+        "status": "paid"
+      }
+    },
+    {
+      "id": "egypay.status_map.fawry.status_of.canceled",
+      "input": {
+        "function": "status_of",
+        "raw": "CANCELED"
+      },
+      "expected": {
+        "status": "cancelled"
+      }
+    },
+    {
+      "id": "egypay.status_map.fawry.status_of.cancelled",
+      "input": {
+        "function": "status_of",
+        "raw": "CANCELLED"
+      },
+      "expected": {
+        "status": "cancelled"
+      }
+    },
+    {
+      "id": "egypay.status_map.fawry.status_of.refunded",
+      "input": {
+        "function": "status_of",
+        "raw": "REFUNDED"
+      },
+      "expected": {
+        "status": "refunded"
+      }
+    },
+    {
+      "id": "egypay.status_map.fawry.status_of.partial_refunded",
+      "input": {
+        "function": "status_of",
+        "raw": "PARTIAL_REFUNDED"
+      },
+      "expected": {
+        "status": "partially_refunded"
+      }
+    },
+    {
+      "id": "egypay.status_map.fawry.status_of.partial_refunded_lowercase",
+      "input": {
+        "function": "status_of",
+        "raw": "partial_refunded"
+      },
+      "expected": {
+        "status": "partially_refunded"
+      }
+    },
+    {
+      "id": "egypay.status_map.fawry.status_of.partially_refunded",
+      "input": {
+        "function": "status_of",
+        "raw": "PARTIALLY_REFUNDED"
+      },
+      "expected": {
+        "status": "partially_refunded"
+      }
+    },
+    {
+      "id": "egypay.status_map.fawry.status_of.expired",
+      "input": {
+        "function": "status_of",
+        "raw": "EXPIRED"
+      },
+      "expected": {
+        "status": "expired"
+      }
+    },
+    {
+      "id": "egypay.status_map.fawry.status_of.failed",
+      "input": {
+        "function": "status_of",
+        "raw": "FAILED"
+      },
+      "expected": {
+        "status": "failed"
+      }
+    },
+    {
+      "id": "egypay.status_map.fawry.status_of.new_mixed_case",
+      "input": {
+        "function": "status_of",
+        "raw": "New"
+      },
+      "expected": {
+        "status": "pending"
+      }
+    },
+    {
+      "id": "egypay.status_map.fawry.status_of.unpaid",
+      "input": {
+        "function": "status_of",
+        "raw": "UNPAID"
+      },
+      "expected": {
+        "status": "pending"
+      }
+    }
+  ]
+}

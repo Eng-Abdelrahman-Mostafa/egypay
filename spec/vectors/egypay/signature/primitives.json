@@ -1,0 +1,178 @@
+{
+  "format": "1",
+  "suite": "egypay.signature.primitives",
+  "operation": "signature.primitives",
+  "profile": "core",
+  "notes": "The shared primitives every driver builds on. `input.function` names the function: hmac_sha256_hex | hmac_sha256_base64 | hmac_sha512_hex | hmac_sha3_512_hex (key, message: bytes → expected.output), sha256_hex (message → output), constant_time_eq (left, right: bytes → expected.equal), hex_eq (case- and surrounding-whitespace-insensitive hex comparison; an empty received value never matches) and exact_eq (left = the expected value, right = the received value: strings → equal), rfc3986 (text → output: RFC 3986 percent-encoding, `~` kept) and php_urlencode (text → output: PHP urlencode, space as `+`, `~` encoded). Hex digests are lowercase.",
+  "provenance": {
+    "proof": "known-answer",
+    "source": "RFC 4231 test case 2, FIPS 180-2 `abc`, NIST HMAC-SHA3-512 example; rust: signature.rs tests",
+    "cross_check": "python hashlib/hmac"
+  },
+  "cases": [
+    {
+      "id": "egypay.signature.primitives.hmac_sha256_hex.rfc4231_tc2",
+      "input": {
+        "function": "hmac_sha256_hex",
+        "key": {
+          "utf8": "Jefe"
+        },
+        "message": {
+          "utf8": "what do ya want for nothing?"
+        }
+      },
+      "expected": {
+        "output": "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
+      }
+    },
+    {
+      "id": "egypay.signature.primitives.hmac_sha256_base64.rfc4231_tc2",
+      "input": {
+        "function": "hmac_sha256_base64",
+        "key": {
+          "utf8": "Jefe"
+        },
+        "message": {
+          "utf8": "what do ya want for nothing?"
+        }
+      },
+      "expected": {
+        "output": "W9zBRr9gdU5qBCQmCJV1x1oAPwidJzmDnexYuWTsOEM="
+      },
+      "note": "The RFC 4231 digest, Base64-encoded."
+    },
+    {
+      "id": "egypay.signature.primitives.hmac_sha512_hex.rfc4231_tc2",
+      "input": {
+        "function": "hmac_sha512_hex",
+        "key": {
+          "utf8": "Jefe"
+        },
+        "message": {
+          "utf8": "what do ya want for nothing?"
+        }
+      },
+      "expected": {
+        "output": "164b7a7bfcf819e2e395fbe73b56e0a387bd64222e831fd610270cd7ea2505549758bf75c05a994a6d034f65f8f0e6fdcaeab1a34d4a6b4b636e070a38bce737"
+      }
+    },
+    {
+      "id": "egypay.signature.primitives.sha256_hex.abc",
+      "input": {
+        "function": "sha256_hex",
+        "message": {
+          "utf8": "abc"
+        }
+      },
+      "expected": {
+        "output": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    },
+    {
+      "id": "egypay.signature.primitives.hmac_sha3_512_hex.nist_keylen_lt_blocklen",
+      "input": {
+        "function": "hmac_sha3_512_hex",
+        "key": {
+          "base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+Pw=="
+        },
+        "message": {
+          "utf8": "Sample message for keylen<blocklen"
+        }
+      },
+      "expected": {
+        "output": "4efd629d6c71bf86162658f29943b1c308ce27cdfa6db0d9c3ce81763f9cbce5f7ebe9868031db1a8f8eb7b6b95e5c5e3f657a8996c86a2f6527e307f0213196"
+      },
+      "note": "Key = bytes 0x00..0x3f."
+    },
+    {
+      "id": "egypay.signature.primitives.hex_eq.case_and_space_insensitive",
+      "input": {
+        "function": "hex_eq",
+        "left": "ABcd",
+        "right": " abcd "
+      },
+      "expected": {
+        "equal": true
+      }
+    },
+    {
+      "id": "egypay.signature.primitives.hex_eq.empty_never_matches",
+      "input": {
+        "function": "hex_eq",
+        "left": "abcd",
+        "right": ""
+      },
+      "expected": {
+        "equal": false
+      }
+    },
+    {
+      "id": "egypay.signature.primitives.hex_eq.different",
+      "input": {
+        "function": "hex_eq",
+        "left": "abcd",
+        "right": "abce"
+      },
+      "expected": {
+        "equal": false
+      }
+    },
+    {
+      "id": "egypay.signature.primitives.exact_eq.same",
+      "input": {
+        "function": "exact_eq",
+        "left": "a/b+=",
+        "right": "a/b+="
+      },
+      "expected": {
+        "equal": true
+      }
+    },
+    {
+      "id": "egypay.signature.primitives.exact_eq.case_sensitive",
+      "input": {
+        "function": "exact_eq",
+        "left": "a",
+        "right": "A"
+      },
+      "expected": {
+        "equal": false
+      }
+    },
+    {
+      "id": "egypay.signature.primitives.constant_time_eq.length_differs",
+      "input": {
+        "function": "constant_time_eq",
+        "left": {
+          "utf8": "ab"
+        },
+        "right": {
+          "utf8": "abc"
+        }
+      },
+      "expected": {
+        "equal": false
+      }
+    },
+    {
+      "id": "egypay.signature.primitives.rfc3986.kashier_channel",
+      "input": {
+        "function": "rfc3986",
+        "text": "online | e-commerce~"
+      },
+      "expected": {
+        "output": "online%20%7C%20e-commerce~"
+      }
+    },
+    {
+      "id": "egypay.signature.primitives.php_urlencode.space_tilde_at",
+      "input": {
+        "function": "php_urlencode",
+        "text": "a b~c@"
+      },
+      "expected": {
+        "output": "a+b%7Ec%40"
+      }
+    }
+  ]
+}

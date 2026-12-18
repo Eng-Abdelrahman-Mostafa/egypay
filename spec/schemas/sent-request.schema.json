@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/spec/schemas/sent-request.schema.json",
+  "title": "SentRequest",
+  "description": "An HTTP call a driver makes to its provider, as recorded in driver vectors. Headers the HTTP client adds on its own (user-agent, content-length, accept-encoding, host) are left out; JSON bodies compare as JSON, form bodies as ordered pairs.",
+  "type": "object",
+  "required": [
+    "method",
+    "url",
+    "headers"
+  ],
+  "properties": {
+    "method": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string"
+    },
+    "headers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "body": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "json"
+          ],
+          "properties": {
+            "json": {}
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "form"
+          ],
+          "properties": {
+            "form": {
+              "type": "array"
+            }
+          }
+        },
+        {
+          "$ref": "bytes.schema.json"
+        }
+      ]
+    }
+  }
+}

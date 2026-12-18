@@ -1,0 +1,27 @@
+{
+  "event": "pay",
+  "data": {
+    "amount": 100,
+    "channel": "online | e-commerce",
+    "currency": "EGP",
+    "kashierOrderId": "9ad06b17-755b-4e21-9774-aff3e2726ac9",
+    "merchantOrderId": "pay_fixture",
+    "method": "card",
+    "orderReference": "TEST-ORD-38855",
+    "status": "SUCCESS",
+    "transactionId": "TX-249893963",
+    "transactionResponseCode": "00",
+    "signatureKeys": [
+      "amount",
+      "channel",
+      "currency",
+      "kashierOrderId",
+      "merchantOrderId",
+      "method",
+      "orderReference",
+      "status",
+      "transactionId",
+      "transactionResponseCode"
+    ]
+  }
+}

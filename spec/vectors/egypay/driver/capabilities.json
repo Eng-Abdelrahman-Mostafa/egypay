@@ -1,0 +1,854 @@
+{
+  "format": "1",
+  "suite": "egypay.driver.capabilities",
+  "profile": "core",
+  "notes": "What each built-in driver declares: its config keys, operations, methods, whether its webhook signature covers the outcome (R22), signed timestamps, partial refunds, documented currencies and minimums (R77), the webhook tolerance and the acknowledgement body (R29). A port's driver with the same name must declare the same.",
+  "provenance": {
+    "proof": "recorded",
+    "source": "rust: Gateway::config_keys/capabilities/webhook_tolerance/webhook_ack of every built-in driver"
+  },
+  "cases": [
+    {
+      "id": "egypay.driver.capabilities.fake",
+      "profile": "core",
+      "input": {
+        "driver": "fake"
+      },
+      "expected": {
+        "name": "fake",
+        "config_keys": {
+          "secrets": [
+            "secret"
+          ],
+          "options": [],
+          "required": [
+            "secret"
+          ]
+        },
+        "capabilities": {
+          "operations": [
+            "checkout",
+            "inquire",
+            "refund",
+            "void",
+            "capture",
+            "cancel",
+            "webhook",
+            "return",
+            "charge_saved_card"
+          ],
+          "methods": [
+            "card",
+            "wallet",
+            "fawry_reference",
+            "kiosk",
+            "bnpl",
+            "meeza"
+          ],
+          "signature_covers_outcome": true,
+          "signed_timestamp": false,
+          "partial_refunds": true,
+          "currencies": {
+            "currencies": null,
+            "minimums": {},
+            "granularity": {},
+            "method_currencies": {}
+          }
+        },
+        "webhook_tolerance": "0",
+        "webhook_ack": {
+          "status": "200",
+          "content_type": "application/json",
+          "body": "{\"received\":true}"
+        }
+      }
+    },
+    {
+      "id": "egypay.driver.capabilities.fawaterak",
+      "profile": "extended",
+      "input": {
+        "driver": "fawaterak"
+      },
+      "expected": {
+        "name": "fawaterak",
+        "config_keys": {
+          "secrets": [
+            "api_key"
+          ],
+          "options": [
+            "base_url",
+            "method_ids"
+          ],
+          "required": [
+            "api_key"
+          ]
+        },
+        "capabilities": {
+          "operations": [
+            "checkout",
+            "inquire",
+            "webhook"
+          ],
+          "methods": [
+            "card",
+            "wallet",
+            "fawry_reference",
+            "meeza",
+            "kiosk",
+            "bnpl"
+          ],
+          "signature_covers_outcome": false,
+          "signed_timestamp": false,
+          "partial_refunds": false,
+          "currencies": {
+            "currencies": null,
+            "minimums": {},
+            "granularity": {},
+            "method_currencies": {}
+          }
+        },
+        "webhook_tolerance": "0",
+        "webhook_ack": {
+          "status": "200",
+          "content_type": "application/json",
+          "body": "{\"received\":true}"
+        }
+      }
+    },
+    {
+      "id": "egypay.driver.capabilities.fawry",
+      "profile": "core",
+      "input": {
+        "driver": "fawry"
+      },
+      "expected": {
+        "name": "fawry",
+        "config_keys": {
+          "secrets": [
+            "secure_key"
+          ],
+          "options": [
+            "merchant_code",
+            "base_url",
+            "checkout_base_url",
+            "charge_path",
+            "checkout_init_path"
+          ],
+          "required": [
+            "secure_key",
+            "merchant_code"
+          ]
+        },
+        "capabilities": {
+          "operations": [
+            "checkout",
+            "inquire",
+            "refund",
+            "cancel",
+            "webhook"
+          ],
+          "methods": [
+            "fawry_reference",
+            "card",
+            "wallet",
+            "bnpl"
+          ],
+          "signature_covers_outcome": true,
+          "signed_timestamp": false,
+          "partial_refunds": true,
+          "currencies": {
+            "currencies": null,
+            "minimums": {},
+            "granularity": {},
+            "method_currencies": {}
+          }
+        },
+        "webhook_tolerance": "0",
+        "webhook_ack": {
+          "status": "200",
+          "content_type": "application/json",
+          "body": "{\"received\":true}"
+        }
+      }
+    },
+    {
+      "id": "egypay.driver.capabilities.geidea",
+      "profile": "extended",
+      "input": {
+        "driver": "geidea"
+      },
+      "expected": {
+        "name": "geidea",
+        "config_keys": {
+          "secrets": [
+            "api_password"
+          ],
+          "options": [
+            "public_key",
+            "base_url",
+            "checkout_url",
+            "script_url",
+            "refund_path"
+          ],
+          "required": [
+            "api_password",
+            "public_key"
+          ]
+        },
+        "capabilities": {
+          "operations": [
+            "checkout",
+            "inquire",
+            "refund",
+            "void",
+            "cancel",
+            "webhook",
+            "return"
+          ],
+          "methods": [
+            "card",
+            "meeza",
+            "bnpl",
+            "bank_installments",
+            "apple_pay"
+          ],
+          "signature_covers_outcome": false,
+          "signed_timestamp": false,
+          "partial_refunds": true,
+          "currencies": {
+            "currencies": null,
+            "minimums": {},
+            "granularity": {},
+            "method_currencies": {}
+          }
+        },
+        "webhook_tolerance": "0",
+        "webhook_ack": {
+          "status": "200",
+          "content_type": "application/json",
+          "body": "{\"received\":true}"
+        }
+      }
+    },
+    {
+      "id": "egypay.driver.capabilities.kashier",
+      "profile": "core",
+      "input": {
+        "driver": "kashier"
+      },
+      "expected": {
+        "name": "kashier",
+        "config_keys": {
+          "secrets": [
+            "secret_key",
+            "api_key"
+          ],
+          "options": [
+            "merchant_id",
+            "base_url",
+            "fep_url",
+            "save_card_mode",
+            "token_interaction_source"
+          ],
+          "required": [
+            "secret_key",
+            "api_key",
+            "merchant_id"
+          ]
+        },
+        "capabilities": {
+          "operations": [
+            "checkout",
+            "inquire",
+            "refund",
+            "void",
+            "webhook",
+            "return",
+            "charge_saved_card"
+          ],
+          "methods": [
+            "card",
+            "wallet",
+            "bank_installments",
+            "bnpl",
+            "apple_pay",
+            "meeza",
+            "instapay"
+          ],
+          "signature_covers_outcome": true,
+          "signed_timestamp": false,
+          "partial_refunds": true,
+          "currencies": {
+            "currencies": null,
+            "minimums": {},
+            "granularity": {},
+            "method_currencies": {}
+          }
+        },
+        "webhook_tolerance": "0",
+        "webhook_ack": {
+          "status": "200",
+          "content_type": "application/json",
+          "body": "{\"received\":true}"
+        }
+      }
+    },
+    {
+      "id": "egypay.driver.capabilities.myfatoorah",
+      "profile": "extended",
+      "input": {
+        "driver": "myfatoorah"
+      },
+      "expected": {
+        "name": "myfatoorah",
+        "config_keys": {
+          "secrets": [
+            "api_key",
+            "webhook_secret"
+          ],
+          "options": [
+            "country",
+            "base_url"
+          ],
+          "required": [
+            "api_key",
+            "webhook_secret"
+          ]
+        },
+        "capabilities": {
+          "operations": [
+            "checkout",
+            "inquire",
+            "refund",
+            "webhook"
+          ],
+          "methods": [
+            "card",
+            "apple_pay"
+          ],
+          "signature_covers_outcome": false,
+          "signed_timestamp": false,
+          "partial_refunds": true,
+          "currencies": {
+            "currencies": null,
+            "minimums": {},
+            "granularity": {},
+            "method_currencies": {}
+          }
+        },
+        "webhook_tolerance": "0",
+        "webhook_ack": {
+          "status": "200",
+          "content_type": "application/json",
+          "body": "{\"received\":true}"
+        }
+      }
+    },
+    {
+      "id": "egypay.driver.capabilities.opay",
+      "profile": "extended",
+      "input": {
+        "driver": "opay"
+      },
+      "expected": {
+        "name": "opay",
+        "config_keys": {
+          "secrets": [
+            "secret_key"
+          ],
+          "options": [
+            "public_key",
+            "merchant_id",
+            "base_url",
+            "refund_path",
+            "country"
+          ],
+          "required": [
+            "secret_key",
+            "public_key",
+            "merchant_id"
+          ]
+        },
+        "capabilities": {
+          "operations": [
+            "checkout",
+            "inquire",
+            "refund",
+            "webhook"
+          ],
+          "methods": [
+            "card",
+            "wallet",
+            "kiosk",
+            "bnpl",
+            "bank_installments"
+          ],
+          "signature_covers_outcome": true,
+          "signed_timestamp": false,
+          "partial_refunds": true,
+          "currencies": {
+            "currencies": null,
+            "minimums": {},
+            "granularity": {},
+            "method_currencies": {}
+          }
+        },
+        "webhook_tolerance": "0",
+        "webhook_ack": {
+          "status": "200",
+          "content_type": "application/json",
+          "body": "{\"received\":true}"
+        }
+      }
+    },
+    {
+      "id": "egypay.driver.capabilities.paymob",
+      "profile": "core",
+      "input": {
+        "driver": "paymob"
+      },
+      "expected": {
+        "name": "paymob",
+        "config_keys": {
+          "secrets": [
+            "secret_key",
+            "api_key",
+            "hmac_secret"
+          ],
+          "options": [
+            "public_key",
+            "integration_ids",
+            "base_url",
+            "checkout_url"
+          ],
+          "required": [
+            "secret_key",
+            "public_key",
+            "hmac_secret",
+            "integration_ids"
+          ]
+        },
+        "capabilities": {
+          "operations": [
+            "checkout",
+            "inquire",
+            "refund",
+            "void",
+            "webhook",
+            "return"
+          ],
+          "methods": [
+            "card",
+            "wallet",
+            "kiosk",
+            "bnpl",
+            "bank_installments",
+            "apple_pay",
+            "meeza"
+          ],
+          "signature_covers_outcome": true,
+          "signed_timestamp": false,
+          "partial_refunds": true,
+          "currencies": {
+            "currencies": null,
+            "minimums": {},
+            "granularity": {},
+            "method_currencies": {}
+          }
+        },
+        "webhook_tolerance": "0",
+        "webhook_ack": {
+          "status": "200",
+          "content_type": "application/json",
+          "body": "{\"received\":true}"
+        }
+      }
+    },
+    {
+      "id": "egypay.driver.capabilities.paymob_legacy",
+      "profile": "core",
+      "input": {
+        "driver": "paymob_legacy"
+      },
+      "expected": {
+        "name": "paymob_legacy",
+        "config_keys": {
+          "secrets": [
+            "api_key",
+            "hmac_secret"
+          ],
+          "options": [
+            "integration_ids",
+            "iframe_id",
+            "base_url"
+          ],
+          "required": [
+            "api_key",
+            "hmac_secret",
+            "integration_ids"
+          ]
+        },
+        "capabilities": {
+          "operations": [
+            "checkout",
+            "inquire",
+            "refund",
+            "void",
+            "webhook",
+            "return"
+          ],
+          "methods": [
+            "card",
+            "wallet",
+            "kiosk"
+          ],
+          "signature_covers_outcome": true,
+          "signed_timestamp": false,
+          "partial_refunds": true,
+          "currencies": {
+            "currencies": null,
+            "minimums": {},
+            "granularity": {},
+            "method_currencies": {}
+          }
+        },
+        "webhook_tolerance": "0",
+        "webhook_ack": {
+          "status": "200",
+          "content_type": "application/json",
+          "body": "{\"received\":true}"
+        }
+      }
+    },
+    {
+      "id": "egypay.driver.capabilities.paypal",
+      "profile": "extended",
+      "input": {
+        "driver": "paypal"
+      },
+      "expected": {
+        "name": "paypal",
+        "config_keys": {
+          "secrets": [
+            "client_id",
+            "client_secret"
+          ],
+          "options": [
+            "webhook_id",
+            "base_url",
+            "verify",
+            "cert_hosts",
+            "webhook_tolerance",
+            "accept_simulator",
+            "brand_name",
+            "expires_in",
+            "vault",
+            "account_country"
+          ],
+          "required": [
+            "client_id",
+            "client_secret",
+            "webhook_id"
+          ]
+        },
+        "capabilities": {
+          "operations": [
+            "checkout",
+            "inquire",
+            "refund",
+            "complete",
+            "webhook",
+            "return",
+            "charge_saved_card"
+          ],
+          "methods": [
+            "paypal"
+          ],
+          "signature_covers_outcome": true,
+          "signed_timestamp": true,
+          "partial_refunds": true,
+          "currencies": {
+            "currencies": [
+              "AUD",
+              "BRL",
+              "CAD",
+              "CNY",
+              "CZK",
+              "DKK",
+              "EUR",
+              "HKD",
+              "HUF",
+              "ILS",
+              "JPY",
+              "MYR",
+              "MXN",
+              "TWD",
+              "NZD",
+              "NOK",
+              "PHP",
+              "PLN",
+              "GBP",
+              "SGD",
+              "SEK",
+              "CHF",
+              "THB",
+              "USD"
+            ],
+            "minimums": {},
+            "granularity": {
+              "HUF": "100",
+              "TWD": "100"
+            },
+            "method_currencies": {}
+          }
+        },
+        "webhook_tolerance": "345600",
+        "webhook_ack": {
+          "status": "200",
+          "content_type": "application/json",
+          "body": "{\"received\":true}"
+        }
+      }
+    },
+    {
+      "id": "egypay.driver.capabilities.paysky",
+      "profile": "extended",
+      "input": {
+        "driver": "paysky"
+      },
+      "expected": {
+        "name": "paysky",
+        "config_keys": {
+          "secrets": [
+            "secret_key"
+          ],
+          "options": [
+            "merchant_id",
+            "terminal_id",
+            "script_url",
+            "inquiry_url"
+          ],
+          "required": [
+            "secret_key",
+            "merchant_id",
+            "terminal_id"
+          ]
+        },
+        "capabilities": {
+          "operations": [
+            "checkout",
+            "inquire",
+            "webhook"
+          ],
+          "methods": [
+            "card",
+            "wallet",
+            "meeza"
+          ],
+          "signature_covers_outcome": false,
+          "signed_timestamp": false,
+          "partial_refunds": false,
+          "currencies": {
+            "currencies": null,
+            "minimums": {},
+            "granularity": {},
+            "method_currencies": {}
+          }
+        },
+        "webhook_tolerance": "0",
+        "webhook_ack": {
+          "status": "200",
+          "content_type": "application/json",
+          "body": "{\"Message\":\"Success\",\"Success\":true}"
+        }
+      }
+    },
+    {
+      "id": "egypay.driver.capabilities.paytabs",
+      "profile": "extended",
+      "input": {
+        "driver": "paytabs"
+      },
+      "expected": {
+        "name": "paytabs",
+        "config_keys": {
+          "secrets": [
+            "server_key"
+          ],
+          "options": [
+            "profile_id",
+            "base_url"
+          ],
+          "required": [
+            "server_key",
+            "profile_id"
+          ]
+        },
+        "capabilities": {
+          "operations": [
+            "checkout",
+            "inquire",
+            "refund",
+            "void",
+            "capture",
+            "webhook",
+            "return"
+          ],
+          "methods": [
+            "card",
+            "meeza",
+            "bnpl",
+            "kiosk",
+            "apple_pay"
+          ],
+          "signature_covers_outcome": true,
+          "signed_timestamp": false,
+          "partial_refunds": true,
+          "currencies": {
+            "currencies": null,
+            "minimums": {},
+            "granularity": {},
+            "method_currencies": {}
+          }
+        },
+        "webhook_tolerance": "0",
+        "webhook_ack": {
+          "status": "200",
+          "content_type": "application/json",
+          "body": "{\"received\":true}"
+        }
+      }
+    },
+    {
+      "id": "egypay.driver.capabilities.stripe",
+      "profile": "extended",
+      "input": {
+        "driver": "stripe"
+      },
+      "expected": {
+        "name": "stripe",
+        "config_keys": {
+          "secrets": [
+            "secret_key",
+            "webhook_secret"
+          ],
+          "options": [
+            "base_url",
+            "api_version",
+            "ui_mode",
+            "capture",
+            "adaptive_pricing",
+            "account_country",
+            "publishable_key",
+            "webhook_tolerance"
+          ],
+          "required": [
+            "secret_key",
+            "webhook_secret"
+          ]
+        },
+        "capabilities": {
+          "operations": [
+            "checkout",
+            "inquire",
+            "refund",
+            "void",
+            "capture",
+            "cancel",
+            "webhook",
+            "return",
+            "charge_saved_card"
+          ],
+          "methods": [
+            "card",
+            "apple_pay",
+            "google_pay",
+            "link"
+          ],
+          "signature_covers_outcome": true,
+          "signed_timestamp": true,
+          "partial_refunds": true,
+          "currencies": {
+            "currencies": null,
+            "minimums": {
+              "AED": "200",
+              "EUR": "50",
+              "GBP": "30",
+              "USD": "50"
+            },
+            "granularity": {
+              "BHD": "10",
+              "JOD": "10",
+              "KWD": "10",
+              "OMR": "10",
+              "TND": "10"
+            },
+            "method_currencies": {}
+          }
+        },
+        "webhook_tolerance": "300",
+        "webhook_ack": {
+          "status": "200",
+          "content_type": "application/json",
+          "body": "{\"received\":true}"
+        }
+      }
+    },
+    {
+      "id": "egypay.driver.capabilities.xpay",
+      "profile": "extended",
+      "input": {
+        "driver": "xpay"
+      },
+      "expected": {
+        "name": "xpay",
+        "config_keys": {
+          "secrets": [
+            "secret_key",
+            "webhook_secret"
+          ],
+          "options": [
+            "base_url",
+            "api_version",
+            "webhook_tolerance"
+          ],
+          "required": [
+            "secret_key",
+            "webhook_secret"
+          ]
+        },
+        "capabilities": {
+          "operations": [
+            "checkout",
+            "inquire",
+            "refund",
+            "void",
+            "webhook"
+          ],
+          "methods": [
+            "card",
+            "fawry_reference",
+            "bnpl",
+            "apple_pay"
+          ],
+          "signature_covers_outcome": true,
+          "signed_timestamp": true,
+          "partial_refunds": true,
+          "currencies": {
+            "currencies": null,
+            "minimums": {},
+            "granularity": {},
+            "method_currencies": {}
+          }
+        },
+        "webhook_tolerance": "0",
+        "webhook_ack": {
+          "status": "200",
+          "content_type": "application/json",
+          "body": "{\"received\":true}"
+        }
+      }
+    }
+  ],
+  "operation": "gateway.capabilities"
+}
