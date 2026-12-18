@@ -1,0 +1,373 @@
+{
+  "format": "1",
+  "suite": "egypay.signature.paypal",
+  "operation": "signature.paypal",
+  "profile": "core",
+  "flags": [
+    "self-consistent"
+  ],
+  "notes": "PayPal signs \"{transmission_id}|{transmission_time}|{webhook_id}|{crc32 of the raw body, decimal}\" with SHA256withRSA. The certificate here is a self-signed test certificate generated once with openssl (its private key is not kept); the cases prove the algorithm and the URL allow-list, not PayPal's own keys. `fetched` says whether the certificate URL may be fetched at all.",
+  "crc32": [
+    {
+      "input_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
+      "expected": "3832707729"
+    },
+    {
+      "input_base64": "e30=",
+      "expected": "2745614147"
+    },
+    {
+      "input_base64": "eyJhIjoxfQ==",
+      "expected": "1444654255"
+    },
+    {
+      "input_base64": "eyJhIjoxfQo=",
+      "expected": "1961403206"
+    },
+    {
+      "input_base64": "MTIzNDU2Nzg5",
+      "expected": "3421780262"
+    }
+  ],
+  "cases": [
+    {
+      "id": "egypay.signature.paypal.valid",
+      "input": {
+        "body_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
+        "headers": {
+          "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+          "paypal-transmission-time": "2026-12-18T10:00:00Z",
+          "paypal-transmission-sig": "dANlEslbIZgQs5NY3hTkJtZFV98D3WRvws9dyucs2eVCWkwXnozdFIYNHnWHpDRo/Is5poFJdpEcJmimaJmytEAQY71tFXlIoaIqoAdKA2C7CVjjzCGk1bKIxAKMjKdeT94lOOSwNfxuTiSf46CpDsndzH2rkL4dnZFjNsW+LqRudPLdJ5Q2AJPTUQO5DR/FILReq1OPnumu4yUbICJ45C/iv+SOfdalJuO8GKIuvDVVIzp3WyuH5DOncFK4y8m6YdN+RyBkb8O+XexhUZAnL2l5AVcbZik3k7Mcr8eeDuazdYwaP+cRZkw+9zqVZohTDfrA8OnUjiPZ/UtIjsnsxQ==",
+          "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+          "paypal-auth-algo": "SHA256withRSA"
+        },
+        "webhook_id": "1JE4291016473214C",
+        "mode": "sandbox",
+        "now": "1797588000",
+        "certificate": "spec/fixtures/paypal/test-cert.pem"
+      },
+      "expected": {
+        "result": "verified",
+        "message": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b|2026-12-18T10:00:00Z|1JE4291016473214C|3832707729",
+        "fetched": true
+      }
+    },
+    {
+      "id": "egypay.signature.paypal.flipped_signature_byte",
+      "input": {
+        "body_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
+        "headers": {
+          "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+          "paypal-transmission-time": "2026-12-18T10:00:00Z",
+          "paypal-transmission-sig": "dANlEslbIZgQs5JY3hTkJtZFV98D3WRvws9dyucs2eVCWkwXnozdFIYNHnWHpDRo/Is5poFJdpEcJmimaJmytEAQY71tFXlIoaIqoAdKA2C7CVjjzCGk1bKIxAKMjKdeT94lOOSwNfxuTiSf46CpDsndzH2rkL4dnZFjNsW+LqRudPLdJ5Q2AJPTUQO5DR/FILReq1OPnumu4yUbICJ45C/iv+SOfdalJuO8GKIuvDVVIzp3WyuH5DOncFK4y8m6YdN+RyBkb8O+XexhUZAnL2l5AVcbZik3k7Mcr8eeDuazdYwaP+cRZkw+9zqVZohTDfrA8OnUjiPZ/UtIjsnsxQ==",
+          "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+          "paypal-auth-algo": "SHA256withRSA"
+        },
+        "webhook_id": "1JE4291016473214C",
+        "mode": "sandbox",
+        "now": "1797588000",
+        "certificate": "spec/fixtures/paypal/test-cert.pem"
+      },
+      "expected": {
+        "result": "invalid_signature",
+        "fetched": true
+      }
+    },
+    {
+      "id": "egypay.signature.paypal.no_signature",
+      "input": {
+        "body_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
+        "headers": {
+          "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+          "paypal-transmission-time": "2026-12-18T10:00:00Z",
+          "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+          "paypal-auth-algo": "SHA256withRSA"
+        },
+        "webhook_id": "1JE4291016473214C",
+        "mode": "sandbox",
+        "now": "1797588000",
+        "certificate": "spec/fixtures/paypal/test-cert.pem"
+      },
+      "expected": {
+        "result": "missing_signature",
+        "fetched": false
+      }
+    },
+    {
+      "id": "egypay.signature.paypal.wrong_webhook_id",
+      "input": {
+        "body_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
+        "headers": {
+          "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+          "paypal-transmission-time": "2026-12-18T10:00:00Z",
+          "paypal-transmission-sig": "dANlEslbIZgQs5NY3hTkJtZFV98D3WRvws9dyucs2eVCWkwXnozdFIYNHnWHpDRo/Is5poFJdpEcJmimaJmytEAQY71tFXlIoaIqoAdKA2C7CVjjzCGk1bKIxAKMjKdeT94lOOSwNfxuTiSf46CpDsndzH2rkL4dnZFjNsW+LqRudPLdJ5Q2AJPTUQO5DR/FILReq1OPnumu4yUbICJ45C/iv+SOfdalJuO8GKIuvDVVIzp3WyuH5DOncFK4y8m6YdN+RyBkb8O+XexhUZAnL2l5AVcbZik3k7Mcr8eeDuazdYwaP+cRZkw+9zqVZohTDfrA8OnUjiPZ/UtIjsnsxQ==",
+          "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+          "paypal-auth-algo": "SHA256withRSA"
+        },
+        "webhook_id": "9XX00000000000000",
+        "mode": "sandbox",
+        "now": "1797588000",
+        "certificate": "spec/fixtures/paypal/test-cert.pem"
+      },
+      "expected": {
+        "result": "invalid_signature",
+        "fetched": true
+      }
+    },
+    {
+      "id": "egypay.signature.paypal.sha1",
+      "input": {
+        "body_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
+        "headers": {
+          "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+          "paypal-transmission-time": "2026-12-18T10:00:00Z",
+          "paypal-transmission-sig": "Ac/Tf75m47dqe9NxCCQb+8vwHbTwVblfB6DeO6auT06Akjc+AhwTcghW9+aUQKK4Am9oehZo2kqLYQBC5UWRIFAoMTEUyAWhAqv/9qnerM6I2u0D7BO78fRqcDnCLNct2EHcitA5ah4Sw+YYmXQ1QPMEDeN9t5eeU8z5Sz7eIKkjSXK6ZFfmjcb7T4syYsuIIGTY//nDlLXZX9pNBAbddeAgRPq300SYK8MIDBjORFiXxszEvYvF/7FQRa6bruT6A+ZK56AZGAVfOYKzaQJHcUv09PUK+KGNsz50E+YHP+jEoZxMmAsVBFKI8tATIbH6Jpyj9cQzCGPDSh+tLI4l9Q==",
+          "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+          "paypal-auth-algo": "SHA1withRSA"
+        },
+        "webhook_id": "1JE4291016473214C",
+        "mode": "sandbox",
+        "now": "1797588000",
+        "certificate": "spec/fixtures/paypal/test-cert.pem"
+      },
+      "expected": {
+        "result": "invalid_signature",
+        "fetched": false
+      }
+    },
+    {
+      "id": "egypay.signature.paypal.simulator_refused_by_default",
+      "input": {
+        "body_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
+        "headers": {
+          "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+          "paypal-transmission-time": "2026-12-18T10:00:00Z",
+          "paypal-transmission-sig": "PPduE49sM33Rv2hPnhgTFdgfiwpwrdeo0M7r3T2G4YkXpnmQS3rSae8PbHumI6EES3VBZe74ipsuJy1wZxdtrfkalYjkeKrcCQHAQzZFsuxfTI6WU6CuBceMBBFudeAyVxX8Wr4GfuU9DUsWqyY6ecHeIN2ilD/0pa9QCnlyWekvssI7vThDEZIokqeR4v0gvx4YuaLQUTnZGOnqayaWefcxFxf6wDKtItAaionhBKyYN6Ixlps1pg9TRtTNPuxmxo0dQhFBbmlzg5rDuwy9pkEO5Cb4N9BJI1d3GzplPtRwd+wMpxcCX31e+XVJO/5jGRysqWXtOsSEw0Trk0jbbg==",
+          "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+          "paypal-auth-algo": "SHA256withRSA"
+        },
+        "webhook_id": "1JE4291016473214C",
+        "mode": "sandbox",
+        "now": "1797588000",
+        "certificate": "spec/fixtures/paypal/test-cert.pem"
+      },
+      "expected": {
+        "result": "invalid_signature",
+        "fetched": true
+      }
+    },
+    {
+      "id": "egypay.signature.paypal.simulator_accepted_in_sandbox",
+      "input": {
+        "body_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
+        "headers": {
+          "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+          "paypal-transmission-time": "2026-12-18T10:00:00Z",
+          "paypal-transmission-sig": "PPduE49sM33Rv2hPnhgTFdgfiwpwrdeo0M7r3T2G4YkXpnmQS3rSae8PbHumI6EES3VBZe74ipsuJy1wZxdtrfkalYjkeKrcCQHAQzZFsuxfTI6WU6CuBceMBBFudeAyVxX8Wr4GfuU9DUsWqyY6ecHeIN2ilD/0pa9QCnlyWekvssI7vThDEZIokqeR4v0gvx4YuaLQUTnZGOnqayaWefcxFxf6wDKtItAaionhBKyYN6Ixlps1pg9TRtTNPuxmxo0dQhFBbmlzg5rDuwy9pkEO5Cb4N9BJI1d3GzplPtRwd+wMpxcCX31e+XVJO/5jGRysqWXtOsSEw0Trk0jbbg==",
+          "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+          "paypal-auth-algo": "SHA256withRSA"
+        },
+        "webhook_id": "1JE4291016473214C",
+        "mode": "sandbox",
+        "now": "1797588000",
+        "certificate": "spec/fixtures/paypal/test-cert.pem",
+        "accept_simulator": true
+      },
+      "expected": {
+        "result": "verified",
+        "fetched": true
+      }
+    },
+    {
+      "id": "egypay.signature.paypal.simulator_never_live",
+      "input": {
+        "body_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
+        "headers": {
+          "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+          "paypal-transmission-time": "2026-12-18T10:00:00Z",
+          "paypal-transmission-sig": "PPduE49sM33Rv2hPnhgTFdgfiwpwrdeo0M7r3T2G4YkXpnmQS3rSae8PbHumI6EES3VBZe74ipsuJy1wZxdtrfkalYjkeKrcCQHAQzZFsuxfTI6WU6CuBceMBBFudeAyVxX8Wr4GfuU9DUsWqyY6ecHeIN2ilD/0pa9QCnlyWekvssI7vThDEZIokqeR4v0gvx4YuaLQUTnZGOnqayaWefcxFxf6wDKtItAaionhBKyYN6Ixlps1pg9TRtTNPuxmxo0dQhFBbmlzg5rDuwy9pkEO5Cb4N9BJI1d3GzplPtRwd+wMpxcCX31e+XVJO/5jGRysqWXtOsSEw0Trk0jbbg==",
+          "paypal-cert-url": "https://api.paypal.com/v1/notifications/certs/CERT-egypay-test",
+          "paypal-auth-algo": "SHA256withRSA"
+        },
+        "webhook_id": "1JE4291016473214C",
+        "mode": "live",
+        "now": "1797588000",
+        "certificate": "spec/fixtures/paypal/test-cert.pem",
+        "accept_simulator": true
+      },
+      "expected": {
+        "result": "invalid_signature",
+        "fetched": true
+      }
+    },
+    {
+      "id": "egypay.signature.paypal.live_host_in_sandbox",
+      "input": {
+        "body_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
+        "headers": {
+          "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+          "paypal-transmission-time": "2026-12-18T10:00:00Z",
+          "paypal-transmission-sig": "dANlEslbIZgQs5NY3hTkJtZFV98D3WRvws9dyucs2eVCWkwXnozdFIYNHnWHpDRo/Is5poFJdpEcJmimaJmytEAQY71tFXlIoaIqoAdKA2C7CVjjzCGk1bKIxAKMjKdeT94lOOSwNfxuTiSf46CpDsndzH2rkL4dnZFjNsW+LqRudPLdJ5Q2AJPTUQO5DR/FILReq1OPnumu4yUbICJ45C/iv+SOfdalJuO8GKIuvDVVIzp3WyuH5DOncFK4y8m6YdN+RyBkb8O+XexhUZAnL2l5AVcbZik3k7Mcr8eeDuazdYwaP+cRZkw+9zqVZohTDfrA8OnUjiPZ/UtIjsnsxQ==",
+          "paypal-cert-url": "https://api.paypal.com/v1/notifications/certs/CERT-egypay-test",
+          "paypal-auth-algo": "SHA256withRSA"
+        },
+        "webhook_id": "1JE4291016473214C",
+        "mode": "sandbox",
+        "now": "1797588000",
+        "certificate": "spec/fixtures/paypal/test-cert.pem"
+      },
+      "expected": {
+        "result": "invalid_signature",
+        "fetched": false
+      }
+    },
+    {
+      "id": "egypay.signature.paypal.lookalike_host",
+      "input": {
+        "body_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
+        "headers": {
+          "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+          "paypal-transmission-time": "2026-12-18T10:00:00Z",
+          "paypal-transmission-sig": "dANlEslbIZgQs5NY3hTkJtZFV98D3WRvws9dyucs2eVCWkwXnozdFIYNHnWHpDRo/Is5poFJdpEcJmimaJmytEAQY71tFXlIoaIqoAdKA2C7CVjjzCGk1bKIxAKMjKdeT94lOOSwNfxuTiSf46CpDsndzH2rkL4dnZFjNsW+LqRudPLdJ5Q2AJPTUQO5DR/FILReq1OPnumu4yUbICJ45C/iv+SOfdalJuO8GKIuvDVVIzp3WyuH5DOncFK4y8m6YdN+RyBkb8O+XexhUZAnL2l5AVcbZik3k7Mcr8eeDuazdYwaP+cRZkw+9zqVZohTDfrA8OnUjiPZ/UtIjsnsxQ==",
+          "paypal-cert-url": "https://api.sandbox.paypal.com.attacker.example/v1/notifications/certs/CERT-egypay-test",
+          "paypal-auth-algo": "SHA256withRSA"
+        },
+        "webhook_id": "1JE4291016473214C",
+        "mode": "sandbox",
+        "now": "1797588000",
+        "certificate": "spec/fixtures/paypal/test-cert.pem"
+      },
+      "expected": {
+        "result": "invalid_signature",
+        "fetched": false
+      }
+    },
+    {
+      "id": "egypay.signature.paypal.other_host",
+      "input": {
+        "body_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
+        "headers": {
+          "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+          "paypal-transmission-time": "2026-12-18T10:00:00Z",
+          "paypal-transmission-sig": "dANlEslbIZgQs5NY3hTkJtZFV98D3WRvws9dyucs2eVCWkwXnozdFIYNHnWHpDRo/Is5poFJdpEcJmimaJmytEAQY71tFXlIoaIqoAdKA2C7CVjjzCGk1bKIxAKMjKdeT94lOOSwNfxuTiSf46CpDsndzH2rkL4dnZFjNsW+LqRudPLdJ5Q2AJPTUQO5DR/FILReq1OPnumu4yUbICJ45C/iv+SOfdalJuO8GKIuvDVVIzp3WyuH5DOncFK4y8m6YdN+RyBkb8O+XexhUZAnL2l5AVcbZik3k7Mcr8eeDuazdYwaP+cRZkw+9zqVZohTDfrA8OnUjiPZ/UtIjsnsxQ==",
+          "paypal-cert-url": "https://attacker.example/v1/notifications/certs/CERT-egypay-test",
+          "paypal-auth-algo": "SHA256withRSA"
+        },
+        "webhook_id": "1JE4291016473214C",
+        "mode": "sandbox",
+        "now": "1797588000",
+        "certificate": "spec/fixtures/paypal/test-cert.pem"
+      },
+      "expected": {
+        "result": "invalid_signature",
+        "fetched": false
+      }
+    },
+    {
+      "id": "egypay.signature.paypal.plain_http",
+      "input": {
+        "body_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
+        "headers": {
+          "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+          "paypal-transmission-time": "2026-12-18T10:00:00Z",
+          "paypal-transmission-sig": "dANlEslbIZgQs5NY3hTkJtZFV98D3WRvws9dyucs2eVCWkwXnozdFIYNHnWHpDRo/Is5poFJdpEcJmimaJmytEAQY71tFXlIoaIqoAdKA2C7CVjjzCGk1bKIxAKMjKdeT94lOOSwNfxuTiSf46CpDsndzH2rkL4dnZFjNsW+LqRudPLdJ5Q2AJPTUQO5DR/FILReq1OPnumu4yUbICJ45C/iv+SOfdalJuO8GKIuvDVVIzp3WyuH5DOncFK4y8m6YdN+RyBkb8O+XexhUZAnL2l5AVcbZik3k7Mcr8eeDuazdYwaP+cRZkw+9zqVZohTDfrA8OnUjiPZ/UtIjsnsxQ==",
+          "paypal-cert-url": "http://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+          "paypal-auth-algo": "SHA256withRSA"
+        },
+        "webhook_id": "1JE4291016473214C",
+        "mode": "sandbox",
+        "now": "1797588000",
+        "certificate": "spec/fixtures/paypal/test-cert.pem"
+      },
+      "expected": {
+        "result": "invalid_signature",
+        "fetched": false
+      }
+    },
+    {
+      "id": "egypay.signature.paypal.other_path",
+      "input": {
+        "body_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
+        "headers": {
+          "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+          "paypal-transmission-time": "2026-12-18T10:00:00Z",
+          "paypal-transmission-sig": "dANlEslbIZgQs5NY3hTkJtZFV98D3WRvws9dyucs2eVCWkwXnozdFIYNHnWHpDRo/Is5poFJdpEcJmimaJmytEAQY71tFXlIoaIqoAdKA2C7CVjjzCGk1bKIxAKMjKdeT94lOOSwNfxuTiSf46CpDsndzH2rkL4dnZFjNsW+LqRudPLdJ5Q2AJPTUQO5DR/FILReq1OPnumu4yUbICJ45C/iv+SOfdalJuO8GKIuvDVVIzp3WyuH5DOncFK4y8m6YdN+RyBkb8O+XexhUZAnL2l5AVcbZik3k7Mcr8eeDuazdYwaP+cRZkw+9zqVZohTDfrA8OnUjiPZ/UtIjsnsxQ==",
+          "paypal-cert-url": "https://api.sandbox.paypal.com/v1/oauth2/token",
+          "paypal-auth-algo": "SHA256withRSA"
+        },
+        "webhook_id": "1JE4291016473214C",
+        "mode": "sandbox",
+        "now": "1797588000",
+        "certificate": "spec/fixtures/paypal/test-cert.pem"
+      },
+      "expected": {
+        "result": "invalid_signature",
+        "fetched": false
+      }
+    },
+    {
+      "id": "egypay.signature.paypal.port",
+      "input": {
+        "body_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
+        "headers": {
+          "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+          "paypal-transmission-time": "2026-12-18T10:00:00Z",
+          "paypal-transmission-sig": "dANlEslbIZgQs5NY3hTkJtZFV98D3WRvws9dyucs2eVCWkwXnozdFIYNHnWHpDRo/Is5poFJdpEcJmimaJmytEAQY71tFXlIoaIqoAdKA2C7CVjjzCGk1bKIxAKMjKdeT94lOOSwNfxuTiSf46CpDsndzH2rkL4dnZFjNsW+LqRudPLdJ5Q2AJPTUQO5DR/FILReq1OPnumu4yUbICJ45C/iv+SOfdalJuO8GKIuvDVVIzp3WyuH5DOncFK4y8m6YdN+RyBkb8O+XexhUZAnL2l5AVcbZik3k7Mcr8eeDuazdYwaP+cRZkw+9zqVZohTDfrA8OnUjiPZ/UtIjsnsxQ==",
+          "paypal-cert-url": "https://api.sandbox.paypal.com:8443/v1/notifications/certs/CERT-egypay-test",
+          "paypal-auth-algo": "SHA256withRSA"
+        },
+        "webhook_id": "1JE4291016473214C",
+        "mode": "sandbox",
+        "now": "1797588000",
+        "certificate": "spec/fixtures/paypal/test-cert.pem"
+      },
+      "expected": {
+        "result": "invalid_signature",
+        "fetched": false
+      }
+    },
+    {
+      "id": "egypay.signature.paypal.stale",
+      "input": {
+        "body_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
+        "headers": {
+          "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+          "paypal-transmission-time": "2026-12-18T10:00:00Z",
+          "paypal-transmission-sig": "dANlEslbIZgQs5NY3hTkJtZFV98D3WRvws9dyucs2eVCWkwXnozdFIYNHnWHpDRo/Is5poFJdpEcJmimaJmytEAQY71tFXlIoaIqoAdKA2C7CVjjzCGk1bKIxAKMjKdeT94lOOSwNfxuTiSf46CpDsndzH2rkL4dnZFjNsW+LqRudPLdJ5Q2AJPTUQO5DR/FILReq1OPnumu4yUbICJ45C/iv+SOfdalJuO8GKIuvDVVIzp3WyuH5DOncFK4y8m6YdN+RyBkb8O+XexhUZAnL2l5AVcbZik3k7Mcr8eeDuazdYwaP+cRZkw+9zqVZohTDfrA8OnUjiPZ/UtIjsnsxQ==",
+          "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+          "paypal-auth-algo": "SHA256withRSA"
+        },
+        "webhook_id": "1JE4291016473214C",
+        "mode": "sandbox",
+        "now": "1797988000",
+        "certificate": "spec/fixtures/paypal/test-cert.pem"
+      },
+      "expected": {
+        "result": "stale",
+        "fetched": false
+      },
+      "note": "more than 4 days after the transmission time"
+    },
+    {
+      "id": "egypay.signature.paypal.ahead",
+      "input": {
+        "body_base64": "eyJpZCI6IldILVRFU1QtMSIsImV2ZW50X3R5cGUiOiJQQVlNRU5ULkNBUFRVUkUuQ09NUExFVEVEIiwicmVzb3VyY2UiOnsiaWQiOiIyR0cyNzk1NDFVNDcxOTMxUCIsInN0YXR1cyI6IkNPTVBMRVRFRCIsImFtb3VudCI6eyJjdXJyZW5jeV9jb2RlIjoiVVNEIiwidmFsdWUiOiIyMC43MyJ9LCJjdXN0b21faWQiOiJwYXlfQUJDREVGR0hKS01OUFFSU1RWV1hZWjIzIiwic3VwcGxlbWVudGFyeV9kYXRhIjp7InJlbGF0ZWRfaWRzIjp7Im9yZGVyX2lkIjoiNU8xOTAxMjdUTjM2NDcxNVQifX19fQ==",
+        "headers": {
+          "paypal-transmission-id": "b2f30a20-cd25-11f0-9f5b-1d2c3e4f5a6b",
+          "paypal-transmission-time": "2026-12-18T10:00:00Z",
+          "paypal-transmission-sig": "dANlEslbIZgQs5NY3hTkJtZFV98D3WRvws9dyucs2eVCWkwXnozdFIYNHnWHpDRo/Is5poFJdpEcJmimaJmytEAQY71tFXlIoaIqoAdKA2C7CVjjzCGk1bKIxAKMjKdeT94lOOSwNfxuTiSf46CpDsndzH2rkL4dnZFjNsW+LqRudPLdJ5Q2AJPTUQO5DR/FILReq1OPnumu4yUbICJ45C/iv+SOfdalJuO8GKIuvDVVIzp3WyuH5DOncFK4y8m6YdN+RyBkb8O+XexhUZAnL2l5AVcbZik3k7Mcr8eeDuazdYwaP+cRZkw+9zqVZohTDfrA8OnUjiPZ/UtIjsnsxQ==",
+          "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test",
+          "paypal-auth-algo": "SHA256withRSA"
+        },
+        "webhook_id": "1JE4291016473214C",
+        "mode": "sandbox",
+        "now": "1797188000",
+        "certificate": "spec/fixtures/paypal/test-cert.pem"
+      },
+      "expected": {
+        "result": "stale",
+        "fetched": false
+      }
+    }
+  ]
+}

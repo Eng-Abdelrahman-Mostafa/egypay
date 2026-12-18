@@ -120,8 +120,10 @@ pub async fn handle(
     request: &IncomingRequest,
 ) -> WebhookResponse {
     let owner = payments.owner();
-    match verify(payments, &owner, provider, request).await {
-        Ok((ack, event)) => receive(payments, &owner, provider, "route", ack, event).await,
+    match Box::pin(verify(payments, &owner, provider, request)).await {
+        Ok((ack, event)) => {
+            Box::pin(receive(payments, &owner, provider, "route", ack, event)).await
+        }
         Err(error) => {
             let (response, event) = reject(provider, owner.key(), &error);
             dispatch_in(&owner, event).await;
@@ -144,14 +146,22 @@ pub async fn handle_any(payments: &Payments, request: &IncomingRequest) -> Webho
     };
     let mut verified = Vec::new();
     for name in &candidates {
-        if let Ok(found) = verify(payments, &owner, name, request).await {
+        // The header pre-filter only skips work; acceptance still needs a verified signature.
+        let claims = payments
+            .driver_for(&owner, name)
+            .await
+            .is_ok_and(|driver| driver.claims_webhook(request));
+        if !claims {
+            continue;
+        }
+        if let Ok(found) = Box::pin(verify(payments, &owner, name, request)).await {
             verified.push((name.clone(), found));
         }
     }
     let ambiguous = verified.len() > 1;
     match verified.pop() {
         Some((name, (ack, event))) if !ambiguous => {
-            receive(payments, &owner, &name, "callback", ack, event).await
+            Box::pin(receive(payments, &owner, &name, "callback", ack, event)).await
         }
         _ => {
             let error = Error::InvalidSignature {
@@ -175,8 +185,8 @@ async fn verify(
     request: &IncomingRequest,
 ) -> Result<(crate::gateway::WebhookAck, WebhookEvent)> {
     let driver = payments.driver_for(owner, provider).await?;
-    let event = driver.parse_webhook(request)?;
-    let tolerance = payments.egypay().config().webhook.tolerance_seconds;
+    let event = driver.verify_webhook(request).await?;
+    let tolerance = driver.webhook_tolerance(payments.egypay().config().webhook.tolerance_seconds);
     if tolerance > 0
         && let Some(signed_at) = event.signed_at
     {
@@ -259,7 +269,7 @@ async fn receive(
         };
     }
 
-    match process(payments, &receipt).await {
+    match Box::pin(process(payments, &receipt)).await {
         Ok(outcome) => respond(outcome),
         Err(error) => failed(error.to_string()),
     }
@@ -279,7 +289,7 @@ pub async fn process_receipt(payments: &Payments, receipt_id: i64) -> Result<Web
     if matches!(receipt.status.as_str(), "processed" | "ignored") {
         return Ok(WebhookOutcome::Duplicate);
     }
-    process(payments, &receipt).await
+    Box::pin(process(payments, &receipt)).await
 }
 
 async fn process(payments: &Payments, receipt: &WebhookReceipt) -> Result<WebhookOutcome> {
@@ -294,7 +304,7 @@ async fn process(payments: &Payments, receipt: &WebhookReceipt) -> Result<Webhoo
         // Another delivery (or worker) is processing it, or already did.
         return Ok(WebhookOutcome::Duplicate);
     }
-    let result = process_inner(payments, &owner, receipt).await;
+    let result = Box::pin(process_inner(payments, &owner, receipt)).await;
     let id = receipt.id;
     let marked = match &result {
         Ok(WebhookOutcome::Processed { reference }) => {
@@ -365,6 +375,9 @@ async fn process_inner(
             "no payment of this owner and provider matches the webhook".into(),
         ));
     };
+    if event.kind == WebhookKind::Dispute {
+        return Box::pin(dispute(payments, owner, &payment, &event)).await;
+    }
     let driver = payments.driver_for(owner, &receipt.provider).await?;
     let capabilities = driver.capabilities();
     // A refund or void event carries the refund's amount, not the payment's totals: when the
@@ -376,22 +389,34 @@ async fn process_inner(
         && event.status == PaymentStatus::Paid
         && payment.payment_ref().save_card_for.is_some()
         && capabilities.supports(Operation::Inquire);
+    // An event that asks for the merchant's completion call (a PayPal approval) goes through the
+    // inquiry, which completes it once.
     let trust_payload = capabilities.signature_covers_outcome
+        && event.completion.is_none()
         && (event.kind == WebhookKind::Payment || !capabilities.supports(Operation::Inquire));
     let applied = if trust_payload {
         let update = Update::from_webhook(&event).policy(driver.config().amount_policy());
         let applied = payments.apply(owner, payment.id, update).await?;
-        if wants_card
-            && !applied.mismatch
-            && applied.payment.status == PaymentStatus::Paid
+        // A payment routed by rules learns the card's country from the provider's records
+        // (Stripe's signed session doesn't carry it): the same best-effort inquiry fills it,
+        // and the country check runs then.
+        let wants_country = event.kind == WebhookKind::Payment
+            && event.payer_country.is_none()
+            && applied.payment.routing_rule.is_some()
+            && applied.payment.payer_country.is_none()
+            && capabilities.supports(Operation::Inquire);
+        let wants_card = wants_card
             && !payments
                 .in_storage(owner, crate::cards::saved_by(&applied.payment))
-                .await?
+                .await?;
+        if (wants_card || wants_country)
+            && !applied.mismatch
+            && applied.payment.status == PaymentStatus::Paid
         {
             // The payment settled from the signed webhook as before; the card lookup is best
             // effort (the next webhook or a sync tries again).
             if let Err(error) = payments.sync_payment(&applied.payment).await {
-                tracing::warn!(reference = %applied.payment.reference, error = %error, "egypay saved card lookup failed");
+                tracing::warn!(reference = %applied.payment.reference, error = %error, "egypay saved card and country lookup failed");
             }
         }
         applied
@@ -440,9 +465,63 @@ pub async fn retry_failed(
     let mut succeeded = 0;
     let total = receipts.len();
     for receipt in receipts {
-        if process(payments, &receipt).await.is_ok() {
+        if Box::pin(process(payments, &receipt)).await.is_ok() {
             succeeded += 1;
         }
     }
     Ok((total, succeeded))
+}
+
+/// Record a verified dispute: a history row, the review flag, then [`events::PaymentDisputed`].
+/// The receipt's claim makes this run once per event.
+async fn dispute(
+    payments: &Payments,
+    owner: &Owner,
+    payment: &store::PaymentTransaction,
+    event: &WebhookEvent,
+) -> Result<WebhookOutcome> {
+    let Some(dispute) = event.dispute.clone() else {
+        return Ok(WebhookOutcome::Ignored(
+            "a dispute event without a dispute".into(),
+        ));
+    };
+    let note = format!("dispute {} {}", dispute.id, dispute.state);
+    let id = payment.id;
+    let status = payment.status;
+    let raw = event.raw.clone();
+    let raw_status = event.raw_status.clone();
+    payments
+        .in_storage(owner, async move {
+            store::record_event(
+                id,
+                Some(status),
+                status,
+                store::Source::Webhook,
+                Some(&raw_status),
+                Some(&note),
+                &raw,
+            )
+            .await?;
+            store::flag_review(id, &format!("dispute: {} ({})", dispute.id, dispute.state)).await
+        })
+        .await?;
+    let updated = payments
+        .in_storage(owner, store::find_id(id))
+        .await?
+        .unwrap_or_else(|| payment.clone());
+    dispatch_in(
+        owner,
+        events::PaymentDisputed {
+            payment: updated,
+            dispute: event
+                .dispute
+                .clone()
+                .unwrap_or_else(|| crate::gateway::Dispute::new("", "")),
+            amount: event.amount.clone(),
+        },
+    )
+    .await;
+    Ok(WebhookOutcome::Processed {
+        reference: payment.reference.clone(),
+    })
 }

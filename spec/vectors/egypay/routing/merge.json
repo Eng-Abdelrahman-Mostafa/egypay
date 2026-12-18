@@ -1,0 +1,417 @@
+{
+  "format": "1",
+  "suite": "egypay.routing.merge",
+  "operation": "routing.merge",
+  "profile": "core",
+  "cases": [
+    {
+      "id": "egypay.routing.merge.order_layer_priority_position",
+      "description": "Central locked first, then the tenant's, then unlocked central; priority, then position.",
+      "input": {
+        "layers": [
+          {
+            "owner": "central",
+            "source": "config",
+            "rules": {
+              "version": "1",
+              "rules": [
+                {
+                  "id": "a",
+                  "kind": "route",
+                  "then": {
+                    "gateways": [
+                      {
+                        "gateway": "paymob"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "b",
+                  "kind": "route",
+                  "then": {
+                    "gateways": [
+                      {
+                        "gateway": "paymob"
+                      }
+                    ]
+                  },
+                  "priority": "5"
+                },
+                {
+                  "id": "lk",
+                  "kind": "route",
+                  "then": {
+                    "gateways": [
+                      {
+                        "gateway": "paymob"
+                      }
+                    ]
+                  },
+                  "locked": true
+                }
+              ]
+            }
+          },
+          {
+            "owner": "tenant",
+            "source": "database",
+            "rules": {
+              "version": "1",
+              "rules": [
+                {
+                  "id": "t1",
+                  "kind": "route",
+                  "then": {
+                    "gateways": [
+                      {
+                        "gateway": "fawry"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "t2",
+                  "kind": "route",
+                  "then": {
+                    "gateways": [
+                      {
+                        "gateway": "fawry"
+                      }
+                    ]
+                  },
+                  "priority": "1"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "order": [
+          "lk",
+          "t2",
+          "t1",
+          "b",
+          "a"
+        ],
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "egypay.routing.merge.later_source_replaces_by_id",
+      "description": "A later central source replaces an earlier one's rule with the same id.",
+      "input": {
+        "layers": [
+          {
+            "owner": "central",
+            "source": "code",
+            "rules": {
+              "version": "1",
+              "rules": [
+                {
+                  "id": "x",
+                  "kind": "route",
+                  "then": {
+                    "gateways": [
+                      {
+                        "gateway": "paymob"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "y",
+                  "kind": "route",
+                  "then": {
+                    "gateways": [
+                      {
+                        "gateway": "paymob"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "owner": "central",
+            "source": "config",
+            "rules": {
+              "version": "1",
+              "rules": [
+                {
+                  "id": "x",
+                  "kind": "route",
+                  "then": {
+                    "gateways": [
+                      {
+                        "gateway": "fawry"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "order": [
+          "y",
+          "x"
+        ],
+        "gateways": {
+          "x": [
+            "fawry"
+          ]
+        },
+        "diagnostics": []
+      }
+    },
+    {
+      "id": "egypay.routing.merge.locked_layer_blocks_tenant_rules",
+      "description": "A locked central layer: tenants can't add or replace rules.",
+      "input": {
+        "layers": [
+          {
+            "owner": "central",
+            "source": "settings",
+            "locked": true,
+            "rules": {
+              "version": "1",
+              "rules": [
+                {
+                  "id": "x",
+                  "kind": "route",
+                  "then": {
+                    "gateways": [
+                      {
+                        "gateway": "paymob"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "owner": "tenant",
+            "source": "settings",
+            "rules": {
+              "version": "1",
+              "rules": [
+                {
+                  "id": "x",
+                  "kind": "route",
+                  "then": {
+                    "gateways": [
+                      {
+                        "gateway": "fawry"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "t",
+                  "kind": "route",
+                  "then": {
+                    "gateways": [
+                      {
+                        "gateway": "fawry"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "order": [
+          "x"
+        ],
+        "gateways": {
+          "x": [
+            "paymob"
+          ]
+        },
+        "diagnostics": [
+          "locked_override_ignored",
+          "locked_override_ignored"
+        ]
+      }
+    },
+    {
+      "id": "egypay.routing.merge.canonical_hash",
+      "description": "The canonical JSON of the merged rules (keys sorted, no whitespace, defaults written out) and its SHA-256.",
+      "input": {
+        "layers": [
+          {
+            "owner": "central",
+            "source": "config",
+            "rules": {
+              "version": "1",
+              "rules": [
+                {
+                  "id": "gulf-myfatoorah",
+                  "description": "GCC customers pay through MyFatoorah in their own currency",
+                  "kind": "route",
+                  "priority": "200",
+                  "enabled": true,
+                  "when": {
+                    "all": [
+                      {
+                        "attr": "customer.country",
+                        "op": "in",
+                        "values": [
+                          "SA",
+                          "AE",
+                          "KW",
+                          "QA",
+                          "BH",
+                          "OM"
+                        ]
+                      }
+                    ]
+                  },
+                  "then": {
+                    "gateways": [
+                      {
+                        "gateway": "myfatoorah",
+                        "currency": "local"
+                      }
+                    ],
+                    "fallback": "none"
+                  }
+                },
+                {
+                  "id": "egypt-local",
+                  "kind": "route",
+                  "priority": "100",
+                  "when": {
+                    "all": [
+                      {
+                        "attr": "customer.country",
+                        "op": "eq",
+                        "value": "EG"
+                      }
+                    ]
+                  },
+                  "then": {
+                    "gateways": [
+                      {
+                        "gateway": "paymob",
+                        "methods": [
+                          "card",
+                          "wallet",
+                          "apple_pay"
+                        ]
+                      },
+                      {
+                        "gateway": "fawry",
+                        "methods": [
+                          "fawry_reference",
+                          "card"
+                        ]
+                      }
+                    ],
+                    "currency": "base"
+                  }
+                },
+                {
+                  "id": "rest-of-world",
+                  "kind": "route",
+                  "priority": "10",
+                  "when": {
+                    "all": [
+                      {
+                        "attr": "customer.country",
+                        "op": "exists"
+                      }
+                    ]
+                  },
+                  "then": {
+                    "gateways": [
+                      {
+                        "gateway": "stripe",
+                        "currency": "USD"
+                      },
+                      {
+                        "gateway": "paypal",
+                        "currency": "USD",
+                        "methods": [
+                          "paypal"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "topup-method-limits",
+                  "kind": "constrain",
+                  "when": {
+                    "all": [
+                      {
+                        "attr": "purpose",
+                        "op": "eq",
+                        "value": "top_up"
+                      }
+                    ]
+                  },
+                  "then": {
+                    "deny_methods": [
+                      "bnpl",
+                      "bank_installments",
+                      "wallet"
+                    ]
+                  }
+                },
+                {
+                  "id": "big-tickets-not-on-fawry",
+                  "kind": "constrain",
+                  "when": {
+                    "all": [
+                      {
+                        "attr": "amount",
+                        "op": "between",
+                        "min": {
+                          "minor": "5000000",
+                          "currency": "EGP"
+                        }
+                      }
+                    ]
+                  },
+                  "then": {
+                    "deny": [
+                      "fawry"
+                    ]
+                  }
+                }
+              ],
+              "default": {
+                "use": "settings_route"
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "canonical": "{\"default\":{\"use\":\"settings_route\"},\"rules\":[{\"description\":\"GCC customers pay through MyFatoorah in their own currency\",\"enabled\":true,\"id\":\"gulf-myfatoorah\",\"kind\":\"route\",\"locked\":false,\"priority\":\"200\",\"then\":{\"fallback\":\"none\",\"gateways\":[{\"currency\":\"local\",\"gateway\":\"myfatoorah\"}]},\"when\":{\"all\":[{\"attr\":\"customer.country\",\"op\":\"in\",\"values\":[\"SA\",\"AE\",\"KW\",\"QA\",\"BH\",\"OM\"]}]}},{\"enabled\":true,\"id\":\"egypt-local\",\"kind\":\"route\",\"locked\":false,\"priority\":\"100\",\"then\":{\"currency\":\"base\",\"gateways\":[{\"gateway\":\"paymob\",\"methods\":[\"card\",\"wallet\",\"apple_pay\"]},{\"gateway\":\"fawry\",\"methods\":[\"fawry_reference\",\"card\"]}]},\"when\":{\"all\":[{\"attr\":\"customer.country\",\"op\":\"eq\",\"value\":\"EG\"}]}},{\"enabled\":true,\"id\":\"rest-of-world\",\"kind\":\"route\",\"locked\":false,\"priority\":\"10\",\"then\":{\"gateways\":[{\"currency\":\"USD\",\"gateway\":\"stripe\"},{\"currency\":\"USD\",\"gateway\":\"paypal\",\"methods\":[\"paypal\"]}]},\"when\":{\"all\":[{\"attr\":\"customer.country\",\"op\":\"exists\"}]}},{\"enabled\":true,\"id\":\"topup-method-limits\",\"kind\":\"constrain\",\"locked\":false,\"priority\":\"0\",\"then\":{\"deny_methods\":[\"bnpl\",\"bank_installments\",\"wallet\"]},\"when\":{\"all\":[{\"attr\":\"purpose\",\"op\":\"eq\",\"value\":\"top_up\"}]}},{\"enabled\":true,\"id\":\"big-tickets-not-on-fawry\",\"kind\":\"constrain\",\"locked\":false,\"priority\":\"0\",\"then\":{\"deny\":[\"fawry\"]},\"when\":{\"all\":[{\"attr\":\"amount\",\"min\":{\"currency\":\"EGP\",\"minor\":\"5000000\"},\"op\":\"between\"}]}}],\"version\":\"1\"}",
+        "rules_hash": "45c61169536174eb93099f654209c379e2e3b8e0d65c0dcac4d79c601814f21f"
+      }
+    },
+    {
+      "id": "egypay.routing.merge.empty_hash",
+      "description": "The hash of no rules (the 0.2 behaviour).",
+      "input": {
+        "layers": []
+      },
+      "expected": {
+        "canonical": "{\"default\":{\"use\":\"settings_route\"},\"rules\":[],\"version\":\"1\"}",
+        "rules_hash": "6ad4790b5276072935da104e4213da39ca57f1a02948a4655d6cb27b663c0aef"
+      }
+    }
+  ]
+}

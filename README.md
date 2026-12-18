@@ -44,6 +44,16 @@ Gateways (each one is a driver):
   </tr>
 </table>
 
+International gateways, for merchants whose account is with them (see
+[Stripe and PayPal from Egypt](#stripe-and-paypal-from-egypt)):
+
+<table>
+  <tr>
+    <td align="center"><a href="https://stripe.com"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/stripe.png" alt="Stripe" height="40"></a><br><sub><a href="https://stripe.com">Stripe</a></sub></td>
+    <td align="center"><a href="https://www.paypal.com"><img src="https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/assets/providers/paypal.png" alt="PayPal" height="40"></a><br><sub><a href="https://www.paypal.com">PayPal</a></sub></td>
+  </tr>
+</table>
+
 Payment methods reachable through those gateways:
 
 <table>
@@ -64,18 +74,21 @@ Orange Cash, e& money and WE Pay; see [Drivers](#drivers) for which gateway offe
 
 ## Overview
 
-Egyptian online payments for [Laravel Rust](https://crates.io/crates/laravel-rust) behind one
-interface: Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs Egypt, XPay and
-MyFatoorah. Checkout,
+Egyptian and international online payments for [Laravel Rust](https://crates.io/crates/laravel-rust)
+behind one interface: Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs Egypt, XPay
+and MyFatoorah, plus Stripe and PayPal. Routing rules choose the gateway and the currency per
+customer (country, amount, group, channel…), with exchange rates locked per payment and a stored
+"why this gateway" trace. Checkout,
 inquiry, refunds, voids and captures; a primary gateway with safe failover and a payment picker;
 signed webhooks that fail closed and settle exactly once; stored, idempotent transactions; events
 through an outbox; fees and surcharges; central, per-tenant and on-behalf-of payments; merchant
 accounts from code, the environment or a `spatie/laravel-settings` table; saved cards; a payouts
 interface; and a fake driver with fixtures for your tests.
 
-Upgrading from 0.1? See [the upgrade guide in the changelog](CHANGELOG.md#upgrading-from-01).
+Upgrading from 0.2? See [the upgrade guide in the changelog](CHANGELOG.md#upgrading-from-02)
+(from 0.1: [here](CHANGELOG.md#upgrading-from-01)).
 
-> **Status: 0.2, verify before production.** The drivers and the test fixtures are built from
+> **Status: 0.3, verify before production.** The drivers and the test fixtures are built from
 > each provider's *published documentation* and official SDK/plugin code, not from recorded
 > traffic with live merchant accounts. The test suite proves the pipeline and the signature
 > strings; Kashier, PaySky and PayTabs publish known-answer vectors, and the Paymob, PayTabs,
@@ -106,6 +119,13 @@ Upgrading from 0.1? See [the upgrade guide in the changelog](CHANGELOG.md#upgrad
 > - **Kashier saved cards**: the token-charge `timestamp` format and the `interactionSource` for
 >   merchant-initiated charges (`MOTO` by default; the recurring guide names `CONTAUTH`) are not
 >   settled by the docs, and `saveCard` defaults to `forced` (configurable).
+> - **Stripe**: pinned to API version `2026-12-16.endive` (`api_version` option); the rounding
+>   step for three-decimal currencies (multiples of 10) and minimum amounts for currencies Stripe
+>   doesn't list (EGP, SAR) are not settled by the docs.
+> - **PayPal**: the certificate hosts allowed for webhook signatures (`api.paypal.com`,
+>   `api.sandbox.paypal.com`; `cert_hosts`) are partly confirmed; the shape of the
+>   `PAYMENT.CAPTURE.REVERSED` resource is inferred from the event table; whether PayPal re-signs
+>   retried deliveries with a new transmission time is not documented.
 
 ## Contents
 
@@ -118,7 +138,9 @@ Upgrading from 0.1? See [the upgrade guide in the changelog](CHANGELOG.md#upgrad
 - [Configuration](#configuration)
 - [Drivers](#drivers)
 - [Checkout](#checkout)
+- [Stripe and PayPal from Egypt](#stripe-and-paypal-from-egypt)
 - [Routing, failover and the payment picker](#routing-failover-and-the-payment-picker)
+- [Routing rules and multi-currency](#routing-rules-and-multi-currency)
 - [Stored payments](#stored-payments)
 - [Webhooks](#webhooks)
 - [Return pages and polling](#return-pages-and-polling)
@@ -143,35 +165,40 @@ Upgrading from 0.1? See [the upgrade guide in the changelog](CHANGELOG.md#upgrad
 | | |
 | --- | --- |
 | One interface | `Egypay::driver("paymob")`, `egypay::default_driver()`, `extend` for your own gateways |
-| Providers | Paymob (Intention API and legacy Accept), Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs Egypt, XPay, MyFatoorah, and a fake |
-| Methods | cards, mobile wallets, Fawry reference codes, kiosks (Aman, Masary through aggregators), ValU and other BNPL, bank installments, Meeza, Apple Pay, InstaPay |
+| Providers | Paymob (Intention API and legacy Accept), Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs Egypt, XPay, MyFatoorah, Stripe, PayPal, and a fake |
+| Methods | cards, mobile wallets, Fawry reference codes, kiosks (Aman, Masary through aggregators), ValU and other BNPL, bank installments, Meeza, Apple Pay, Google Pay, Link, PayPal, InstaPay |
 | Checkout actions | redirect, iframe, hosted script (lightbox), reference code with expiry, wallet redirect, client secret |
 | Routing | primary + ordered fallbacks, failover only when the provider certainly holds nothing, circuit breaker, availability per method, currency and amount |
+| Rules | route and constrain rules on country, amount, currency, methods, customer groups, tenant, channel, purpose, metadata and time; central, tenant and locked central layers; from code, the environment, settings or a table; validated, simulated and explained |
+| Currencies | base amount on the intent, presentment currency per gateway, exact conversion with one half-up rounding, rate locked 30 minutes per intent, refunds through the locked rate |
 | Picker | every gateway × method with label, logo key, surcharge, fees and limits; the customer's choice runs on that gateway |
 | Status | one `PaymentStatus` (`pending`, `requires_action`, `authorized`, `paid`, `partially_refunded`, `refunded`, `voided`, `failed`, `expired`, `cancelled`) with monotonic transitions |
 | Webhooks | one-line routes or one callback URL for every gateway, provider signatures verified on the raw bytes, fail closed, replay-proof receipts, strict amount checks, exactly-once settlement |
 | Scopes | central, tenant, or both; tables in the central database or each tenant's; payments collected for a tenant are mirrored to it |
 | Settings | merchant accounts and routing from code, the environment, tenant data or a `spatie/laravel-settings` table (Laravel `Crypt` values decrypted) |
 | Storage | `payment_transactions`, intents, history, refunds, webhook receipts, the event outbox, saved cards and payouts, with migrations |
-| Operations | `egypay:drivers`, `egypay:reconcile`, `egypay:webhooks:retry`, `egypay:outbox` |
+| Operations | `egypay:drivers`, `egypay:reconcile`, `egypay:webhooks:retry`, `egypay:outbox`, `egypay:routing:validate`, `egypay:routing:simulate`, `egypay:routing:export`; opt-in, gated admin routes |
 | Testing | `Egypay::fake`, signed webhooks for every provider, provider responses replayed through the framework's HTTP fake |
 
 Docs: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) (what and why),
 [`docs/DESIGN.md`](docs/DESIGN.md) (how), [`docs/PROVIDERS.md`](docs/PROVIDERS.md) (every provider's
-endpoints and signatures, with links to the official documentation).
+endpoints and signatures, with links to the official documentation),
+[`docs/ROUTING.md`](docs/ROUTING.md) (routing rules, currencies and countries). The rule documents
+and conformance vectors in [`spec/`](spec) are language-neutral.
 
 ## Install
 
 ```toml
 [dependencies]
-egypay = { version = "0.2", default-features = false, features = ["postgres"] }
-# or "mysql" / "sqlite"; add "tenancy" for laravel-rust-tenants and "money" for laravel-rust-moneyable
+egypay = { version = "0.3", default-features = false, features = ["postgres", "paypal"] }
+# or "mysql" / "sqlite"; add "tenancy" for laravel-rust-tenants 0.5 and "money" for
+# laravel-rust-moneyable 0.2; "paypal" adds the PayPal driver (on by default)
 ```
 
 With the `money` feature, depend on laravel-rust-moneyable under its library name:
 
 ```toml
-money = { package = "laravel-rust-moneyable", version = "0.1" }
+money = { package = "laravel-rust-moneyable", version = "0.2" }
 ```
 
 Register the service provider. It reads the config from the environment, registers the `Egypay`
@@ -276,6 +303,12 @@ Every setting has an environment variable; `EgypayConfig` can also be built in c
 | `EGYPAY_<DRIVER>_METHODS`, `_CURRENCIES`, `_MIN_MINOR`, `_MAX_MINOR` | what the gateway is offered for | everything |
 | `EGYPAY_<DRIVER>_LABEL`, `_LOGO` | the picker's display name and logo key | the driver's |
 | `EGYPAY_<DRIVER>_AMOUNT_POLICY` | `exact`, or `at_least` to accept an overpayment (recorded) | `exact` |
+| `EGYPAY_<DRIVER>_LIMITS_CURRENCY` | the currency `_MIN_MINOR`/`_MAX_MINOR` are in | the payment's |
+| `EGYPAY_ROUTING_RULES`, `_PATH` | central routing rules (a rule-set JSON document, or a file) | none (0.2 routing) |
+| `EGYPAY_ROUTING_RULES_TABLE` | also read rules from `payment_routing_rules` | `false` |
+| `EGYPAY_ROUTING_ADMIN_ROUTES` | register the routing admin routes (still refused until a gate is installed) | `false` |
+| `EGYPAY_FX_RATES` | static exchange rates, `USD:EGP=48.25,SAR:EGP=13.10` | none |
+| `EGYPAY_FX_ROUNDING`, `EGYPAY_FX_MARKUP_BPS`, `EGYPAY_FX_QUOTE_TTL` | rounding, default spread and how long a rate stays locked (seconds) | `half_up`, `0`, `1800` |
 
 Sandbox and live select each provider's documented hosts; `base_url` (and the other URL options)
 override them. Secrets are held in `Secret`, which prints as `[redacted]` in `Debug`, `Display` and
@@ -296,6 +329,8 @@ serde, and every raw payload is redacted before it is stored or logged.
 | `paytabs` | **server_key**, profile_id | hosted payment page, query, refund, void, capture | HMAC-SHA256 `signature` header over the body |
 | `xpay` | **secret_key**, **webhook_secret** | Checkout Sessions (card, Fawry reference, valU, Apple Pay), inquire, refund, void | HMAC-SHA256 `XPay-Signature` over a timestamp and the raw body, 5-minute replay window |
 | `myfatoorah` | **api_key**, **webhook_secret**, country (default `EGY`) | payment page (v3 `payments`), invoice inquiry, refund, methods and service charges from `InitiatePayment` for the picker | Base64 HMAC-SHA256 `MyFatoorah-Signature` (webhook version 2) over the event's fields; settled by inquiry |
+| `stripe` | **secret_key**, **webhook_secret** (several, comma-separated, while rolling), api_version, account_country, adaptive_pricing | Checkout Sessions (hosted or embedded), inquiry, refund, void, manual capture, saved cards and off-session charges, disputes | `Stripe-Signature` (HMAC-SHA256 of `"{t}.{body}"`, `v1`), 5-minute tolerance both ways, pinned API version; snapshot events only |
+| `paypal` | **client_id**, **client_secret**, webhook_id, verify (`local`/`postback`), cert_hosts, vault | Orders v2 (redirect to approval, captured once by egypay), inquiry, refund, vaulted payment methods, disputes and reversals | `PAYPAL-TRANSMISSION-SIG`: RSA-SHA256 over `id|time|webhook_id|crc32(body)`, verified locally with the certificate from an allow-listed PayPal host (or by PayPal's verify API) |
 | `fake` | **secret** | everything, scripted | HMAC-SHA256 header |
 
 "Settled by inquiry" means the provider's signature doesn't cover the outcome (status and amount),
@@ -351,6 +386,34 @@ result is a `Checkout` whose `action` tells the frontend what to do:
 | `AwaitApproval { channel, qr_code }` | tell the customer to approve on their phone |
 
 `to_frontend()` gives the same as JSON with a `link` shortcut.
+
+## Stripe and PayPal from Egypt
+
+The Stripe and PayPal drivers are generic: they work with whatever merchant account you have,
+in any country those providers serve, and nothing in them assumes a country. Know the limits
+before choosing them for an Egyptian business:
+
+- **Stripe doesn't onboard businesses based in Egypt.** Using it needs a legal entity and bank
+  account in a country Stripe supports (a US LLC, a UK or UAE company…). Egyptian customers' cards
+  can still pay a Stripe account abroad, in the currencies that account supports.
+- **PayPal can't charge in EGP**, and a PayPal account registered in Egypt can't use the
+  advanced card fields or save payment methods (vaulting). PayPal is offered here for
+  international customers paying in a supported currency (USD, EUR, GBP, …).
+- Both convert: egypay charges a converted presentment amount through the locked rate of the
+  payment (see [Routing rules and multi-currency](#routing-rules-and-multi-currency)) and records
+  what was settled and what the customer paid in their own currency, but the money you receive
+  depends on the provider's own conversion and fees.
+
+Stripe settles from the signed webhook when the event carries the outcome (`checkout.session.completed`
+with `payment_status=paid`, `payment_intent.succeeded`), and reads the card's country, the saved
+card and the settled amount by one inquiry. PayPal orders need the merchant to capture them after
+the payer approves: egypay does that once (a conditional claim, outside any transaction, with a
+deterministic `PayPal-Request-Id`) from whichever path sees the approval first: the return page,
+the `CHECKOUT.ORDER.APPROVED` webhook or `egypay:reconcile`. PayPal's webhook signature needs a
+certificate download, so PayPal webhooks are verified by the asynchronous path; a certificate
+URL outside `cert_hosts` is refused without being fetched, and a failed download answers 503 so
+PayPal retries. Stripe disputes and PayPal disputes and reversals dispatch `PaymentDisputed` once
+per provider event; the payment's status doesn't change, and it is flagged `needs_review`.
 
 ## Routing, failover and the payment picker
 
@@ -426,6 +489,52 @@ charge on its own page, and its docs don't say whether the paid invoice then rep
 with or without it. If customers pay the charge, set `EGYPAY_MYFATOORAH_AMOUNT_POLICY=at_least`:
 with the default `exact` policy a larger reported amount doesn't settle the payment (it stays
 open and an amount-mismatch event is recorded).
+
+## Routing rules and multi-currency
+
+Rules choose the gateways, in order, and the currency each charges in, from the customer's
+country, the amount, groups, channel, purpose, tenant, metadata or time. They come from code,
+`EGYPAY_ROUTING_RULES`, the `routing_rules` setting, or the `payment_routing_rules` table; a
+central rule can be **locked** so tenants can't override it (layering: locked central rules, then
+the tenant's rules, then the other central rules).
+
+```json
+{
+  "version": "1",
+  "rules": [
+    { "id": "egypt", "kind": "route",
+      "when": { "all": [ { "attr": "customer.country", "op": "eq", "value": "EG" } ] },
+      "then": { "gateways": [ { "gateway": "paymob" }, { "gateway": "kashier" } ] } },
+    { "id": "world", "kind": "route",
+      "when": { "all": [ { "attr": "customer.country", "op": "exists" } ] },
+      "then": { "gateways": [ { "gateway": "stripe", "currency": "USD" },
+                              { "gateway": "paypal", "currency": "USD" } ],
+                "country_sensitive": true } }
+  ],
+  "default": { "use": "settings_route" }
+}
+```
+
+- **No rules, no change**: without rules, routing is exactly 0.2's.
+- **An unknown attribute matches nothing** except `missing`: a customer with no country matches
+  neither `eq EG` nor `ne EG`, and falls to the default route unless a rule says otherwise.
+- **Currencies**: the intent keeps the base amount; each attempt may be charged in a presentment
+  currency, converted exactly with one half-up rounding to the gateway's step, through a rate
+  **locked for 30 minutes per intent** (`EGYPAY_FX_QUOTE_TTL`), with an optional per-rule spread
+  (`markup_bps`). An amount that converts to zero is refused. The webhook's amount is checked
+  against the attempt's presentment amount; refunds go through the same locked rate.
+- **Country** comes from the explicit country, billing address, phone number or the IP (an edge
+  header only from an edge you declare). None of them is proof: a `country_sensitive` rule flags
+  the payment for review when the card's country doesn't match.
+- **Why this gateway**: each intent stores its decision (the matched rules, the candidates and
+  their currencies and rates, the dropped gateways with a reason, the resolved country and a
+  condition-by-condition trace): `payments.decision(reference)`.
+- **Tools**: `egypay:routing:validate`, `egypay:routing:simulate --amount 1500.00 --currency EGP
+  --country SA`, `egypay:routing:export`, and opt-in admin routes (`EGYPAY_ROUTING_ADMIN_ROUTES`)
+  that refuse every request until you install a gate with `set_routing_admin_gate`.
+
+The full reference, with every attribute, operator and validation code, is
+[`docs/ROUTING.md`](docs/ROUTING.md).
 
 ## Stored payments
 
@@ -556,6 +665,16 @@ card is charged with Kashier's pay-with-token API (`interactionSource` `MOTO` by
 3-D Secure, which returns a redirect). A charge whose answer is lost stays pending and is resolved
 by the inquiry, never sent twice.
 
+Stripe: `save_card()` with a customer id sets `setup_future_usage=off_session` and creates (or
+reuses) a Stripe customer; the payment method is read from the paid PaymentIntent by inquiry and
+saved with its Stripe customer. `charge_saved_card` creates a confirmed off-session PaymentIntent
+(`Idempotency-Key` from the reference); one that needs the customer's authentication returns
+`AwaitApproval`, and a later `payment_intent.payment_failed` fails it.
+
+PayPal: with `EGYPAY_PAYPAL_VAULT=true` the order asks PayPal to vault the payer's PayPal wallet
+(`store_in_vault: ON_SUCCESS`), and the vault id from the captured order is saved. PayPal accounts
+registered in Egypt can't vault.
+
 ## Payouts
 
 `payments.payouts().send(provider, PayoutRequest::new(amount, method, destination, key))` sends
@@ -581,7 +700,8 @@ reference is a good key).
 | `PaymentRefunded { payment, amount, refund }` | a refund succeeded |
 | `PaymentStatusChanged { payment, from, to, source }` | any transition |
 | `AmountMismatch { payment, expected, received, reported_status, source }` | a provider reported a different (or no) amount; nothing settled |
-| `PaymentNeedsReview { payment, reason }` | paid after it failed, expired or was cancelled, or a second paid attempt of one intent |
+| `PaymentNeedsReview { payment, reason }` | paid after it failed, expired or was cancelled, a second paid attempt of one intent, or a card country that contradicts a `country_sensitive` route |
+| `PaymentDisputed { payment, dispute, amount }` | a Stripe dispute, a PayPal dispute or reversal (once per provider event; the status is unchanged) |
 | `WebhookReceived { provider, tenant_id, event, duplicate }` | a verified webhook |
 | `WebhookRejected { provider, tenant_id, reason, status }` | a refused webhook |
 
@@ -638,7 +758,7 @@ let page = acme.find("pay_…").await?;                // only tenant 42's rows 
 # }
 ```
 
-With the `tenancy` feature (on `laravel-rust-tenants` 0.4), every row carries its owner's
+With the `tenancy` feature (on `laravel-rust-tenants` 0.5), every row carries its owner's
 `tenant_id` (`""` for central) and every lookup is scoped to it. Each tenant keeps its own merchant
 accounts and routing; a tenant without settings for a driver never uses the central account,
 unless you opt in with `TenantCredentials::new().fallback_to_central(true)` (or
@@ -747,6 +867,9 @@ let request = CheckoutRequest::new(egypay::Money::try_from(price)?);
 # }
 ```
 
+With `money`, `egypay::fx::MoneyRates` adapts any laravel-rust-moneyable rate provider into the
+exchange rates routing uses: `egypay.set_rates(Rates::new(MoneyRates::new(provider)))`.
+
 ## Testing your application
 
 ```rust,no_run
@@ -770,6 +893,11 @@ For a real driver, `egypay::testing::fake_provider("fawry")` answers every Fawry
 fixtures in `fixtures/fawry` (and refuses stray requests), and
 `egypay::testing::signed_webhook(&config, &payload)` signs a payload the way the provider does. The
 fixtures follow each provider's published documentation.
+
+PayPal signs with a private key no test has: `testing::paypal_delivery(name)` gives deliveries
+signed once for the bundled test certificate (install `testing::paypal_test_keys()` with
+`set_key_store`, and set `EGYPAY_PAYPAL_WEBHOOK_TOLERANCE=0`, since their time is fixed), and
+`testing::sign_paypal_webhook` signs your own deliveries with your own test key and certificate.
 
 ## Security model
 
@@ -815,8 +943,9 @@ fixtures follow each provider's published documentation.
 | `postgres` | yes | PostgreSQL |
 | `mysql` | | MySQL |
 | `sqlite` | | SQLite |
-| `tenancy` | | `laravel-rust-tenants` 0.4 integration |
-| `money` | | conversions with `laravel-rust-moneyable` 0.1 |
+| `paypal` | yes | the PayPal driver (RSA webhook signatures via `ring` and `x509-cert`) |
+| `tenancy` | | `laravel-rust-tenants` 0.5 integration |
+| `money` | | conversions and exchange rates with `laravel-rust-moneyable` 0.2 |
 
 ## License
 
@@ -824,7 +953,7 @@ MIT
 
 ## Trademarks
 
-The logos and names of Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs, XPay, MyFatoorah, Meeza, valU,
+The logos and names of Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs, XPay, MyFatoorah, Stripe, PayPal, Meeza, valU,
 Aman, Masary, InstaPay, Apple Pay, Vodafone Cash and the other services named here are trademarks of
 their respective owners. They are shown only to identify the services egypay works with. egypay is
 not affiliated with, endorsed by or sponsored by any of them.

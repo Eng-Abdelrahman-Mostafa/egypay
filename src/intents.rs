@@ -126,7 +126,7 @@ impl Payments {
             .await
     }
 
-    async fn intent_or_fail(&self, reference: &str) -> Result<PaymentIntent> {
+    pub(crate) async fn intent_or_fail(&self, reference: &str) -> Result<PaymentIntent> {
         self.intent(reference)
             .await?
             .ok_or_else(|| Error::NotFound(format!("payment intent `{reference}`")))
@@ -176,7 +176,7 @@ impl Payments {
         self.intent_or_fail(intent_reference).await
     }
 
-    fn template(intent: &PaymentIntent) -> Result<CheckoutRequest> {
+    pub(crate) fn template(intent: &PaymentIntent) -> Result<CheckoutRequest> {
         let mut request: CheckoutRequest = serde_json::from_value(intent.template.clone())
             .map_err(|error| Error::Config(format!("intent {}: {error}", intent.reference)))?;
         request.reference = new_reference();
@@ -185,7 +185,7 @@ impl Payments {
         Ok(request)
     }
 
-    fn require_open(intent: &PaymentIntent) -> Result<()> {
+    pub(crate) fn require_open(intent: &PaymentIntent) -> Result<()> {
         if intent.is_open() {
             return Ok(());
         }
@@ -198,7 +198,7 @@ impl Payments {
 
     /// An attempt of `intent` that is still open and can be shown again (same gateway and method,
     /// a page or code the customer can still use).
-    async fn reusable_attempt(
+    pub(crate) async fn reusable_attempt(
         &self,
         owner: &Owner,
         intent: &PaymentIntent,
@@ -272,10 +272,27 @@ impl Payments {
         request: CheckoutRequest,
         route: Option<Route>,
     ) -> Result<StartedPayment> {
+        Box::pin(self.checkout_routed_inner(request, route, None)).await
+    }
+
+    pub(crate) async fn checkout_routed_inner(
+        &self,
+        request: CheckoutRequest,
+        route: Option<Route>,
+        context: Option<crate::routing::RoutingContext>,
+    ) -> Result<StartedPayment> {
         let owner = self.owner();
         let intent = self.open_intent(&owner, &request).await?;
         Self::require_open(&intent)?;
         if let Some(started) = self.reusable_attempt(&owner, &intent, None, None).await? {
+            return Ok(started);
+        }
+        // An explicit route is 0.2 routing; without one, the scope's rules decide when it has any.
+        if route.as_ref().is_none_or(Route::is_empty)
+            && let Some(started) = self
+                .checkout_by_rules(&owner, &intent, &request, context)
+                .await?
+        {
             return Ok(started);
         }
         let route = match route {
@@ -301,7 +318,7 @@ impl Payments {
             attempt.reference = new_reference();
             let reference = attempt.reference.clone();
             match self
-                .start(&owner, gateway, attempt, Some(&intent), None)
+                .start(&owner, gateway, attempt, Some(&intent), None, None)
                 .await
             {
                 Ok(mut started) => {
@@ -340,6 +357,9 @@ impl Payments {
     pub async fn options(&self, intent_reference: &str) -> Result<Vec<GatewayOption>> {
         let intent = self.intent_or_fail(intent_reference).await?;
         let owner = self.owner();
+        if let Some(options) = Box::pin(self.options_by_rules(&owner, &intent)).await? {
+            return Ok(options);
+        }
         let mut names: Vec<String> = match self.settings(&owner).await? {
             Some(settings) => settings.route().gateways().to_vec(),
             None => self.egypay().config().routing.route.clone(),
@@ -449,6 +469,9 @@ impl Payments {
                     provider_method: listed.as_ref().map(|listed| listed.method.clone()),
                     provider_charge,
                     provider_label: listed.map(|listed| listed.label),
+                    base_amount: None,
+                    rate: None,
+                    role: None,
                 });
             }
         }
@@ -488,6 +511,21 @@ impl Payments {
         for (key, value) in selection.options {
             request.options.insert(key, value);
         }
+        let chosen = selection
+            .method
+            .as_ref()
+            .map(crate::method::PaymentMethod::kind);
+        if let Some(started) = Box::pin(self.execute_by_rules(
+            &owner,
+            &intent,
+            request.clone(),
+            &selection.gateway,
+            chosen,
+        ))
+        .await?
+        {
+            return Ok(started);
+        }
         let fees = self.egypay().fees();
         let extra = surcharge(
             &fees,
@@ -508,7 +546,14 @@ impl Payments {
                 .insert("egypay_surcharge_minor".into(), extra.minor.into());
         }
         let mut started = self
-            .start(&owner, &selection.gateway, request, Some(&intent), None)
+            .start(
+                &owner,
+                &selection.gateway,
+                request,
+                Some(&intent),
+                None,
+                None,
+            )
             .await?;
         started.intent = Some(intent);
         Ok(started)

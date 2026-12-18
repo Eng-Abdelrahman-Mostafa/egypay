@@ -11,7 +11,7 @@
 
 use std::future::Future;
 
-use laravel::db::Values;
+use laravel::db::{Values, col};
 use laravel::time::{SignedDuration, Timestamp};
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
@@ -85,6 +85,9 @@ pub(crate) struct Update {
     pub note: Option<String>,
     pub policy: AmountPolicy,
     pub card: Option<CardToken>,
+    pub payer_country: Option<String>,
+    pub settled: Option<Money>,
+    pub customer_paid: Option<Money>,
 }
 
 impl Update {
@@ -102,6 +105,9 @@ impl Update {
             note: None,
             policy: AmountPolicy::Exact,
             card: None,
+            payer_country: None,
+            settled: None,
+            customer_paid: None,
         }
     }
 
@@ -124,6 +130,9 @@ impl Update {
             note: None,
             policy: AmountPolicy::Exact,
             card: inquiry.card,
+            payer_country: inquiry.payer_country,
+            settled: inquiry.settled,
+            customer_paid: inquiry.customer_paid,
         }
     }
 
@@ -152,6 +161,9 @@ impl Update {
             } else {
                 None
             },
+            payer_country: event.payer_country.clone(),
+            settled: None,
+            customer_paid: None,
         }
     }
 }
@@ -380,7 +392,7 @@ impl Payments {
         request: CheckoutRequest,
     ) -> Result<StartedPayment> {
         let owner = self.owner();
-        Box::pin(self.start(&owner, provider, request, None, None)).await
+        Box::pin(self.start(&owner, provider, request, None, None, None)).await
     }
 
     /// Start a payment and store it; the core of every checkout.
@@ -390,7 +402,8 @@ impl Payments {
         provider: &str,
         mut request: CheckoutRequest,
         intent: Option<&PaymentIntent>,
-        saved_card: Option<&str>,
+        saved_card: Option<&CardToken>,
+        routed: Option<&store::RoutedColumns>,
     ) -> Result<StartedPayment> {
         request.validate()?;
         let beneficiary = match (&request.on_behalf_of, owner) {
@@ -407,7 +420,9 @@ impl Payments {
         };
         let driver = self.driver_for(owner, provider).await?;
         let kinds: Vec<&str> = request.methods.iter().map(PaymentMethod::kind).collect();
-        crate::routing::availability(&driver, &request.amount, &kinds)?;
+        // A rules-routed attempt was checked against per-currency limits by the decision; the
+        // 0.2 `min_minor`/`max_minor` options apply to the intent's own currency there.
+        crate::routing::availability_with(&driver, &request.amount, &kinds, routed.is_none())?;
         if !driver.circuit_closed() {
             return Err(Error::CircuitOpen {
                 driver: provider.to_owned(),
@@ -440,6 +455,23 @@ impl Payments {
             request.return_url = Some(self.url("return", provider, owner));
         }
 
+        // A provider that keeps customers (Stripe) reuses the one it made for this customer.
+        if let Some(customer_id) = request.customer.id.clone().filter(|id| !id.is_empty())
+            && !request.options.contains_key("provider_customer")
+        {
+            let tenant_id = tenant.clone();
+            let gateway = provider.to_owned();
+            let known = self
+                .in_storage(owner, async move {
+                    crate::cards::provider_customer(&tenant_id, &gateway, &customer_id).await
+                })
+                .await?;
+            if let Some(known) = known {
+                request
+                    .options
+                    .insert("provider_customer".into(), Value::String(known));
+            }
+        }
         let customer = serde_json::to_value(&request.customer).unwrap_or(Value::Null);
         let mut metadata = request.metadata.clone();
         if request
@@ -463,6 +495,7 @@ impl Payments {
             metadata: &metadata,
             intent_id: intent.map(|intent| intent.id),
             beneficiary_id: &beneficiary,
+            routed,
         };
         let reserved = self
             .in_storage(owner, store::insert_transaction(new))
@@ -486,7 +519,7 @@ impl Payments {
         };
 
         let called = match saved_card {
-            Some(token) => driver.charge_saved_card(&request, token).await,
+            Some(card) => driver.charge_saved(&request, card).await,
             None => driver.checkout(&request).await,
         };
         let checkout = match called {
@@ -721,7 +754,7 @@ impl Payments {
     /// mirror (it follows the collecting payment).
     pub async fn sync(&self, reference: &str) -> Result<PaymentTransaction> {
         let payment = self.find_or_fail(reference).await?;
-        Ok(self.sync_payment(&payment).await?.payment)
+        Ok(Box::pin(self.sync_payment(&payment)).await?.payment)
     }
 
     /// Store the provider ids a verified webhook carries when the payment has none yet (some
@@ -771,9 +804,80 @@ impl Payments {
         }
         let owner = payment.owner();
         let driver = self.driver_for(&owner, &payment.provider).await?;
-        let inquiry = driver.inquire(&payment.payment_ref()).await?;
+        let mut inquiry = driver.inquire(&payment.payment_ref()).await?;
+        if inquiry.completion.is_some()
+            && matches!(
+                inquiry.status,
+                PaymentStatus::Pending | PaymentStatus::RequiresAction
+            )
+            && let Some(completed) = Box::pin(self.complete_once(&owner, payment, &driver)).await?
+        {
+            inquiry = completed;
+        }
         let update = Update::from_inquiry(inquiry).policy(driver.config().amount_policy());
         self.apply(&owner, payment.id, update).await
+    }
+
+    /// The merchant's completion call (a PayPal capture), at most once: claimed on the attempt
+    /// (and refused while another attempt of the same intent holds a claim or has paid it), sent
+    /// outside any transaction, the claim released only when the provider certainly did nothing.
+    /// `None` when this call didn't complete (another one is, or the intent is paid).
+    async fn complete_once(
+        &self,
+        owner: &Owner,
+        payment: &PaymentTransaction,
+        driver: &Driver,
+    ) -> Result<Option<Inquiry>> {
+        const STALE_SECONDS: i64 = 120;
+        let id = payment.id;
+        let intent_id = payment.intent_id;
+        let claimed = self
+            .in_storage(
+                owner,
+                store::transaction(async move || {
+                    if let Some(intent_id) = intent_id {
+                        let intent = store::lock_intent(intent_id).await?;
+                        if intent.paid_transaction_id.is_some_and(|paid| paid != id) {
+                            return Ok(false);
+                        }
+                        let others = store::attempts(intent_id).await?;
+                        if others.iter().any(|other| {
+                            other.id != id
+                                && other.completion_requested_at.is_some()
+                                && !matches!(
+                                    other.status,
+                                    PaymentStatus::Failed
+                                        | PaymentStatus::Expired
+                                        | PaymentStatus::Cancelled
+                                )
+                        }) {
+                            return Ok(false);
+                        }
+                    }
+                    store::claim_completion(id, STALE_SECONDS).await
+                }),
+            )
+            .await?;
+        if !claimed {
+            return Ok(None);
+        }
+        match driver.complete(&payment.payment_ref()).await {
+            Ok(inquiry) => Ok(Some(inquiry)),
+            Err(error) => {
+                if !error.is_ambiguous() {
+                    // The provider certainly did nothing: the next sync may try again.
+                    self.in_storage(owner, async move {
+                        store::update(
+                            id,
+                            Values::new().set("completion_requested_at", None::<Timestamp>),
+                        )
+                        .await
+                    })
+                    .await?;
+                }
+                Err(error)
+            }
+        }
     }
 
     /// Apply a status report to a stored payment of `owner`, under a row lock, then deliver the
@@ -801,6 +905,67 @@ impl Payments {
     /// [`Error::RefundExceedsPaid`], [`Error::InvalidState`] (not paid, or a mirror),
     /// [`Error::Unsupported`], provider and database errors.
     pub async fn refund(&self, reference: &str, request: RefundRequest) -> Result<PaymentRefund> {
+        Box::pin(self.refund_inner(reference, request)).await
+    }
+
+    /// Refund an amount in the intent's (base) currency from a payment collected in another one:
+    /// the presentment amount is the proportional share (exact, half-up), and the last refund
+    /// takes exactly what is left so the totals match. A payment in its intent's currency is
+    /// refunded as is.
+    ///
+    /// # Errors
+    ///
+    /// As [`refund`](Self::refund); [`Error::Fx`] for a base amount in another currency or more
+    /// than what is left.
+    pub async fn refund_in_base(
+        &self,
+        reference: &str,
+        base_amount: Money,
+        mut request: RefundRequest,
+    ) -> Result<PaymentRefund> {
+        let payment = self.find_or_fail(reference).await?;
+        let Some(base_total) = payment.base_amount.clone() else {
+            request.amount = base_amount;
+            return Box::pin(self.refund_inner(reference, request)).await;
+        };
+        let owner = payment.owner();
+        let id = payment.id;
+        let refunds = self
+            .in_storage(&owner, async move { store::refunds(id).await })
+            .await?;
+        let counted = refunds.iter().filter(|refund| {
+            refund.status != "failed" && refund.refund_reference != request.refund_reference
+        });
+        let base_before: i64 = counted
+            .clone()
+            .map(|refund| refund.base_amount_minor.unwrap_or(0))
+            .sum();
+        let presentment_before: i64 = counted.map(|refund| refund.amount_minor).sum();
+        let share = crate::fx::refund_share(
+            &base_total,
+            &payment.amount,
+            &base_amount,
+            &Money::new(base_before, base_total.currency.clone()),
+            &Money::new(presentment_before, payment.amount.currency.clone()),
+        )?;
+        request.amount = share;
+        let refund = Box::pin(self.refund_inner(reference, request)).await?;
+        let refund_id = refund.id;
+        let base_minor = base_amount.minor;
+        self.in_storage(&owner, async move {
+            store::table(store::REFUNDS)
+                .filter(col("id").eq(refund_id) & col("base_amount_minor").is_null())
+                .update(Values::new().set("base_amount_minor", base_minor))
+                .await?;
+            Ok(())
+        })
+        .await?;
+        let mut refund = refund;
+        refund.base_amount_minor = Some(base_minor);
+        Ok(refund)
+    }
+
+    async fn refund_inner(&self, reference: &str, request: RefundRequest) -> Result<PaymentRefund> {
         let payment = self.find_or_fail(reference).await?;
         let owner = payment.owner();
         if payment.is_mirror() {
@@ -1119,12 +1284,14 @@ impl Payments {
         let owner = payment.owner();
         let driver = self.driver_for(&owner, &payment.provider).await?;
         let driver_name = driver.config().driver.clone();
-        let result = call(driver, payment.clone()).await?;
+        let result = Box::pin(call(driver, payment.clone())).await?;
         match result.status {
             OperationStatus::Succeeded => {
                 let mut update = Update::status(target, source);
                 update.payload = result.raw;
-                Ok(self.apply(&owner, payment.id, update).await?.payment)
+                Ok(Box::pin(self.apply(&owner, payment.id, update))
+                    .await?
+                    .payment)
             }
             OperationStatus::Pending => Ok(payment),
             _ => Err(Error::Provider {
@@ -1142,14 +1309,14 @@ impl Payments {
     ///
     /// [`Error::InvalidState`], [`Error::Unsupported`], provider and database errors.
     pub async fn void(&self, reference: &str) -> Result<PaymentTransaction> {
-        self.operate(
+        Box::pin(self.operate(
             reference,
             Operation::Void,
             &[PaymentStatus::Authorized, PaymentStatus::Paid],
             PaymentStatus::Voided,
             Source::Void,
             async |driver, payment| driver.void(&payment.payment_ref()).await,
-        )
+        ))
         .await
     }
 
@@ -1163,7 +1330,7 @@ impl Payments {
         reference: &str,
         amount: Option<Money>,
     ) -> Result<PaymentTransaction> {
-        self.operate(
+        Box::pin(self.operate(
             reference,
             Operation::Capture,
             &[PaymentStatus::Authorized],
@@ -1173,7 +1340,7 @@ impl Payments {
                 let amount = amount.unwrap_or_else(|| payment.amount.clone());
                 driver.capture(&payment.payment_ref(), &amount).await
             },
-        )
+        ))
         .await
     }
 
@@ -1183,14 +1350,14 @@ impl Payments {
     ///
     /// [`Error::InvalidState`], [`Error::Unsupported`], provider and database errors.
     pub async fn cancel(&self, reference: &str) -> Result<PaymentTransaction> {
-        self.operate(
+        Box::pin(self.operate(
             reference,
             Operation::Cancel,
             &[PaymentStatus::Pending, PaymentStatus::RequiresAction],
             PaymentStatus::Cancelled,
             Source::Cancel,
             async |driver, payment| driver.cancel(&payment.payment_ref()).await,
-        )
+        ))
         .await
     }
 
@@ -1261,7 +1428,7 @@ impl Payments {
         for payment in open {
             report.checked += 1;
             let id = payment.id;
-            match self.sync_payment(&payment).await {
+            match Box::pin(self.sync_payment(&payment)).await {
                 Ok(applied) => {
                     if applied.changed {
                         report.changed += 1;
@@ -1482,6 +1649,69 @@ async fn apply_locked(id: i64, update: Update) -> Result<(Applied, Outbox)> {
         ));
     }
 
+    // What the provider reports about the payer and the settlement, kept once.
+    let mut extra = Values::new();
+    let mut extra_touched = false;
+    if current.payer_country.is_none()
+        && let Some(country) = update
+            .payer_country
+            .as_deref()
+            .and_then(crate::routing::context::normalize_country)
+    {
+        extra = extra.set("payer_country", country);
+        extra_touched = true;
+    }
+    if current.settled.is_none()
+        && let Some(settled) = &update.settled
+    {
+        extra = extra
+            .set("settled_minor", settled.minor)
+            .set("settled_currency", settled.currency.code().to_owned());
+        extra_touched = true;
+    }
+    if current.customer_paid.is_none()
+        && let Some(paid) = &update.customer_paid
+    {
+        extra = extra
+            .set("customer_paid_minor", paid.minor)
+            .set("customer_paid_currency", paid.currency.code().to_owned());
+        extra_touched = true;
+    }
+    if extra_touched {
+        store::update(id, extra).await?;
+    }
+    // A route chosen for the customer's country, paid with a card from another one. Checked on
+    // the transition to paid (with the country this report carries, or one an earlier report
+    // stored), and when the country first arrives for an already-paid attempt (a webhook settled
+    // it and the follow-up inquiry reported the card).
+    let reported_country = update
+        .payer_country
+        .as_deref()
+        .and_then(crate::routing::context::normalize_country);
+    let paid_from = if transition && target == PaymentStatus::Paid {
+        reported_country.or_else(|| current.payer_country.clone())
+    } else if !transition && current.status.is_paid() && current.payer_country.is_none() {
+        reported_country
+    } else {
+        None
+    };
+    if let Some(paid_from) = paid_from
+        && let Some(intent_id) = current.intent_id
+        && let Some(intent) = store::find_intent_id(intent_id).await?
+        && let Some(plan) = intent
+            .routing_decision
+            .as_ref()
+            .and_then(|plan| serde_json::from_value::<crate::routing::Plan>(plan.clone()).ok())
+        && plan.country_sensitive
+        && let Some(routed) = plan.country.value.as_deref()
+        && routed != paid_from
+    {
+        let mismatch = format!("country_mismatch: routed {routed}, card {paid_from}");
+        review = Some(match review {
+            Some(first) => format!("{first}; {mismatch}"),
+            None => mismatch,
+        });
+    }
     // The intent of a paid attempt: the first paid attempt pays it; a second is a double payment.
     if transition
         && target == PaymentStatus::Paid
@@ -1493,10 +1723,14 @@ async fn apply_locked(id: i64, update: Update) -> Result<(Applied, Outbox)> {
             None => store::claim_intent_paid(intent_id, id).await?,
         };
         if !won {
-            review = Some(format!(
+            let twice = format!(
                 "intent {} was already paid by another attempt: the customer paid twice",
                 intent.reference
-            ));
+            );
+            review = Some(match review {
+                Some(first) => format!("{first}; {twice}"),
+                None => twice,
+            });
         }
     }
     if let Some(reason) = &review {
@@ -1551,6 +1785,20 @@ async fn apply_locked(id: i64, update: Update) -> Result<(Applied, Outbox)> {
         if let Some(reason) = review {
             outbox.review(&payment, &reason, history).await?;
         }
+    } else if let Some(reason) = review {
+        // Flagged without a status change (the payer's country arrived after the settlement):
+        // the history records why, and the review event is announced.
+        let note = store::record_event(
+            id,
+            Some(current.status),
+            current.status,
+            update.source,
+            update.raw_status.as_deref(),
+            Some(&reason),
+            &update.payload,
+        )
+        .await?;
+        outbox.review(&payment, &reason, note).await?;
     }
     Ok((
         Applied {

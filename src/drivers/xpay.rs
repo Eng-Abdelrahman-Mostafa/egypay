@@ -269,6 +269,7 @@ impl Gateway for XPay {
             signature_covers_outcome: true,
             signed_timestamp: true,
             partial_refunds: true,
+            currencies: crate::gateway::CurrencyFacts::default(),
         }
     }
 

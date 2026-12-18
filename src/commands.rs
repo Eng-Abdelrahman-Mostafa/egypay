@@ -15,6 +15,9 @@ pub fn register(app: &mut Registrar) {
     commands.add::<Reconcile>();
     commands.add::<RetryWebhooks>();
     commands.add::<DeliverOutbox>();
+    commands.add::<SimulateRouting>();
+    commands.add::<ValidateRouting>();
+    commands.add::<ExportRouting>();
 }
 
 /// Payments for the owner `key` (`""`: central), run inside that owner's scope.
@@ -23,12 +26,12 @@ where
     F: AsyncFnOnce(Payments) -> Result<T>,
 {
     let scope = Scope::from(Owner::from_key(key));
-    scope
-        .run(async {
-            let payments = Payments::current().await?.scope(scope.clone());
-            work(payments).await
-        })
-        .await?
+    // Boxed: the payment futures are large, and a command's future lives on the caller's stack.
+    let work = Box::pin(async {
+        let payments = Payments::current().await?.scope(scope.clone());
+        Box::pin(work(payments)).await
+    });
+    Box::pin(scope.run(work)).await?
 }
 
 /// Which scopes a command runs in.
@@ -318,5 +321,197 @@ impl DeliverOutbox {
             }
         }
         Ok(u8::from(failures > 0))
+    }
+}
+
+/// Show which gateways the routing rules pick for a payment, and why. Writes nothing.
+#[derive(Debug, clap::Parser)]
+#[command(name = "egypay:routing:simulate")]
+pub struct SimulateRouting {
+    /// The amount in major units (`1500.00`).
+    #[arg(long)]
+    amount: String,
+    /// The amount's currency.
+    #[arg(long, default_value = "EGP")]
+    currency: String,
+    /// The customer's country (ISO 3166-1 alpha-2), as an explicit signal.
+    #[arg(long)]
+    country: Option<String>,
+    /// The billing country signal.
+    #[arg(long = "billing-country")]
+    billing_country: Option<String>,
+    /// The IP country signal.
+    #[arg(long = "ip-country")]
+    ip_country: Option<String>,
+    /// A customer group (repeatable).
+    #[arg(long = "group")]
+    groups: Vec<String>,
+    /// The channel (`web`, `mobile`, …).
+    #[arg(long)]
+    channel: Option<String>,
+    /// The purpose (`course`, `top_up`, …).
+    #[arg(long)]
+    purpose: Option<String>,
+    /// A method kind the customer asked for (repeatable).
+    #[arg(long = "method")]
+    methods: Vec<String>,
+    /// The tenant to simulate for (default: central). Needs the `tenancy` feature.
+    #[arg(long)]
+    tenant: Option<String>,
+    /// Print the whole decision as JSON (trace included).
+    #[arg(long)]
+    json: bool,
+}
+
+#[laravel::console::command]
+impl SimulateRouting {
+    async fn handle(self, console: &mut Console) -> laravel::Result<u8> {
+        let currency = crate::money::Currency::new(&self.currency.to_ascii_uppercase())?;
+        let amount = crate::money::Money::from_decimal(&self.amount, currency)?;
+        let mut signals = crate::routing::CountrySignals::default();
+        if let Some(country) = &self.country {
+            signals = signals.explicit(country.clone());
+        }
+        if let Some(country) = &self.billing_country {
+            signals = signals.billing(country.clone());
+        }
+        if let Some(country) = &self.ip_country {
+            signals = signals.ip(country.clone());
+        }
+        let mut context = crate::routing::RoutingContext::new(amount)
+            .country_signals(signals)
+            .methods(self.methods.clone());
+        for group in &self.groups {
+            context = context.group(group.clone());
+        }
+        if let Some(channel) = &self.channel {
+            context = context.channel(channel.clone());
+        }
+        if let Some(purpose) = &self.purpose {
+            context = context.purpose(purpose.clone());
+        }
+        let key = self.tenant.clone().unwrap_or_default();
+        let decision = in_owner(&key, async move |payments| {
+            payments.simulate(&context).await
+        })
+        .await?;
+        if self.json {
+            console.line(serde_json::to_string_pretty(&decision).unwrap_or_default());
+            return Ok(u8::from(decision.error.is_some()));
+        }
+        console.line(format!(
+            "{}: rule {} (rules {}), country {}",
+            scope_label(&key),
+            decision.route_rule.as_deref().unwrap_or("(default route)"),
+            decision.rules_hash.get(..12).unwrap_or(""),
+            decision.country.value.as_deref().unwrap_or("unknown"),
+        ));
+        let rows: Vec<[String; 3]> = decision
+            .candidates
+            .iter()
+            .map(|candidate| {
+                [
+                    candidate.gateway.clone(),
+                    format!("{:?}", candidate.role).to_lowercase(),
+                    candidate
+                        .amount
+                        .as_ref()
+                        .map(|amount| format!("{} {}", amount.to_decimal_string(), amount.currency))
+                        .unwrap_or_default(),
+                ]
+            })
+            .collect();
+        console.table(["Gateway", "Role", "Amount"], rows);
+        for dropped in &decision.dropped {
+            console.warn(format!(
+                "dropped {}: {}",
+                dropped.gateway,
+                dropped.reason.as_deref().unwrap_or("")
+            ));
+        }
+        if let Some(error) = &decision.error {
+            console.error(error.clone());
+            return Ok(1);
+        }
+        Ok(0)
+    }
+}
+
+/// Validate the routing rules against each scope's live gateways.
+#[derive(Debug, clap::Parser)]
+#[command(name = "egypay:routing:validate")]
+pub struct ValidateRouting {
+    #[command(flatten)]
+    scope: ScopeSelection,
+}
+
+#[laravel::console::command]
+impl ValidateRouting {
+    async fn handle(self, console: &mut Console) -> laravel::Result<u8> {
+        let mut failed = false;
+        for key in self.scope.keys().await? {
+            match in_owner(&key, async move |payments| {
+                payments.validate_routing_rules().await
+            })
+            .await
+            {
+                Ok(report) => {
+                    for diagnostic in &report.errors {
+                        console.error(format!(
+                            "{}: {} {}: {}",
+                            scope_label(&key),
+                            diagnostic.code,
+                            diagnostic.rule.as_deref().unwrap_or("-"),
+                            diagnostic.message
+                        ));
+                    }
+                    for diagnostic in &report.warnings {
+                        console.warn(format!(
+                            "{}: {} {}: {}",
+                            scope_label(&key),
+                            diagnostic.code,
+                            diagnostic.rule.as_deref().unwrap_or("-"),
+                            diagnostic.message
+                        ));
+                    }
+                    if report.is_ok() {
+                        console.line(format!(
+                            "{}: ok ({} warnings)",
+                            scope_label(&key),
+                            report.warnings.len()
+                        ));
+                    } else {
+                        failed = true;
+                    }
+                }
+                Err(error) => {
+                    console.error(format!("{}: {error}", scope_label(&key)));
+                    failed = true;
+                }
+            }
+        }
+        Ok(u8::from(failed))
+    }
+}
+
+/// Print the rule set that routes exactly as the current (0.2) route does.
+#[derive(Debug, clap::Parser)]
+#[command(name = "egypay:routing:export")]
+pub struct ExportRouting {
+    /// The tenant whose route to export (default: central). Needs the `tenancy` feature.
+    #[arg(long)]
+    tenant: Option<String>,
+}
+
+#[laravel::console::command]
+impl ExportRouting {
+    async fn handle(self, console: &mut Console) -> laravel::Result<u8> {
+        let key = self.tenant.clone().unwrap_or_default();
+        let rules = in_owner(&key, async move |payments| {
+            payments.export_routing_rules().await
+        })
+        .await?;
+        console.line(serde_json::to_string_pretty(&rules).unwrap_or_default());
+        Ok(0)
     }
 }

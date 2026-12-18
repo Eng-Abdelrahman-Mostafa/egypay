@@ -117,6 +117,21 @@ pub struct PaymentNeedsReview {
     pub reason: String,
 }
 
+/// The provider reported a dispute, chargeback or reversal on a payment (Stripe
+/// `charge.dispute.*`, PayPal `PAYMENT.CAPTURE.REVERSED` and `CUSTOMER.DISPUTE.*`). The payment's
+/// status doesn't change (money may come back if the dispute is won); the payment is flagged
+/// `needs_review` and the history records the dispute.
+#[derive(Debug, Clone)]
+#[non_exhaustive]
+pub struct PaymentDisputed {
+    /// The payment.
+    pub payment: PaymentTransaction,
+    /// The dispute.
+    pub dispute: crate::gateway::Dispute,
+    /// The disputed amount, when reported.
+    pub amount: Option<Money>,
+}
+
 /// A webhook passed verification and was stored (before processing).
 #[derive(Debug, Clone)]
 #[non_exhaustive]

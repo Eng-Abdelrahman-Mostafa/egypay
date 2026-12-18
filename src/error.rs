@@ -27,6 +27,8 @@ pub enum Operation {
     ChargeSavedCard,
     /// Send money out (a payout).
     Payout,
+    /// Complete a payment the payer approved (PayPal's capture of an approved order).
+    Complete,
 }
 
 impl Operation {
@@ -44,6 +46,7 @@ impl Operation {
             Self::Return => "return",
             Self::ChargeSavedCard => "charge_saved_card",
             Self::Payout => "payout",
+            Self::Complete => "complete",
         }
     }
 }
@@ -193,6 +196,28 @@ pub enum Error {
     #[error("egypay is misconfigured: {0}")]
     Config(String),
 
+    /// A currency conversion failed (`amount_too_small`, `rate_not_found`, `rounding_necessary`,
+    /// `invalid_rate`, `currency_mismatch`, `refund_exceeds_paid`, `overflow`).
+    #[error("currency conversion failed: {code}")]
+    Fx {
+        /// The wire code.
+        code: String,
+    },
+
+    /// The routing rules don't allow this gateway, method or currency for the intent (wire code
+    /// `not_allowed_by_rules`).
+    #[error("`{gateway}` is not allowed for this payment by the routing rules{}", reason.as_deref().map(|reason| format!(" ({reason})")).unwrap_or_default())]
+    NotAllowed {
+        /// The gateway asked for.
+        gateway: String,
+        /// The rule or reason that excluded it, when known.
+        reason: Option<String>,
+    },
+
+    /// No gateway can take the payment under the routing rules (wire code `no_gateway`).
+    #[error("no gateway can take this payment under the routing rules")]
+    NoGateway,
+
     /// A database, queue or other framework error.
     #[error("{0}")]
     Framework(String),
@@ -244,6 +269,7 @@ impl Error {
             | Self::Unsupported { .. }
             | Self::InvalidRequest(_)
             | Self::CircuitOpen { .. }
+            | Self::Fx { .. }
             | Self::Unavailable { .. } => true,
             Self::Http {
                 connected, timeout, ..
@@ -280,7 +306,10 @@ impl Error {
             | Self::Decode { .. }
             | Self::Unsupported { .. }
             | Self::Unavailable { .. } => 400,
-            Self::CircuitOpen { .. } => 503,
+            // A verification key couldn't be fetched: the provider retries later.
+            Self::CircuitOpen { .. } | Self::Http { .. } => 503,
+            Self::Fx { .. } | Self::NoGateway => 422,
+            Self::NotAllowed { .. } => 403,
             Self::IdempotencyConflict(_) | Self::InvalidState { .. } => 409,
             _ => 500,
         }

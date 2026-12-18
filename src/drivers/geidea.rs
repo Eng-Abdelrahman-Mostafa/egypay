@@ -207,6 +207,7 @@ impl Gateway for Geidea {
             signature_covers_outcome: false,
             signed_timestamp: false,
             partial_refunds: true,
+            currencies: crate::gateway::CurrencyFacts::default(),
         }
     }
 

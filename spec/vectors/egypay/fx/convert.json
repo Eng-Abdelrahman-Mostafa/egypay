@@ -1,0 +1,400 @@
+{
+  "format": "1",
+  "suite": "egypay.fx.convert",
+  "operation": "fx.convert",
+  "profile": "core",
+  "cases": [
+    {
+      "id": "egypay.fx.convert.egp_usd_half_up",
+      "input": {
+        "base": {
+          "minor": "100000",
+          "currency": "EGP"
+        },
+        "rate": {
+          "from": "EGP",
+          "to": "USD",
+          "rate": "1",
+          "per": "48.25"
+        },
+        "rounding": "half_up",
+        "markup_bps": "0",
+        "step": "1"
+      },
+      "expected": {
+        "minor": "2073",
+        "currency": "USD"
+      }
+    },
+    {
+      "id": "egypay.fx.convert.egp_usd_half_even",
+      "input": {
+        "base": {
+          "minor": "100000",
+          "currency": "EGP"
+        },
+        "rate": {
+          "from": "EGP",
+          "to": "USD",
+          "rate": "1",
+          "per": "48.25"
+        },
+        "rounding": "half_even",
+        "markup_bps": "0",
+        "step": "1"
+      },
+      "expected": {
+        "minor": "2073",
+        "currency": "USD"
+      }
+    },
+    {
+      "id": "egypay.fx.convert.egp_usd_floor",
+      "input": {
+        "base": {
+          "minor": "100000",
+          "currency": "EGP"
+        },
+        "rate": {
+          "from": "EGP",
+          "to": "USD",
+          "rate": "1",
+          "per": "48.25"
+        },
+        "rounding": "floor",
+        "markup_bps": "0",
+        "step": "1"
+      },
+      "expected": {
+        "minor": "2072",
+        "currency": "USD"
+      }
+    },
+    {
+      "id": "egypay.fx.convert.egp_usd_ceiling",
+      "input": {
+        "base": {
+          "minor": "100000",
+          "currency": "EGP"
+        },
+        "rate": {
+          "from": "EGP",
+          "to": "USD",
+          "rate": "1",
+          "per": "48.25"
+        },
+        "rounding": "ceiling",
+        "markup_bps": "0",
+        "step": "1"
+      },
+      "expected": {
+        "minor": "2073",
+        "currency": "USD"
+      }
+    },
+    {
+      "id": "egypay.fx.convert.tie_half_up",
+      "input": {
+        "base": {
+          "minor": "25",
+          "currency": "EGP"
+        },
+        "rate": {
+          "from": "EGP",
+          "to": "USD",
+          "rate": "1",
+          "per": "50"
+        },
+        "rounding": "half_up",
+        "markup_bps": "0",
+        "step": "1"
+      },
+      "expected": {
+        "minor": "1",
+        "currency": "USD"
+      }
+    },
+    {
+      "id": "egypay.fx.convert.tie_half_even_down",
+      "input": {
+        "base": {
+          "minor": "25",
+          "currency": "EGP"
+        },
+        "rate": {
+          "from": "EGP",
+          "to": "USD",
+          "rate": "1",
+          "per": "50"
+        },
+        "rounding": "half_even",
+        "markup_bps": "0",
+        "step": "1"
+      },
+      "expected": {
+        "error": "amount_too_small"
+      }
+    },
+    {
+      "id": "egypay.fx.convert.tie_half_down",
+      "input": {
+        "base": {
+          "minor": "25",
+          "currency": "EGP"
+        },
+        "rate": {
+          "from": "EGP",
+          "to": "USD",
+          "rate": "1",
+          "per": "50"
+        },
+        "rounding": "half_down",
+        "markup_bps": "0",
+        "step": "1"
+      },
+      "expected": {
+        "error": "amount_too_small"
+      }
+    },
+    {
+      "id": "egypay.fx.convert.tie_half_even_up",
+      "input": {
+        "base": {
+          "minor": "75",
+          "currency": "EGP"
+        },
+        "rate": {
+          "from": "EGP",
+          "to": "USD",
+          "rate": "1",
+          "per": "50"
+        },
+        "rounding": "half_even",
+        "markup_bps": "0",
+        "step": "1"
+      },
+      "expected": {
+        "minor": "2",
+        "currency": "USD"
+      }
+    },
+    {
+      "id": "egypay.fx.convert.egp_kwd_three_decimals",
+      "input": {
+        "base": {
+          "minor": "500000",
+          "currency": "EGP"
+        },
+        "rate": {
+          "from": "EGP",
+          "to": "KWD",
+          "rate": "1",
+          "per": "160.123"
+        },
+        "rounding": "half_up",
+        "markup_bps": "0",
+        "step": "1"
+      },
+      "expected": {
+        "minor": "31226",
+        "currency": "KWD"
+      }
+    },
+    {
+      "id": "egypay.fx.convert.egp_kwd_step_10",
+      "input": {
+        "base": {
+          "minor": "500000",
+          "currency": "EGP"
+        },
+        "rate": {
+          "from": "EGP",
+          "to": "KWD",
+          "rate": "1",
+          "per": "160.123"
+        },
+        "rounding": "half_up",
+        "markup_bps": "0",
+        "step": "10"
+      },
+      "expected": {
+        "minor": "31230",
+        "currency": "KWD"
+      }
+    },
+    {
+      "id": "egypay.fx.convert.egp_jpy_zero_decimals",
+      "input": {
+        "base": {
+          "minor": "100000",
+          "currency": "EGP"
+        },
+        "rate": {
+          "from": "EGP",
+          "to": "JPY",
+          "rate": "3.0987",
+          "per": "1"
+        },
+        "rounding": "half_up",
+        "markup_bps": "0",
+        "step": "1"
+      },
+      "expected": {
+        "minor": "3099",
+        "currency": "JPY"
+      }
+    },
+    {
+      "id": "egypay.fx.convert.markup_inside_rounding",
+      "input": {
+        "base": {
+          "minor": "100000",
+          "currency": "EGP"
+        },
+        "rate": {
+          "from": "EGP",
+          "to": "USD",
+          "rate": "1",
+          "per": "48.25"
+        },
+        "rounding": "half_up",
+        "markup_bps": "250",
+        "step": "1"
+      },
+      "expected": {
+        "minor": "2124",
+        "currency": "USD"
+      }
+    },
+    {
+      "id": "egypay.fx.convert.per_100_quote",
+      "input": {
+        "base": {
+          "minor": "100000",
+          "currency": "JPY"
+        },
+        "rate": {
+          "from": "JPY",
+          "to": "USD",
+          "rate": "0.6612",
+          "per": "100"
+        },
+        "rounding": "half_up",
+        "markup_bps": "0",
+        "step": "1"
+      },
+      "expected": {
+        "minor": "66120",
+        "currency": "USD"
+      }
+    },
+    {
+      "id": "egypay.fx.convert.identity_no_rounding",
+      "input": {
+        "base": {
+          "minor": "123456",
+          "currency": "EGP"
+        },
+        "rate": {
+          "from": "EGP",
+          "to": "EGP",
+          "rate": "1",
+          "per": "1"
+        },
+        "rounding": "unnecessary",
+        "markup_bps": "0",
+        "step": "1"
+      },
+      "expected": {
+        "minor": "123456",
+        "currency": "EGP"
+      }
+    },
+    {
+      "id": "egypay.fx.convert.unnecessary_fails",
+      "input": {
+        "base": {
+          "minor": "100000",
+          "currency": "EGP"
+        },
+        "rate": {
+          "from": "EGP",
+          "to": "USD",
+          "rate": "1",
+          "per": "48.25"
+        },
+        "rounding": "unnecessary",
+        "markup_bps": "0",
+        "step": "1"
+      },
+      "expected": {
+        "error": "rounding_necessary"
+      }
+    },
+    {
+      "id": "egypay.fx.convert.usd_eur",
+      "input": {
+        "base": {
+          "minor": "1999",
+          "currency": "USD"
+        },
+        "rate": {
+          "from": "USD",
+          "to": "EUR",
+          "rate": "0.9231",
+          "per": "1"
+        },
+        "rounding": "half_up",
+        "markup_bps": "0",
+        "step": "1"
+      },
+      "expected": {
+        "minor": "1845",
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "egypay.fx.convert.sar_usd_carry",
+      "input": {
+        "base": {
+          "minor": "37500",
+          "currency": "SAR"
+        },
+        "rate": {
+          "from": "SAR",
+          "to": "USD",
+          "rate": "0.26666",
+          "per": "1"
+        },
+        "rounding": "half_up",
+        "markup_bps": "0",
+        "step": "1"
+      },
+      "expected": {
+        "minor": "10000",
+        "currency": "USD"
+      }
+    },
+    {
+      "id": "egypay.fx.convert.non_positive_rate",
+      "input": {
+        "base": {
+          "minor": "100",
+          "currency": "EGP"
+        },
+        "rate": {
+          "from": "EGP",
+          "to": "USD",
+          "rate": "0",
+          "per": "1"
+        },
+        "rounding": "half_up",
+        "markup_bps": "0",
+        "step": "1"
+      },
+      "expected": {
+        "error": "invalid_rate"
+      }
+    }
+  ]
+}

@@ -6,6 +6,143 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-18
+
+Stripe and PayPal drivers, routing rules, multi-currency with locked exchange rates, and the move
+to laravel-rust 0.4. Additive migrations; without routing rules, routing behaves exactly as in
+0.2. See [Upgrading from 0.2](#upgrading-from-02).
+
+### Added
+
+- **Stripe** (`stripe`): Checkout Sessions (hosted, or embedded with `ui_mode`), inquiry by
+  session or PaymentIntent, partial refunds, void, manual capture, cancel (expire) of unpaid
+  sessions, saved cards (`setup_future_usage=off_session` with a Stripe customer) and off-session
+  charges, disputes. Every call pins `Stripe-Version: 2026-12-16.endive` (`api_version`) and sends
+  a deterministic `Idempotency-Key`. Webhooks: `Stripe-Signature` with a 300-second tolerance in
+  both directions and several secrets while rolling; thin events and events from another API
+  release train are refused. A live key in sandbox mode (or the reverse) is refused.
+- **PayPal** (`paypal`, Cargo feature `paypal`, on by default): Orders v2 with redirect approval
+  and a capture egypay makes once, inquiry, partial refunds, vaulted PayPal wallets (`vault`),
+  disputes and reversals. OAuth tokens are cached per host and credentials. Webhooks are verified
+  locally (CRC-32 of the body, RSA-SHA256 with the certificate from an allow-listed PayPal host,
+  `cert_hosts`) or with PayPal's verify API (`verify=postback`); a certificate URL outside the
+  allow-list is refused without being fetched, a failed fetch answers 503.
+- **Completion step**: `Gateway::complete` and `Inquiry::completion`. A payment the payer
+  approved but the merchant must complete (PayPal's capture) is completed once, from the return,
+  the webhook or reconciliation: claimed on the attempt, sent outside any transaction with a key
+  derived from the reference, never for an intent already paid.
+- **Asynchronous webhook verification**: `Gateway::verify_webhook`, `claims_webhook` (the single
+  callback URL asks each gateway whether a request is its own before verifying) and
+  `webhook_tolerance` (a driver's default replay window); `KeyStore` (`Egypay::set_key_store`)
+  fetches and caches signing certificates.
+- **Routing rules** (`egypay::routing`): `route` and `constrain` rules over the customer's
+  country, billing, phone and IP country, amount, currency, methods, customer id, groups and
+  returning flag, tenant id, plan and type, channel, purpose, on-behalf-of, metadata and time;
+  operators `eq`, `ne`, `in`, `not_in`, `intersects`, `disjoint`, `contains_all`, `between`,
+  `exists`, `missing`, `any`, `time`; `all`/`any`/`not`. Sources: code (`StaticRules`), the
+  environment (`EGYPAY_ROUTING_RULES`, `_PATH`), the `routing_rules` setting and the new
+  `payment_routing_rules` table (`EGYPAY_ROUTING_RULES_TABLE`). `checkout_routed`, `options` and
+  `execute` follow them; `checkout_routed_with` takes an explicit `RoutingContext`.
+- **Decision and trace**: each intent stores its decision once (matched rules, candidates with
+  their currency, amount and rate, dropped gateways with a reason, the resolved country and a
+  condition-by-condition trace, `rules_hash`): `Payments::decision`, `refresh_decision`,
+  `simulate`. `execute` refuses a gateway the decision doesn't allow (`Error::NotAllowed`).
+- **Multi-currency** (`egypay::fx`): the intent keeps the base amount and each attempt may be
+  charged in a presentment currency; exact conversion with one rounding to the gateway's step;
+  quotes locked per intent and currency in `payment_fx_quotes` (`EGYPAY_FX_QUOTE_TTL`); rates from
+  `StaticRates` (`EGYPAY_FX_RATES`) or, with `money`, `MoneyRates` over a laravel-rust-moneyable
+  rate provider; `Payments::refund_in_base`. Attempts record what the provider settled and what
+  the customer paid in their own currency.
+- **Country signals**: `CountrySignals` (explicit, billing, phone, IP), `from_headers` for a
+  declared `TrustedEdge` only, `XX`/`T1` handling. A `country_sensitive` route flags a payment
+  for review when the card's country contradicts the routed country.
+- **Validation and tools**: `routing::validate` (errors and warnings against the live gateways),
+  `egypay:routing:validate`, `egypay:routing:simulate`, `egypay:routing:export`; opt-in admin
+  routes (`EGYPAY_ROUTING_ADMIN_ROUTES`) to simulate, validate, list and store rules, refused until
+  the application installs a gate (`Egypay::set_routing_admin_gate`).
+- `PaymentDisputed`: Stripe disputes, PayPal disputes and reversals, once per provider event; the
+  payment is flagged for review and its status doesn't change.
+- `PaymentMethod::{PayPal, GooglePay, Link}`; `Capabilities::currencies` (`CurrencyFacts`:
+  presentable currencies, documented minimums, rounding steps); `Gateway::charge_saved` (receives
+  the saved card with its provider customer); saved cards record the provider's customer and kind;
+  `EGYPAY_<DRIVER>_LIMITS_CURRENCY`.
+- **Language-neutral specification** in `spec/`: JSON Schemas for rule sets, patches and routing
+  contexts (`spec/schemas/`), and conformance vectors (`spec/vectors/egypay/`) for rule
+  evaluation, merging, validation, country resolution, conversion, refund shares and the Stripe
+  and PayPal signatures, run by `tests/conformance.rs`. The PayPal vectors are signed with a
+  self-signed test certificate made with openssl, whose key was discarded.
+- Testing: Stripe and PayPal fixtures for `testing::fake_provider`, `testing::signed_webhook` for
+  Stripe, and for PayPal `testing::paypal_delivery` (signed deliveries), `paypal_test_keys` and
+  `sign_paypal_webhook` (sign with your own test key).
+- `docs/ROUTING.md`.
+
+### Changed
+
+- **laravel-rust 0.4.0** (exact), laravel-rust-tenants 0.5 (`tenancy`), laravel-rust-moneyable
+  0.2 (`money`).
+- The default features are `postgres` and `paypal`.
+- The webhook replay window: a driver's `webhook_tolerance` option, else
+  `EGYPAY_WEBHOOK_TOLERANCE` when set, else the driver's default (XPay and Stripe 5 minutes,
+  PayPal 4 days, others none).
+- A webhook that settles a routed payment, or one that saves a card, is followed by one
+  best-effort inquiry for the details its signature doesn't carry (card country, saved card,
+  settled amount); the settlement never waits for it.
+
+### Decisions
+
+The design's open questions, as decided:
+
+- Conversions round **half-up** to each gateway's minor-unit step; a positive amount that rounds
+  to zero is an error (`amount_too_small`), never a free payment.
+- Exchange rates are **locked 30 minutes** per intent and currency; a route rule may add a spread
+  (`markup_bps`, default `EGYPAY_FX_MARKUP_BPS`, itself 0).
+- An **unknown attribute** makes every operator false except `missing`: a rule on the country
+  doesn't match a customer whose country is unknown.
+- **Layering**: locked central rules, then the tenant's rules, then unlocked central rules.
+- **Disputes** dispatch `PaymentDisputed` (Stripe disputes, PayPal disputes and reversals).
+- **Per-rule locks inside the settings payload**: supported. A central `routing_rules` setting
+  locked as a whole locks all its rules; a rule's own `"locked": true` locks it alone.
+- **Stripe and PayPal stay generic**: no merchant country is assumed; the README explains the
+  limits for Egyptian businesses.
+
+### Differences from the design
+
+- The simulate command prints the whole decision with `--json`; `--verbose` is reserved by the
+  framework's console.
+- The admin gate returns the actor's name (or `None`); the name is stored as `updated_by`.
+- Rules are validated against gateway facts by `egypay:routing:validate`, before a rule is stored
+  and by the admin routes, not at boot; a configuration document that doesn't parse fails closed
+  (every rules-routed checkout errors until it is fixed). Rules are read per decision, not cached.
+- Saved cards extend `CardToken` and `SavedCard` (provider customer, kind) instead of a new
+  `SavedInstrument` type; `Gateway::charge_saved` is added beside `charge_saved_card`.
+- `Gateway::complete` takes no idempotency key: drivers derive it from the reference.
+- The table source is opt-in (`EGYPAY_ROUTING_RULES_TABLE`), so applications without it run no
+  extra query.
+- PayPal's replay-window option is named `webhook_tolerance`, like every driver's.
+- PayPal's `DUPLICATE_INVOICE_ID` on create is treated as "the order may exist" (no failover).
+
+## Upgrading from 0.2
+
+1. Upgrade the framework: `laravel-rust = "=0.4.0"`; with `tenancy`, `laravel-rust-tenants = "0.5"`;
+   with `money`, `money = { package = "laravel-rust-moneyable", version = "0.2" }`.
+2. `egypay = "0.3"`. If you set `default-features = false`, add `"paypal"` to use PayPal.
+3. Run `migrate` (central, and each tenant database with `EGYPAY_STORAGE=scoped`). The four
+   migrations only add columns and tables: the routing decision on intents; base amount, quote,
+   routing rule, settled and customer-paid amounts, payer country and the completion claim on
+   attempts; the base share of refunds; the provider customer and kind of saved cards;
+   `payment_fx_quotes`, `payment_provider_customers` and `payment_routing_rules`. Existing rows
+   keep working; old intents are decided the first time they are used, if you add rules.
+4. Nothing else changes until you add routing rules: without rules, routing, the picker and
+   failover behave exactly as in 0.2.
+5. Code matching exhaustively on `egypay` enums already needed a wildcard (they are
+   `#[non_exhaustive]`); new variants are `PaymentMethod::{PayPal, GooglePay, Link}` and
+   `WebhookKind::{Refund, Dispute}`.
+6. To add Stripe or PayPal, set their keys (`EGYPAY_STRIPE_SECRET_KEY`,
+   `EGYPAY_STRIPE_WEBHOOK_SECRET`; `EGYPAY_PAYPAL_CLIENT_ID`, `EGYPAY_PAYPAL_CLIENT_SECRET`,
+   `EGYPAY_PAYPAL_WEBHOOK_ID`) and point their webhooks at `/egypay/webhooks/stripe` and
+   `/egypay/webhooks/paypal`. Install exchange rates (`EGYPAY_FX_RATES` or `set_rates`) before
+   routing to a gateway in another currency.
+
 ## [0.2.1] - 2026-12-18
 
 A MyFatoorah driver and saved cards on Kashier. No breaking changes; no migrations.

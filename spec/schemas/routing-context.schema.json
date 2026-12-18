@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/spec/schemas/routing-context.schema.json",
+  "type": "object",
+  "required": [
+    "amount"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "amount": {
+      "$ref": "routing-rule-set.schema.json#/$defs/money"
+    },
+    "methods": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "country_signals": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "explicit": {
+          "type": "string"
+        },
+        "billing": {
+          "type": "string"
+        },
+        "ip": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
+        }
+      }
+    },
+    "country_precedence": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "explicit",
+          "billing",
+          "phone",
+          "ip"
+        ]
+      }
+    },
+    "customer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "returning": {
+          "type": "boolean"
+        }
+      }
+    },
+    "scope": {
+      "type": "string"
+    },
+    "tenant": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "channel": {
+      "type": "string"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "on_behalf_of": {
+      "type": "boolean"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "title": "egypay routing context"
+}

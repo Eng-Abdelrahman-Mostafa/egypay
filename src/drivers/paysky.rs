@@ -128,6 +128,7 @@ impl Gateway for PaySky {
             signature_covers_outcome: false,
             signed_timestamp: false,
             partial_refunds: false,
+            currencies: crate::gateway::CurrencyFacts::default(),
         }
     }
 

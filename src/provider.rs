@@ -144,9 +144,15 @@ impl ServiceProvider for EgypayServiceProvider {
             .cloned()
             .unwrap_or_default();
         if self.routes && config.routes {
-            let prefix = config.prefix;
+            let prefix = config.prefix.clone();
             app.routing()
                 .routes(move |router| crate::routes::routes_with_prefix(router, &prefix));
+        }
+        if self.routes && config.routing.admin_routes {
+            let prefix = config.prefix;
+            app.routing().routes(move |router| {
+                crate::routing_admin::routes_with_prefix(router, &prefix);
+            });
         }
     }
 }

@@ -259,6 +259,7 @@ impl Gateway for FakeGateway {
             signature_covers_outcome: true,
             signed_timestamp: false,
             partial_refunds: true,
+            currencies: crate::gateway::CurrencyFacts::default(),
         }
     }
 

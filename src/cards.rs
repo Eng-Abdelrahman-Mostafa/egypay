@@ -51,6 +51,10 @@ pub struct SavedCard {
     pub created_at: Option<laravel::time::Timestamp>,
     /// Updated.
     pub updated_at: Option<laravel::time::Timestamp>,
+    /// The provider's customer the instrument belongs to (needed to charge it at Stripe).
+    pub provider_customer: Option<String>,
+    /// `card`, or another saved instrument kind (`paypal`).
+    pub kind: String,
 }
 
 fn customer_id(payment: &PaymentTransaction) -> Option<String> {
@@ -108,11 +112,55 @@ pub(crate) async fn remember(payment: &PaymentTransaction, card: &CardToken) -> 
                 .set("expiry_month", card.expiry_month.map(i64::from))
                 .set("expiry_year", card.expiry_year.map(i64::from))
                 .set("is_default", false)
+                .set("provider_customer", card.provider_customer.clone())
+                .set("kind", card.kind.clone())
+                .set("created_at", now)
+                .set("updated_at", now),
+        )
+        .await?;
+    if let Some(provider_customer) = &card.provider_customer {
+        remember_provider_customer(payment, provider_customer).await?;
+    }
+    Ok(())
+}
+
+/// Keep the provider's customer id for one of your customers (first one wins).
+pub(crate) async fn remember_provider_customer(
+    payment: &PaymentTransaction,
+    provider_customer: &str,
+) -> Result<()> {
+    let Some(customer) = customer_id(payment) else {
+        return Ok(());
+    };
+    let now = store::now();
+    store::table(store::PROVIDER_CUSTOMERS)
+        .insert_or_ignore(
+            Values::new()
+                .set("tenant_id", payment.tenant_id.clone())
+                .set("provider", payment.provider.clone())
+                .set("customer", customer)
+                .set("provider_customer_id", provider_customer.to_owned())
                 .set("created_at", now)
                 .set("updated_at", now),
         )
         .await?;
     Ok(())
+}
+
+/// The provider's customer id kept for `customer`, if any.
+pub(crate) async fn provider_customer(
+    tenant_id: &str,
+    provider: &str,
+    customer: &str,
+) -> Result<Option<String>> {
+    Ok(store::table(store::PROVIDER_CUSTOMERS)
+        .filter(
+            col("tenant_id").eq(tenant_id.to_owned())
+                & col("provider").eq(provider.to_owned())
+                & col("customer").eq(customer.to_owned()),
+        )
+        .value::<String>("provider_customer_id")
+        .await?)
 }
 
 /// Whether `payment` already saved a card.
@@ -212,8 +260,21 @@ impl Payments {
         let token = crate::crypt::app_encrypter()?
             .decrypt_string(card.token.as_deref().unwrap_or_default())
             .map_err(|error| Error::Config(format!("cannot decrypt a card token: {error}")))?;
+        let mut instrument = CardToken::new(token).kind(card.kind.clone());
+        instrument
+            .provider_customer
+            .clone_from(&card.provider_customer);
+        instrument.last_four.clone_from(&card.last_four);
+        instrument.brand.clone_from(&card.brand);
         let owner = self.owner();
-        self.start(&owner, &card.provider, request, None, Some(&token))
-            .await
+        Box::pin(self.start(
+            &owner,
+            &card.provider,
+            request,
+            None,
+            Some(&instrument),
+            None,
+        ))
+        .await
     }
 }

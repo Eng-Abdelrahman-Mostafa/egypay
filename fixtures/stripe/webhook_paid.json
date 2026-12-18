@@ -1,0 +1,22 @@
+{
+  "id": "evt_test_fixture_paid",
+  "object": "event",
+  "api_version": "2026-12-16.endive",
+  "created": 1797588000,
+  "type": "checkout.session.completed",
+  "livemode": false,
+  "data": {
+    "object": {
+      "id": "cs_test_fixture",
+      "object": "checkout.session",
+      "mode": "payment",
+      "status": "complete",
+      "payment_status": "paid",
+      "amount_total": 2073,
+      "currency": "usd",
+      "client_reference_id": "pay_fixture",
+      "metadata": { "egypay_reference": "pay_fixture" },
+      "payment_intent": "pi_test_fixture"
+    }
+  }
+}

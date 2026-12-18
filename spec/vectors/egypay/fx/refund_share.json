@@ -1,0 +1,180 @@
+{
+  "format": "1",
+  "suite": "egypay.fx.refund_share",
+  "operation": "fx.refund_share",
+  "profile": "core",
+  "cases": [
+    {
+      "id": "egypay.fx.refund_share.half",
+      "input": {
+        "base_total": {
+          "minor": "100000",
+          "currency": "EGP"
+        },
+        "presentment_total": {
+          "minor": "2073",
+          "currency": "USD"
+        },
+        "base_refund": {
+          "minor": "50000",
+          "currency": "EGP"
+        },
+        "base_refunded_before": {
+          "minor": "0",
+          "currency": "EGP"
+        },
+        "presentment_refunded_before": {
+          "minor": "0",
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "minor": "1037",
+        "currency": "USD"
+      }
+    },
+    {
+      "id": "egypay.fx.refund_share.second_half_takes_remainder",
+      "input": {
+        "base_total": {
+          "minor": "100000",
+          "currency": "EGP"
+        },
+        "presentment_total": {
+          "minor": "2073",
+          "currency": "USD"
+        },
+        "base_refund": {
+          "minor": "50000",
+          "currency": "EGP"
+        },
+        "base_refunded_before": {
+          "minor": "50000",
+          "currency": "EGP"
+        },
+        "presentment_refunded_before": {
+          "minor": "1037",
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "minor": "1036",
+        "currency": "USD"
+      }
+    },
+    {
+      "id": "egypay.fx.refund_share.quarter",
+      "input": {
+        "base_total": {
+          "minor": "100000",
+          "currency": "EGP"
+        },
+        "presentment_total": {
+          "minor": "2073",
+          "currency": "USD"
+        },
+        "base_refund": {
+          "minor": "25000",
+          "currency": "EGP"
+        },
+        "base_refunded_before": {
+          "minor": "0",
+          "currency": "EGP"
+        },
+        "presentment_refunded_before": {
+          "minor": "0",
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "minor": "518",
+        "currency": "USD"
+      }
+    },
+    {
+      "id": "egypay.fx.refund_share.full",
+      "input": {
+        "base_total": {
+          "minor": "100000",
+          "currency": "EGP"
+        },
+        "presentment_total": {
+          "minor": "2073",
+          "currency": "USD"
+        },
+        "base_refund": {
+          "minor": "100000",
+          "currency": "EGP"
+        },
+        "base_refunded_before": {
+          "minor": "0",
+          "currency": "EGP"
+        },
+        "presentment_refunded_before": {
+          "minor": "0",
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "minor": "2073",
+        "currency": "USD"
+      }
+    },
+    {
+      "id": "egypay.fx.refund_share.exceeds_remaining",
+      "input": {
+        "base_total": {
+          "minor": "100000",
+          "currency": "EGP"
+        },
+        "presentment_total": {
+          "minor": "2073",
+          "currency": "USD"
+        },
+        "base_refund": {
+          "minor": "60000",
+          "currency": "EGP"
+        },
+        "base_refunded_before": {
+          "minor": "50000",
+          "currency": "EGP"
+        },
+        "presentment_refunded_before": {
+          "minor": "1037",
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "error": "refund_exceeds_paid"
+      }
+    },
+    {
+      "id": "egypay.fx.refund_share.currency_mismatch",
+      "input": {
+        "base_total": {
+          "minor": "100000",
+          "currency": "EGP"
+        },
+        "presentment_total": {
+          "minor": "2073",
+          "currency": "USD"
+        },
+        "base_refund": {
+          "minor": "100",
+          "currency": "USD"
+        },
+        "base_refunded_before": {
+          "minor": "0",
+          "currency": "EGP"
+        },
+        "presentment_refunded_before": {
+          "minor": "0",
+          "currency": "USD"
+        }
+      },
+      "expected": {
+        "error": "currency_mismatch"
+      }
+    }
+  ]
+}

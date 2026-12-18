@@ -24,6 +24,25 @@
 //! [`Capabilities::methods`]: crate::gateway::Capabilities::methods
 //! [`Error::allows_failover`]: crate::Error::allows_failover
 
+pub mod context;
+pub mod evaluate;
+pub mod merge;
+pub mod rules;
+pub mod sources;
+pub mod validate;
+
+pub use context::{CountryResolution, CountrySignals, CountrySource, RoutingContext, TrustedEdge};
+pub use evaluate::{
+    Candidate, Decision, EvaluateOptions, GatewayFact, GatewayFacts, Limit, Plan, Role, evaluate,
+    plan, refilter,
+};
+pub use merge::{Diagnostic, LayerOwner, MergedRules, RuleLayer, merge};
+pub use rules::{Rule, RuleKind, RuleSet, attr};
+pub use sources::{
+    ConfigRules, DatabaseRules, RulesSource, RulesSources, SettingsRules, StaticRules,
+};
+pub use validate::{Report, validate, validate_json};
+
 use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -128,6 +147,15 @@ pub struct GatewayOption {
     pub provider_charge: Option<Money>,
     /// The provider's name for the method, when it lists its own methods.
     pub provider_label: Option<String>,
+    /// For an option in another currency than the intent: the intent amount it collects.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub base_amount: Option<Money>,
+    /// The locked exchange rate behind `total`, when converted.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rate: Option<crate::fx::Rate>,
+    /// `route` (the rules' route) or `picker_only`, when routing rules decided.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub role: Option<Role>,
 }
 
 /// A customer's choice from the picker, for [`Payments::execute`](crate::Payments::execute).
@@ -188,6 +216,21 @@ pub struct SkippedGateway {
 /// [`Error::Unavailable`] (disabled, method, currency or amount out of range) or
 /// [`Error::NotConfigured`] (required credentials missing).
 pub fn availability(driver: &Driver, amount: &Money, methods: &[&str]) -> Result<()> {
+    availability_with(driver, amount, methods, true)
+}
+
+/// [`availability`], optionally without the `min_minor`/`max_minor` options (a rules decision
+/// applied per-currency limits already).
+///
+/// # Errors
+///
+/// As [`availability`].
+pub fn availability_with(
+    driver: &Driver,
+    amount: &Money,
+    methods: &[&str],
+    check_limits: bool,
+) -> Result<()> {
     let config = driver.config();
     let unavailable = |reason: String| Error::Unavailable {
         driver: config.name.clone(),
@@ -220,6 +263,23 @@ pub fn availability(driver: &Driver, amount: &Money, methods: &[&str]) -> Result
     let code = amount.currency.code();
     if !currencies.is_empty() && !currencies.iter().any(|currency| currency == code) {
         return Err(unavailable(format!("does not take {code}")));
+    }
+    let facts = driver.capabilities().currencies;
+    if let Some(taken) = &facts.currencies
+        && !taken.iter().any(|currency| currency == code)
+    {
+        return Err(unavailable(format!("does not take {code}")));
+    }
+    if let Some(min) = facts.minimums.get(code)
+        && amount.minor < *min
+    {
+        return Err(unavailable(format!(
+            "below the provider's minimum of {}",
+            Money::new(*min, amount.currency.clone()).to_decimal_string()
+        )));
+    }
+    if !check_limits {
+        return Ok(());
     }
     if let Some(min) = config.min_minor()
         && amount.minor < min

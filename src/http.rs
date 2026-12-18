@@ -165,6 +165,21 @@ impl<'a> Http<'a> {
         .await
     }
 
+    /// `POST` a form-encoded body (`application/x-www-form-urlencoded`).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] when the provider can't be reached.
+    pub async fn post_form(
+        &self,
+        url: &str,
+        headers: &[(&str, String)],
+        form: &[(String, String)],
+    ) -> Result<HttpResponse> {
+        self.send(self.prepare(client::post(url), headers).form(form), false)
+            .await
+    }
+
     /// `PUT` a JSON body.
     ///
     /// # Errors

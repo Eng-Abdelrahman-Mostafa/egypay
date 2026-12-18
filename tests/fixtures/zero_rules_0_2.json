@@ -1,0 +1,2597 @@
+{
+  "picker_200": [
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "card",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "wallet",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "fawry_reference",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "kiosk",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "bnpl",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "meeza",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "card",
+      "total": {
+        "minor": 20500,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 500,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20500,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 410,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 20090,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "EGP"
+      },
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "wallet",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "EGP"
+      },
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "fawry_reference",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "EGP"
+      },
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "kiosk",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "EGP"
+      },
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "bnpl",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "EGP"
+      },
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "meeza",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "EGP"
+      },
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "extra",
+      "driver": "fake",
+      "label": "extra",
+      "logo": "fake",
+      "method": "card",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "card",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "wallet",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "fawry_reference",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "kiosk",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "bnpl",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "meeza",
+      "total": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 20000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 400,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 19600,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    }
+  ],
+  "picker_500": [
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "card",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "wallet",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "fawry_reference",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "kiosk",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "bnpl",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "meeza",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "card",
+      "total": {
+        "minor": 50500,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 500,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50500,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1010,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49490,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "EGP"
+      },
+      "available": false,
+      "reason": "payment driver `backup` is not available: above the maximum of 300.00",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "wallet",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "EGP"
+      },
+      "available": false,
+      "reason": "payment driver `backup` is not available: above the maximum of 300.00",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "fawry_reference",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "EGP"
+      },
+      "available": false,
+      "reason": "payment driver `backup` is not available: above the maximum of 300.00",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "kiosk",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "EGP"
+      },
+      "available": false,
+      "reason": "payment driver `backup` is not available: above the maximum of 300.00",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "bnpl",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "EGP"
+      },
+      "available": false,
+      "reason": "payment driver `backup` is not available: above the maximum of 300.00",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "meeza",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "EGP"
+      },
+      "available": false,
+      "reason": "payment driver `backup` is not available: above the maximum of 300.00",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "extra",
+      "driver": "fake",
+      "label": "extra",
+      "logo": "fake",
+      "method": "card",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "card",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "wallet",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "fawry_reference",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "kiosk",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "bnpl",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "meeza",
+      "total": {
+        "minor": 50000,
+        "currency": "EGP"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "EGP"
+      },
+      "fees": {
+        "gross": {
+          "minor": 50000,
+          "currency": "EGP"
+        },
+        "gateway_cost": {
+          "minor": 1000,
+          "currency": "EGP"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "EGP"
+        },
+        "net": {
+          "minor": 49000,
+          "currency": "EGP"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    }
+  ],
+  "picker_usd": [
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "card",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "wallet",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "fawry_reference",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "kiosk",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "bnpl",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "fake",
+      "driver": "fake",
+      "label": "fake",
+      "logo": "fake",
+      "method": "meeza",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "card",
+      "total": {
+        "minor": 1500,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 500,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1500,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 30,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 1470,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "USD"
+      },
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "wallet",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "USD"
+      },
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "fawry_reference",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "USD"
+      },
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "kiosk",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "USD"
+      },
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "bnpl",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "USD"
+      },
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "backup",
+      "driver": "fake",
+      "label": "Backup cards",
+      "logo": "fake",
+      "method": "meeza",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": {
+        "minor": 30000,
+        "currency": "USD"
+      },
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "extra",
+      "driver": "fake",
+      "label": "extra",
+      "logo": "fake",
+      "method": "card",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": true,
+      "reason": null,
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "card",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "wallet",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "fawry_reference",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "kiosk",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "bnpl",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    },
+    {
+      "gateway": "spare",
+      "driver": "fake",
+      "label": "spare",
+      "logo": "fake",
+      "method": "meeza",
+      "total": {
+        "minor": 1000,
+        "currency": "USD"
+      },
+      "surcharge": {
+        "minor": 0,
+        "currency": "USD"
+      },
+      "fees": {
+        "gross": {
+          "minor": 1000,
+          "currency": "USD"
+        },
+        "gateway_cost": {
+          "minor": 20,
+          "currency": "USD"
+        },
+        "commission": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "net": {
+          "minor": 980,
+          "currency": "USD"
+        },
+        "rules": [
+          "card processing"
+        ]
+      },
+      "min": null,
+      "max": null,
+      "available": false,
+      "reason": "payment driver `spare` is not available: disabled",
+      "provider_method": null,
+      "provider_charge": null,
+      "provider_label": null
+    }
+  ],
+  "routed": {
+    "provider": "fake",
+    "amount": {
+      "minor": 10000,
+      "currency": "EGP"
+    },
+    "method": null,
+    "replayed": false,
+    "skipped": []
+  },
+  "routed_usd": {
+    "provider": "fake",
+    "amount": {
+      "minor": 1000,
+      "currency": "USD"
+    },
+    "method": null,
+    "replayed": false,
+    "skipped": []
+  },
+  "routed_failover": {
+    "provider": "backup",
+    "amount": {
+      "minor": 12000,
+      "currency": "EGP"
+    },
+    "method": null,
+    "replayed": false,
+    "skipped": [
+      {
+        "gateway": "fake",
+        "reason": "payment provider `fake` could not be reached: connection refused",
+        "stored": true
+      }
+    ]
+  },
+  "routed_over_max": {
+    "error": "payment driver `backup` is not available: above the maximum of 300.00"
+  },
+  "execute": [
+    {
+      "provider": "backup",
+      "amount": {
+        "minor": 20500,
+        "currency": "EGP"
+      },
+      "method": {
+        "type": "card"
+      },
+      "replayed": false,
+      "skipped": []
+    },
+    {
+      "provider": "extra",
+      "amount": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "method": null,
+      "replayed": false,
+      "skipped": []
+    },
+    {
+      "provider": "extra",
+      "amount": {
+        "minor": 20000,
+        "currency": "EGP"
+      },
+      "method": {
+        "type": "card"
+      },
+      "replayed": false,
+      "skipped": []
+    },
+    {
+      "error": "payment driver `spare` is not available: disabled"
+    },
+    {
+      "error": "payment driver `paymob` is not configured: `secret_key, public_key, hmac_secret, integration_ids` is missing"
+    },
+    {
+      "error": "payment driver `nope` is not registered"
+    }
+  ]
+}

@@ -131,7 +131,9 @@ async fn webhook(
     let handled = scope
         .run(async {
             let payments = payments_in(&scope).await?;
-            Ok::<_, crate::Error>(crate::webhook::handle(&payments, &driver, &request).await)
+            Ok::<_, crate::Error>(
+                Box::pin(crate::webhook::handle(&payments, &driver, &request)).await,
+            )
         })
         .await;
     match handled {
@@ -156,7 +158,7 @@ async fn callback(
     let handled = scope
         .run(async {
             let payments = payments_in(&scope).await?;
-            Ok::<_, crate::Error>(crate::webhook::handle_any(&payments, &request).await)
+            Ok::<_, crate::Error>(Box::pin(crate::webhook::handle_any(&payments, &request)).await)
         })
         .await;
     match handled {
@@ -201,7 +203,7 @@ async fn return_page(
         Err(error) => return tenant_error(&error),
     };
     let target = scope
-        .run(async { resolve_return(&scope, &driver, &request).await })
+        .run(async { Box::pin(resolve_return(&scope, &driver, &request)).await })
         .await;
     match target {
         Ok(Ok(url)) => redirect(&url),

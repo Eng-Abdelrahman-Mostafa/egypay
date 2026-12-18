@@ -10,8 +10,8 @@ use crate::drivers::fake::FakeGateway;
 use crate::error::{Error, Result};
 use crate::fees::FeeSchedule;
 use crate::gateway::{
-    Capabilities, Gateway, IncomingRequest, Inquiry, OperationResult, PaymentRef, RefundRequest,
-    ReturnOutcome, WebhookAck, WebhookEvent,
+    Capabilities, CardToken, Gateway, IncomingRequest, Inquiry, OperationResult, PaymentRef,
+    RefundRequest, ReturnOutcome, WebhookAck, WebhookEvent,
 };
 use crate::money::Money;
 use crate::routing::CircuitBreaker;
@@ -25,6 +25,38 @@ struct Inner {
     circuits: Arc<CircuitBreaker>,
     payouts: RwLock<BTreeMap<String, Arc<dyn crate::payouts::PayoutGateway>>>,
     fakes: RwLock<BTreeMap<String, Arc<dyn Gateway>>>,
+    keys: RwLock<Arc<dyn crate::keys::KeyStore>>,
+    rules: RwLock<crate::routing::RulesSources>,
+    rates: RwLock<crate::fx::Rates>,
+    admin_gate: RwLock<Option<crate::routing_admin::AdminGate>>,
+}
+
+fn default_rules(config: &EgypayConfig) -> crate::routing::RulesSources {
+    let mut sources = crate::routing::RulesSources::new();
+    if config.routing.rules.is_some() || config.routing.rules_error.is_some() {
+        sources = sources.with(crate::routing::ConfigRules::from_config(&config.routing));
+    }
+    sources = sources.with(crate::routing::SettingsRules::new());
+    if config.routing.rules_table {
+        sources = sources.with(crate::routing::DatabaseRules::new());
+    }
+    sources
+}
+
+fn default_rates(config: &EgypayConfig) -> crate::fx::Rates {
+    match config
+        .routing
+        .rates
+        .as_deref()
+        .map(crate::fx::StaticRates::parse)
+    {
+        Some(Ok(rates)) => crate::fx::Rates::new(rates),
+        Some(Err(error)) => {
+            tracing::error!(error = %error, "egypay ignored EGYPAY_FX_RATES");
+            crate::fx::Rates::default()
+        }
+        None => crate::fx::Rates::default(),
+    }
 }
 
 /// The payment manager, like Laravel's `Manager`: drivers by name, a default driver from config,
@@ -72,13 +104,17 @@ impl Egypay {
             .collect();
         Self {
             inner: Arc::new(Inner {
-                config,
                 gateways: RwLock::new(gateways),
                 resolver: RwLock::new(Arc::new(ConfigCredentials)),
                 fees: RwLock::new(FeeSchedule::default()),
                 circuits,
                 payouts: RwLock::new(payouts),
                 fakes: RwLock::new(BTreeMap::new()),
+                keys: RwLock::new(Arc::new(crate::keys::HttpKeyStore::new())),
+                rules: RwLock::new(default_rules(&config)),
+                rates: RwLock::new(default_rates(&config)),
+                admin_gate: RwLock::new(None),
+                config,
             }),
         }
     }
@@ -92,6 +128,107 @@ impl Egypay {
             .read()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
+    }
+
+    /// Replace the store drivers fetch webhook verification keys from (PayPal certificates).
+    /// The default fetches them over HTTPS; a [`StaticKeyStore`](crate::keys::StaticKeyStore)
+    /// serves pinned certificates. The driver still checks every URL before asking the store.
+    pub fn set_key_store(&self, keys: impl crate::keys::KeyStore + 'static) -> &Self {
+        *self
+            .inner
+            .keys
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = Arc::new(keys);
+        self
+    }
+
+    /// Decide who may use the routing admin routes (`EGYPAY_ROUTING_ADMIN_ROUTES=true`): `gate`
+    /// returns the actor's name (stored as the rule's `updated_by`) to allow a request, `None`
+    /// to refuse it. Without a gate every request is refused.
+    ///
+    /// ```no_run
+    /// # fn setup(egypay: &egypay::Egypay) {
+    /// egypay.set_routing_admin_gate(|request: egypay::routing_admin::AdminRequest| async move {
+    ///     // Check the application's own session or token here.
+    ///     (request.header("x-admin-token") == Some("…")).then(|| "admin".to_owned())
+    /// });
+    /// # }
+    /// ```
+    pub fn set_routing_admin_gate<F, Fut>(&self, gate: F) -> &Self
+    where
+        F: Fn(crate::routing_admin::AdminRequest) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Option<String>> + Send + 'static,
+    {
+        let gate: crate::routing_admin::AdminGate =
+            Arc::new(move |request| Box::pin(gate(request)));
+        *self
+            .inner
+            .admin_gate
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = Some(gate);
+        self
+    }
+
+    pub(crate) fn routing_admin_gate(&self) -> Option<crate::routing_admin::AdminGate> {
+        self.inner
+            .admin_gate
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    fn key_store(&self) -> Arc<dyn crate::keys::KeyStore> {
+        Arc::clone(
+            &self
+                .inner
+                .keys
+                .read()
+                .unwrap_or_else(PoisonError::into_inner),
+        )
+    }
+
+    /// The routing rule sources, in order. By default: the configured rules
+    /// (`EGYPAY_ROUTING_RULES`), the `routing_rules` setting of the `egypay` group, and with
+    /// `EGYPAY_ROUTING_RULES_TABLE` the `payment_routing_rules` table. With no rules anywhere,
+    /// routing is exactly 0.2's.
+    #[must_use]
+    pub fn rules_sources(&self) -> crate::routing::RulesSources {
+        self.inner
+            .rules
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Replace the routing rule sources.
+    pub fn set_rules_sources(&self, sources: crate::routing::RulesSources) -> &Self {
+        *self
+            .inner
+            .rules
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = sources;
+        self
+    }
+
+    /// The exchange-rate source (none by default; `EGYPAY_FX_RATES` sets static rates).
+    #[must_use]
+    pub fn rates(&self) -> crate::fx::Rates {
+        self.inner
+            .rates
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Replace the exchange-rate source (for example a
+    /// [`MoneyRates`](crate::fx::MoneyRates) over a `laravel-money` provider).
+    pub fn set_rates(&self, rates: crate::fx::Rates) -> &Self {
+        *self
+            .inner
+            .rates
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = rates;
+        self
     }
 
     /// Replace the fee schedule.
@@ -266,6 +403,7 @@ impl Egypay {
             config,
             owner: owner.key().to_owned(),
             circuits: Some(Arc::clone(&self.inner.circuits)),
+            keys: self.key_store(),
         })
     }
 
@@ -295,6 +433,7 @@ impl Egypay {
             config,
             owner: String::new(),
             circuits: None,
+            keys: self.key_store(),
         })
     }
 }
@@ -309,6 +448,7 @@ pub struct Driver {
     config: DriverConfig,
     owner: String,
     circuits: Option<Arc<CircuitBreaker>>,
+    keys: Arc<dyn crate::keys::KeyStore>,
 }
 
 fn outside_transaction(driver: &str) -> Result<()> {
@@ -424,6 +564,39 @@ impl Driver {
         result
     }
 
+    /// Charge a saved instrument with everything stored about it.
+    ///
+    /// # Errors
+    ///
+    /// As [`charge_saved_card`](Self::charge_saved_card).
+    pub async fn charge_saved(
+        &self,
+        request: &CheckoutRequest,
+        card: &CardToken,
+    ) -> Result<Checkout> {
+        request.validate()?;
+        outside_transaction(&self.config.name)?;
+        if !self.circuit_closed() {
+            return Err(Error::CircuitOpen {
+                driver: self.config.name.clone(),
+            });
+        }
+        let result = self.gateway.charge_saved(&self.config, request, card).await;
+        self.record(&result);
+        result
+    }
+
+    /// Complete a payer-approved payment (see [`Gateway::complete`]). Use
+    /// [`Payments`](crate::Payments), which claims the attempt first so it runs once.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or [`Error::Unsupported`].
+    pub async fn complete(&self, payment: &PaymentRef) -> Result<Inquiry> {
+        outside_transaction(&self.config.name)?;
+        self.gateway.complete(&self.config, payment).await
+    }
+
     /// Ask the provider for a payment's state.
     ///
     /// # Errors
@@ -493,6 +666,37 @@ impl Driver {
     /// Signature and decoding errors.
     pub fn parse_webhook(&self, request: &IncomingRequest) -> Result<WebhookEvent> {
         self.gateway.parse_webhook(&self.config, request)
+    }
+
+    /// Verify a webhook, fetching keys when the driver needs them.
+    ///
+    /// # Errors
+    ///
+    /// Signature and decoding errors; [`Error::Http`] when a key can't be fetched.
+    pub async fn verify_webhook(&self, request: &IncomingRequest) -> Result<WebhookEvent> {
+        self.gateway
+            .verify_webhook(&self.config, request, self.keys.as_ref())
+            .await
+    }
+
+    /// Whether the request carries this driver's signature headers (a pre-filter only).
+    #[must_use]
+    pub fn claims_webhook(&self, request: &IncomingRequest) -> bool {
+        self.gateway.claims_webhook(request)
+    }
+
+    /// The maximum age of a signed webhook timestamp: the gateway's `webhook_tolerance` option,
+    /// else `global` when non-zero, else the driver's default. `0` means unchecked.
+    #[must_use]
+    pub fn webhook_tolerance(&self, global: u64) -> u64 {
+        self.config
+            .get("webhook_tolerance")
+            .and_then(|value| value.parse().ok())
+            .unwrap_or(if global > 0 {
+                global
+            } else {
+                self.gateway.webhook_tolerance()
+            })
     }
 
     /// Read a browser return.

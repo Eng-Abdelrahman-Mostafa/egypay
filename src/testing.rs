@@ -95,6 +95,103 @@ fixtures! {
     "myfatoorah/refund_status.json" => "*/v2/GetRefundStatus",
     "myfatoorah/webhook_paid.json" => "",
     "myfatoorah/webhook_refund.json" => "",
+    "stripe/payment_intent_cancel.json" => "*/v1/payment_intents/*/cancel",
+    "stripe/payment_intent.json" => "*/v1/payment_intents",
+    "stripe/checkout_session_paid.json" => "*/v1/checkout/sessions/*",
+    "stripe/checkout_session.json" => "*/v1/checkout/sessions",
+    "stripe/refund.json" => "*/v1/refunds",
+    "stripe/webhook_paid.json" => "",
+    "stripe/webhook_dispute.json" => "",
+    "paypal/oauth_token.json" => "*/v1/oauth2/token",
+    "paypal/order_capture.json" => "*/v2/checkout/orders/*/capture",
+    "paypal/order.json" => "*/v2/checkout/orders/*",
+    "paypal/order_create.json" => "*/v2/checkout/orders",
+    "paypal/refund.json" => "*/v2/payments/captures/*/refund",
+}
+
+/// The certificate URL of the PayPal conformance vector.
+pub const PAYPAL_TEST_CERT_URL: &str =
+    "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test";
+
+/// The self-signed test certificate the PayPal conformance vector is signed for (not PayPal's).
+pub const PAYPAL_TEST_CERT: &str = include_str!("../spec/fixtures/paypal/test-cert.pem");
+
+/// The webhook id the PayPal conformance vector is signed for.
+pub const PAYPAL_TEST_WEBHOOK_ID: &str = "1JE4291016473214C";
+
+/// The reference the PayPal conformance vector's capture carries (`custom_id`), for order
+/// `5O190127TN364715T`, USD 20.73.
+pub const PAYPAL_TEST_REFERENCE: &str = "pay_ABCDEFGHJKMNPQRSTVWXYZ23";
+
+/// A key store serving [`PAYPAL_TEST_CERT`] at [`PAYPAL_TEST_CERT_URL`]: install it with
+/// [`Egypay::set_key_store`](crate::Egypay::set_key_store) to accept
+/// [`paypal_delivery`].
+#[must_use]
+pub fn paypal_test_keys() -> crate::keys::StaticKeyStore {
+    crate::keys::StaticKeyStore::new().with(PAYPAL_TEST_CERT_URL, PAYPAL_TEST_CERT.as_bytes())
+}
+
+/// A PayPal delivery signed once for [`PAYPAL_TEST_CERT`], byte for byte:
+/// `capture_completed` (the conformance vector's `PAYMENT.CAPTURE.COMPLETED`, USD 20.73),
+/// `order_approved`, `capture_refunded` (USD 5.00) and `capture_reversed`, all for
+/// [`PAYPAL_TEST_REFERENCE`], order `5O190127TN364715T`, capture `2GG279541U471931P`. PayPal signs
+/// with its private key, which no test has, so these were signed once and their key discarded;
+/// their transmission time is fixed, so set the driver's `webhook_tolerance` to `0`. To sign
+/// your own deliveries, use your own test key and certificate with [`sign_paypal_webhook`].
+#[must_use]
+pub fn paypal_delivery(name: &str) -> Option<IncomingRequest> {
+    let deliveries: Value =
+        serde_json::from_str(include_str!("../spec/fixtures/paypal/deliveries.json")).ok()?;
+    let delivery = deliveries.pointer(&format!("/deliveries/{name}"))?;
+    let mut request = IncomingRequest::post(delivery["body"].as_str()?.as_bytes().to_vec())
+        .header("content-type", "application/json");
+    for (header, value) in delivery["headers"].as_object()? {
+        request = request.header(header, value.as_str()?);
+    }
+    Some(request)
+}
+
+/// Sign `body` the way PayPal signs a webhook, with your own test key (`pkcs8_der`: an RSA
+/// private key in PKCS#8 DER, e.g. from `openssl pkcs8 -topk8 -nocrypt -outform DER`), for
+/// `webhook_id`, naming `cert_url` as the certificate. Serve the matching certificate at
+/// `cert_url` with a [`StaticKeyStore`](crate::keys::StaticKeyStore) and allow its host with the
+/// driver's `cert_hosts` option.
+///
+/// # Errors
+///
+/// [`Error::Config`] when the key can't be read.
+#[cfg(feature = "paypal")]
+pub fn sign_paypal_webhook(
+    pkcs8_der: &[u8],
+    cert_url: &str,
+    webhook_id: &str,
+    transmission_id: &str,
+    transmission_time: &str,
+    body: &[u8],
+) -> Result<IncomingRequest> {
+    use base64::Engine as _;
+    let key = ring::signature::RsaKeyPair::from_pkcs8(pkcs8_der)
+        .map_err(|error| Error::Config(format!("not an RSA PKCS#8 key: {error}")))?;
+    let message =
+        drivers::paypal::signed_message(transmission_id, transmission_time, webhook_id, body);
+    let mut signature = vec![0; key.public().modulus_len()];
+    key.sign(
+        &ring::signature::RSA_PKCS1_SHA256,
+        &ring::rand::SystemRandom::new(),
+        message.as_bytes(),
+        &mut signature,
+    )
+    .map_err(|_| Error::Config("signing failed".into()))?;
+    Ok(IncomingRequest::post(body.to_vec())
+        .header("content-type", "application/json")
+        .header("paypal-transmission-id", transmission_id)
+        .header("paypal-transmission-time", transmission_time)
+        .header(
+            "paypal-transmission-sig",
+            base64::engine::general_purpose::STANDARD.encode(signature),
+        )
+        .header("paypal-cert-url", cert_url)
+        .header("paypal-auth-algo", drivers::paypal::AUTH_ALGO))
 }
 
 /// A recorded fixture by path (`paymob/intention.json`), parsed.
@@ -278,6 +375,25 @@ pub fn signed_webhook(config: &DriverConfig, payload: &Value) -> Result<Incoming
                 .header("content-type", "application/json")
                 .header(drivers::xpay::SIGNATURE_HEADER, header))
         }
+        "stripe" => {
+            // Signed now, so the driver's replay window accepts it.
+            let body = payload.to_string().into_bytes();
+            let header = drivers::stripe::signature_header(
+                secret("webhook_secret")?
+                    .split(',')
+                    .next()
+                    .unwrap_or_default()
+                    .trim(),
+                crate::now().timestamp().as_second(),
+                &body,
+            );
+            Ok(IncomingRequest::post(body)
+                .header("content-type", "application/json")
+                .header(drivers::stripe::SIGNATURE_HEADER, header))
+        }
+        "paypal" => Err(Error::Config(
+            "PayPal signs with its own private key: use testing::paypal_delivery or testing::sign_paypal_webhook".into(),
+        )),
         "myfatoorah" => {
             let code = payload
                 .pointer("/Event/Code")
@@ -313,9 +429,14 @@ pub fn test_config(driver: &str) -> DriverConfig {
             // PaySky secrets are hex.
             ("paysky", _) => "74657374".to_owned(),
             ("fake", "secret") => drivers::fake::TEST_SECRET.to_owned(),
+            ("stripe", "secret_key") => "sk_test_egypay".to_owned(),
+            ("stripe", "webhook_secret") => "whsec_test_secret".to_owned(),
             _ => format!("test-{key}"),
         };
         config = config.credential(key, value);
+    }
+    if driver == "paypal" {
+        config = config.option("webhook_id", PAYPAL_TEST_WEBHOOK_ID);
     }
     for key in keys.required {
         if config.get(key).is_none() && config.secret(key).is_err() {

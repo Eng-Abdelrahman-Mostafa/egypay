@@ -90,6 +90,13 @@ pub enum PaymentMethod {
     ApplePay,
     /// InstaPay.
     InstaPay,
+    /// The PayPal wallet (including Pay Later inside the PayPal page).
+    #[serde(rename = "paypal")]
+    PayPal,
+    /// Google Pay.
+    GooglePay,
+    /// Stripe Link.
+    Link,
     /// A provider-specific method, passed through as-is (for example a Paymob integration id).
     Other {
         /// The provider's identifier.
@@ -124,7 +131,7 @@ impl PaymentMethod {
     }
 
     /// A short name: `card`, `wallet`, `fawry_reference`, `kiosk`, `bnpl`, `bank_installments`,
-    /// `meeza`, `apple_pay`, `instapay`, `other`.
+    /// `meeza`, `apple_pay`, `instapay`, `paypal`, `google_pay`, `link`, `other`.
     #[must_use]
     pub const fn kind(&self) -> &'static str {
         match self {
@@ -137,6 +144,9 @@ impl PaymentMethod {
             Self::Meeza => "meeza",
             Self::ApplePay => "apple_pay",
             Self::InstaPay => "instapay",
+            Self::PayPal => "paypal",
+            Self::GooglePay => "google_pay",
+            Self::Link => "link",
             Self::Other { .. } => "other",
         }
     }

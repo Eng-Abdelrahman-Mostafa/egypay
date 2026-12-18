@@ -165,6 +165,30 @@ impl SettingsProviders {
     }
 }
 
+impl SettingsProviders {
+    /// Every provider's own stored value of one setting for `owner` (not merged, no central
+    /// fallback), in provider order: for settings that are layered by their content, like
+    /// `routing_rules`.
+    ///
+    /// # Errors
+    ///
+    /// The first provider error.
+    pub async fn values(
+        &self,
+        owner: &Owner,
+        group: &str,
+        name: &str,
+    ) -> Result<Vec<SettingValue>> {
+        let mut values = Vec::new();
+        for provider in &self.providers {
+            if let Some(value) = provider.load(owner, group).await?.remove(name) {
+                values.push(value);
+            }
+        }
+        Ok(values)
+    }
+}
+
 /// Values set in code.
 ///
 /// ```
