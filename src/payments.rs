@@ -1128,7 +1128,9 @@ impl Payments {
             OperationStatus::Succeeded => {
                 let mut update = Update::status(target, source);
                 update.payload = result.raw;
-                Ok(Box::pin(self.apply(&owner, payment.id, update)).await?.payment)
+                Ok(Box::pin(self.apply(&owner, payment.id, update))
+                    .await?
+                    .payment)
             }
             OperationStatus::Pending => Ok(payment),
             _ => Err(Error::Provider {

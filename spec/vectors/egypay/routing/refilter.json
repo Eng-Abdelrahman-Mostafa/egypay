@@ -1,0 +1,488 @@
+{
+  "format": "1",
+  "suite": "egypay.routing.refilter",
+  "operation": "routing.refilter",
+  "profile": "core",
+  "cases": [
+    {
+      "id": "egypay.routing.refilter.snapshot_then_circuit_closes",
+      "description": "The snapshot is taken while Paymob's circuit is open; later facts close it.",
+      "input": {
+        "rules": {
+          "version": "1",
+          "rules": [
+            {
+              "id": "gulf-myfatoorah",
+              "description": "GCC customers pay through MyFatoorah in their own currency",
+              "kind": "route",
+              "priority": "200",
+              "enabled": true,
+              "when": {
+                "all": [
+                  {
+                    "attr": "customer.country",
+                    "op": "in",
+                    "values": [
+                      "SA",
+                      "AE",
+                      "KW",
+                      "QA",
+                      "BH",
+                      "OM"
+                    ]
+                  }
+                ]
+              },
+              "then": {
+                "gateways": [
+                  {
+                    "gateway": "myfatoorah",
+                    "currency": "local"
+                  }
+                ],
+                "fallback": "none"
+              }
+            },
+            {
+              "id": "egypt-local",
+              "kind": "route",
+              "priority": "100",
+              "when": {
+                "all": [
+                  {
+                    "attr": "customer.country",
+                    "op": "eq",
+                    "value": "EG"
+                  }
+                ]
+              },
+              "then": {
+                "gateways": [
+                  {
+                    "gateway": "paymob",
+                    "methods": [
+                      "card",
+                      "wallet",
+                      "apple_pay"
+                    ]
+                  },
+                  {
+                    "gateway": "fawry",
+                    "methods": [
+                      "fawry_reference",
+                      "card"
+                    ]
+                  }
+                ],
+                "currency": "base"
+              }
+            },
+            {
+              "id": "rest-of-world",
+              "kind": "route",
+              "priority": "10",
+              "when": {
+                "all": [
+                  {
+                    "attr": "customer.country",
+                    "op": "exists"
+                  }
+                ]
+              },
+              "then": {
+                "gateways": [
+                  {
+                    "gateway": "stripe",
+                    "currency": "USD"
+                  },
+                  {
+                    "gateway": "paypal",
+                    "currency": "USD",
+                    "methods": [
+                      "paypal"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "topup-method-limits",
+              "kind": "constrain",
+              "when": {
+                "all": [
+                  {
+                    "attr": "purpose",
+                    "op": "eq",
+                    "value": "top_up"
+                  }
+                ]
+              },
+              "then": {
+                "deny_methods": [
+                  "bnpl",
+                  "bank_installments",
+                  "wallet"
+                ]
+              }
+            },
+            {
+              "id": "big-tickets-not-on-fawry",
+              "kind": "constrain",
+              "when": {
+                "all": [
+                  {
+                    "attr": "amount",
+                    "op": "between",
+                    "min": {
+                      "minor": "5000000",
+                      "currency": "EGP"
+                    }
+                  }
+                ]
+              },
+              "then": {
+                "deny": [
+                  "fawry"
+                ]
+              }
+            }
+          ],
+          "default": {
+            "use": "settings_route"
+          }
+        },
+        "context": {
+          "amount": {
+            "minor": "100000",
+            "currency": "EGP"
+          },
+          "country_signals": {
+            "explicit": "EG"
+          }
+        },
+        "now": "2026-12-18T12:00:00Z",
+        "facts_at_snapshot": {
+          "gateways": {
+            "paymob": {
+              "driver": "paymob",
+              "configured": true,
+              "enabled": true,
+              "circuit_open": true,
+              "currencies": [
+                "EGP"
+              ],
+              "methods": [
+                "card",
+                "wallet",
+                "apple_pay",
+                "kiosk"
+              ],
+              "limits": {
+                "EGP": {
+                  "min_minor": "100"
+                }
+              }
+            },
+            "fawry": {
+              "driver": "fawry",
+              "configured": true,
+              "enabled": true,
+              "circuit_open": false,
+              "currencies": [
+                "EGP"
+              ],
+              "methods": [
+                "fawry_reference",
+                "card",
+                "wallet"
+              ],
+              "limits": {
+                "EGP": {
+                  "max_minor": "5000000"
+                }
+              }
+            },
+            "myfatoorah": {
+              "driver": "myfatoorah",
+              "configured": true,
+              "enabled": true,
+              "circuit_open": false,
+              "currencies": [
+                "SAR",
+                "AED",
+                "KWD",
+                "EGP"
+              ],
+              "methods": [
+                "card",
+                "apple_pay"
+              ]
+            },
+            "stripe": {
+              "driver": "stripe",
+              "configured": true,
+              "enabled": true,
+              "circuit_open": false,
+              "currencies": [
+                "USD",
+                "EUR",
+                "EGP",
+                "SAR",
+                "AED"
+              ],
+              "methods": [
+                "card",
+                "apple_pay",
+                "google_pay",
+                "link"
+              ],
+              "limits": {
+                "USD": {
+                  "min_minor": "50"
+                },
+                "EUR": {
+                  "min_minor": "50"
+                },
+                "AED": {
+                  "min_minor": "200"
+                }
+              }
+            },
+            "paypal": {
+              "driver": "paypal",
+              "configured": true,
+              "enabled": true,
+              "circuit_open": false,
+              "currencies": [
+                "USD",
+                "EUR",
+                "GBP"
+              ],
+              "methods": [
+                "paypal",
+                "card"
+              ]
+            },
+            "kashier": {
+              "driver": "kashier",
+              "configured": false,
+              "enabled": true,
+              "circuit_open": false,
+              "currencies": [
+                "EGP"
+              ],
+              "methods": [
+                "card",
+                "wallet"
+              ]
+            }
+          },
+          "rates": [
+            {
+              "from": "USD",
+              "to": "EGP",
+              "rate": "48.25",
+              "per": "1",
+              "provider": "static"
+            },
+            {
+              "from": "SAR",
+              "to": "EGP",
+              "rate": "13.10",
+              "per": "1",
+              "provider": "static"
+            }
+          ],
+          "fx": {
+            "rounding": "half_up",
+            "markup_bps": "0"
+          },
+          "settings_route": [
+            "paymob",
+            "kashier"
+          ]
+        },
+        "facts": {
+          "gateways": {
+            "paymob": {
+              "driver": "paymob",
+              "configured": true,
+              "enabled": true,
+              "circuit_open": false,
+              "currencies": [
+                "EGP"
+              ],
+              "methods": [
+                "card",
+                "wallet",
+                "apple_pay",
+                "kiosk"
+              ],
+              "limits": {
+                "EGP": {
+                  "min_minor": "100"
+                }
+              }
+            },
+            "fawry": {
+              "driver": "fawry",
+              "configured": true,
+              "enabled": true,
+              "circuit_open": false,
+              "currencies": [
+                "EGP"
+              ],
+              "methods": [
+                "fawry_reference",
+                "card",
+                "wallet"
+              ],
+              "limits": {
+                "EGP": {
+                  "max_minor": "5000000"
+                }
+              }
+            },
+            "myfatoorah": {
+              "driver": "myfatoorah",
+              "configured": true,
+              "enabled": true,
+              "circuit_open": false,
+              "currencies": [
+                "SAR",
+                "AED",
+                "KWD",
+                "EGP"
+              ],
+              "methods": [
+                "card",
+                "apple_pay"
+              ]
+            },
+            "stripe": {
+              "driver": "stripe",
+              "configured": true,
+              "enabled": true,
+              "circuit_open": false,
+              "currencies": [
+                "USD",
+                "EUR",
+                "EGP",
+                "SAR",
+                "AED"
+              ],
+              "methods": [
+                "card",
+                "apple_pay",
+                "google_pay",
+                "link"
+              ],
+              "limits": {
+                "USD": {
+                  "min_minor": "50"
+                },
+                "EUR": {
+                  "min_minor": "50"
+                },
+                "AED": {
+                  "min_minor": "200"
+                }
+              }
+            },
+            "paypal": {
+              "driver": "paypal",
+              "configured": true,
+              "enabled": true,
+              "circuit_open": false,
+              "currencies": [
+                "USD",
+                "EUR",
+                "GBP"
+              ],
+              "methods": [
+                "paypal",
+                "card"
+              ]
+            },
+            "kashier": {
+              "driver": "kashier",
+              "configured": false,
+              "enabled": true,
+              "circuit_open": false,
+              "currencies": [
+                "EGP"
+              ],
+              "methods": [
+                "card",
+                "wallet"
+              ]
+            }
+          },
+          "rates": [
+            {
+              "from": "USD",
+              "to": "EGP",
+              "rate": "48.25",
+              "per": "1",
+              "provider": "static"
+            },
+            {
+              "from": "SAR",
+              "to": "EGP",
+              "rate": "13.10",
+              "per": "1",
+              "provider": "static"
+            }
+          ],
+          "fx": {
+            "rounding": "half_up",
+            "markup_bps": "0"
+          },
+          "settings_route": [
+            "paymob",
+            "kashier"
+          ]
+        }
+      },
+      "expected": {
+        "at_snapshot": {
+          "route_rule": "egypt-local",
+          "error": null,
+          "candidates": [
+            {
+              "gateway": "fawry",
+              "role": "route",
+              "currency": "EGP",
+              "amount": "100000"
+            }
+          ],
+          "dropped": [
+            {
+              "gateway": "paymob",
+              "reason": "circuit_open"
+            }
+          ]
+        },
+        "after": {
+          "route_rule": "egypt-local",
+          "error": null,
+          "candidates": [
+            {
+              "gateway": "paymob",
+              "role": "route",
+              "currency": "EGP",
+              "amount": "100000"
+            },
+            {
+              "gateway": "fawry",
+              "role": "route",
+              "currency": "EGP",
+              "amount": "100000"
+            }
+          ],
+          "dropped": []
+        }
+      }
+    }
+  ]
+}

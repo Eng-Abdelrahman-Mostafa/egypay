@@ -24,6 +24,25 @@
 //! [`Capabilities::methods`]: crate::gateway::Capabilities::methods
 //! [`Error::allows_failover`]: crate::Error::allows_failover
 
+pub mod context;
+pub mod evaluate;
+pub mod merge;
+pub mod rules;
+pub mod sources;
+pub mod validate;
+
+pub use context::{CountryResolution, CountrySignals, CountrySource, RoutingContext, TrustedEdge};
+pub use evaluate::{
+    Candidate, Decision, EvaluateOptions, GatewayFact, GatewayFacts, Limit, Plan, Role, evaluate,
+    plan, refilter,
+};
+pub use merge::{Diagnostic, LayerOwner, MergedRules, RuleLayer, merge};
+pub use rules::{Rule, RuleKind, RuleSet, attr};
+pub use sources::{
+    ConfigRules, DatabaseRules, RulesSource, RulesSources, SettingsRules, StaticRules,
+};
+pub use validate::{Report, validate, validate_json};
+
 use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};

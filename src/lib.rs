@@ -1,4 +1,5 @@
-//! Egyptian payment gateways behind one interface, for [Laravel Rust](https://github.com/laravel/rust-framework).
+//! Egyptian and international payment gateways behind one interface, with rule-based routing and
+//! multi-currency checkout, for [Laravel Rust](https://github.com/laravel/rust-framework).
 
 #![forbid(unsafe_code)]
 // Amounts in tests are written as pounds_piasters (`150_25` is 150.25 EGP).
@@ -15,6 +16,7 @@ pub mod drivers;
 pub mod error;
 pub mod events;
 pub mod fees;
+pub mod fx;
 pub mod gateway;
 pub mod http;
 pub mod intents;

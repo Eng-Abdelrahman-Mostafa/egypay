@@ -1,0 +1,127 @@
+{
+  "format": "1",
+  "suite": "egypay.routing.resolve_country",
+  "operation": "routing.resolve_country",
+  "profile": "core",
+  "cases": [
+    {
+      "id": "egypay.routing.resolve_country.explicit_wins",
+      "input": {
+        "signals": {
+          "explicit": "EG",
+          "billing": "SA",
+          "ip": "DE"
+        }
+      },
+      "expected": {
+        "value": "EG",
+        "source": "explicit",
+        "ip_anonymous": false
+      }
+    },
+    {
+      "id": "egypay.routing.resolve_country.billing_over_ip",
+      "input": {
+        "signals": {
+          "billing": "sa",
+          "ip": "EG"
+        }
+      },
+      "expected": {
+        "value": "SA",
+        "source": "billing",
+        "ip_anonymous": false
+      }
+    },
+    {
+      "id": "egypay.routing.resolve_country.ip_unknown_xx",
+      "input": {
+        "signals": {
+          "ip": "XX"
+        }
+      },
+      "expected": {
+        "value": null,
+        "source": null,
+        "ip_anonymous": false
+      }
+    },
+    {
+      "id": "egypay.routing.resolve_country.ip_tor_t1",
+      "input": {
+        "signals": {
+          "ip": "T1"
+        }
+      },
+      "expected": {
+        "value": null,
+        "source": null,
+        "ip_anonymous": true
+      }
+    },
+    {
+      "id": "egypay.routing.resolve_country.phone_derivation",
+      "input": {
+        "signals": {
+          "phone": "+201001234567"
+        },
+        "precedence": [
+          "phone"
+        ]
+      },
+      "expected": {
+        "value": "EG",
+        "source": "phone",
+        "ip_anonymous": false
+      }
+    },
+    {
+      "id": "egypay.routing.resolve_country.custom_precedence",
+      "input": {
+        "signals": {
+          "billing": "SA",
+          "ip": "EG"
+        },
+        "precedence": [
+          "ip",
+          "billing"
+        ]
+      },
+      "expected": {
+        "value": "EG",
+        "source": "ip",
+        "ip_anonymous": false
+      }
+    },
+    {
+      "id": "egypay.routing.resolve_country.malformed_skipped",
+      "input": {
+        "signals": {
+          "explicit": "EGY",
+          "billing": "SA"
+        }
+      },
+      "expected": {
+        "value": "SA",
+        "source": "billing",
+        "ip_anonymous": false
+      }
+    },
+    {
+      "id": "egypay.routing.resolve_country.phone_nanp_not_derived",
+      "input": {
+        "signals": {
+          "phone": "+12025550123"
+        },
+        "precedence": [
+          "phone"
+        ]
+      },
+      "expected": {
+        "value": null,
+        "source": null,
+        "ip_anonymous": false
+      }
+    }
+  ]
+}
