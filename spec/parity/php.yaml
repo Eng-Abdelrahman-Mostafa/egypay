@@ -1,15 +1,36 @@
-# The PHP implementation: PHP ^8.3, Laravel 12|13 (php/). Its runner writes php/build/conformance.json.
+# The PHP implementation: PHP ^8.3, Laravel 12|13 (php/). `vendor/bin/pest` writes its report to
+# php/build/conformance/: vectors.json from tests/Conformance and one scenarios/<id>.json per
+# scenario test that passed.
 #
-# Every id is listed as not yet implemented. As the port lands, narrow these globs (an exemption
-# that covers a passing id fails the check) until only real gaps remain, each with its reason.
+# Every core id and every vector passes. The extended scenarios below are the runtime features
+# still being ported (routed checkout and failover, intents with routing rules and FX, saved cards
+# and payouts, settings-held accounts, database-per-tenant storage, upgrades).
 # Core ids can only be `todo`; `n/a` is for extended and platform ids a port decides not to offer.
 implementation: php
-version: null
+version: 0.1.0
 implements: 1.0.0
 exemptions:
-  - ids: "egypay.*"
+  - ids: ["S-ROUTE-001", "S-ROUTE-002", "S-ROUTE-003", "S-ROUTE-004", "S-ROUTE-005", "S-ROUTE-006", "S-ROUTE-008", "S-ROUTE-009", "S-ROUTE-010", "S-CONC-009"]
     status: todo
-    reason: "The PHP port is scaffolded; its vector runner is not written yet."
-  - ids: "S-*"
+    reason: "Routed checkout (selection, failover, circuit breaker, picker, intents) is not ported yet."
+  - ids: ["S-RULE-*", "S-UPG-002"]
     status: todo
-    reason: "The PHP port is scaffolded; its scenario tests are not written yet."
+    reason: "The rules engine passes its vectors; intents decided by rules, locked rates and the routing commands and admin routes are not ported yet."
+  - ids: ["S-INTL-*"]
+    status: todo
+    reason: "The Stripe and PayPal drivers pass their vectors; their payment-level scenarios are not ported yet."
+  - ids: ["S-PIPE-005", "S-PIPE-006", "S-PIPE-007", "S-PIPE-008", "S-PIPE-009", "S-PIPE-010", "S-PIPE-011", "S-PIPE-012", "S-PIPE-013", "S-PIPE-014", "S-PIPE-020", "S-CONC-010", "S-CONC-012"]
+    status: todo
+    reason: "The drivers pass their vectors; their end-to-end pipeline scenarios are not ported yet."
+  - ids: ["S-CARD-*", "S-PIPE-015", "S-PIPE-016", "S-PIPE-017", "S-PIPE-018", "S-PIPE-019", "S-CONC-011", "S-CONC-013"]
+    status: todo
+    reason: "Saved cards, token charges and payouts are not ported yet."
+  - ids: ["S-SET-*"]
+    status: todo
+    reason: "Accounts and the routing order held in the settings table are not ported yet."
+  - ids: ["S-TEN-003", "S-TEN-004", "S-BEHALF-004"]
+    status: todo
+    reason: "Storage that follows a database-per-tenant connection is not ported yet."
+  - ids: ["S-UPG-001"]
+    status: todo
+    reason: "The upgrade test from a 0.1 database is not ported yet."

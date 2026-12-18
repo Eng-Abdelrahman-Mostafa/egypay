@@ -3,24 +3,50 @@
     "description": "Egyptian and international payment gateways for Laravel: Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs, XPay, MyFatoorah, Stripe and PayPal, with webhooks that fail closed and settle exactly once.",
     "type": "library",
     "license": "MIT",
-    "keywords": ["laravel", "payments", "egypt", "paymob", "fawry", "kashier", "webhooks"],
+    "keywords": [
+        "laravel",
+        "payments",
+        "egypt",
+        "paymob",
+        "fawry",
+        "kashier",
+        "webhooks"
+    ],
     "homepage": "https://github.com/Eng-Abdelrahman-Mostafa/egypay",
     "authors": [
-        {"name": "Abdelrahman Mostafa", "homepage": "https://github.com/Eng-Abdelrahman-Mostafa"}
+        {
+            "name": "Abdelrahman Mostafa",
+            "homepage": "https://github.com/Eng-Abdelrahman-Mostafa"
+        }
     ],
     "support": {
         "issues": "https://github.com/Eng-Abdelrahman-Mostafa/egypay/issues",
         "source": "https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/php"
     },
     "funding": [
-        {"type": "github", "url": "https://github.com/sponsors/Eng-Abdelrahman-Mostafa"},
-        {"type": "other", "url": "https://mostafawave675.gumroad.com/l/avbnlr"}
+        {
+            "type": "github",
+            "url": "https://github.com/sponsors/Eng-Abdelrahman-Mostafa"
+        },
+        {
+            "type": "other",
+            "url": "https://mostafawave675.gumroad.com/l/avbnlr"
+        }
     ],
     "require": {
         "php": "^8.3",
+        "ext-json": "*",
+        "ext-openssl": "*",
+        "illuminate/console": "^12.0|^13.0",
         "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/database": "^12.0|^13.0",
+        "illuminate/encryption": "^12.0|^13.0",
+        "illuminate/events": "^12.0|^13.0",
         "illuminate/http": "^12.0|^13.0",
-        "illuminate/support": "^12.0|^13.0"
+        "illuminate/queue": "^12.0|^13.0",
+        "illuminate/routing": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0",
+        "spatie/laravel-package-tools": "^1.16"
     },
     "autoload": {
         "psr-4": {
@@ -40,6 +66,35 @@
     "minimum-stability": "stable",
     "prefer-stable": true,
     "config": {
-        "sort-packages": true
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "phpstan/extension-installer": true
+        }
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.0",
+        "laravel/pint": "^1.14",
+        "orchestra/testbench": "^10.0|^11.0",
+        "pestphp/pest": "^4.0|^5.0",
+        "pestphp/pest-plugin-laravel": "^4.0|^5.0",
+        "spatie/laravel-permission": "^6.0|^7.0",
+        "spatie/laravel-settings": "^3.4.2",
+        "stancl/tenancy": "^3.10"
+    },
+    "suggest": {
+        "spatie/laravel-settings": "Credentials and routing settings per owner from the settings table",
+        "spatie/laravel-permission": "Gate the opt-in routing admin routes by permission",
+        "stancl/tenancy": "Central and tenant scopes, and collecting on a tenant's behalf"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Egypay\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/pest",
+        "analyse": "vendor/bin/phpstan analyse --memory-limit=1G",
+        "format": "vendor/bin/pint"
     }
 }
