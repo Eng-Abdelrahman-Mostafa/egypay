@@ -13,7 +13,7 @@ import (
 )
 
 // ImplVersion is the Go module's version the report names.
-const ImplVersion = "0.1.0"
+const ImplVersion = "0.2.0"
 
 var (
 	mu        sync.Mutex

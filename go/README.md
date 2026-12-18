@@ -7,7 +7,8 @@
 The Go implementation of [egypay](https://github.com/Eng-Abdelrahman-Mostafa/egypay): Egyptian and
 international payment gateways for [Laravel Go](https://go.laravel.com) 0.4 applications (Go 1.27). One
 interface for Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs, XPay, MyFatoorah, Stripe and
-PayPal; webhooks that fail closed and settle exactly once; refunds, voids and captures; multi-tenant scopes.
+PayPal; webhooks that fail closed and settle exactly once; refunds, voids and captures; routing and failover,
+routing rules and multi-currency; saved cards and payouts; multi-tenant scopes.
 
 It implements the same [specification](https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/spec) as
 the Rust and PHP packages, passes the same conformance vectors and scenarios
@@ -152,9 +153,49 @@ commits, so a listener never sees a payment that was rolled back, and a failed d
 | `Refund`, `CompleteRefund`, `Void`, `Capture`, `Cancel` | the gateway operations, with the same guarantees |
 | `Mark(ctx, reference, status, note)` | a manual, audited status change |
 | `Reconcile(ctx, olderThan, limit)` | inquires open payments older than `olderThan` (the `egypay:reconcile` command) |
+| `RefundInBase(ctx, reference, baseAmount, request)` | refunds a converted payment by an amount in the base currency |
 
 Provider calls are never made inside a database transaction (they are refused with an error), and a gateway
 that may already have acted (a timeout after connecting) is never failed over.
+
+## Routing, failover and the payment picker
+
+`CheckoutRouted` tries gateways in order and fails over only when the previous one surely did nothing (a
+refused connection, an open circuit, a gateway that can't take the amount or method); a gateway that may
+have acted stops the route.
+
+```go
+route := routing.NewRoute("paymob").Then("kashier").Then("fawry")
+started, err := payments.CheckoutRouted(ctx, request, &route)
+```
+
+For a two-step checkout, `CreateIntent` stores the order, `Options` lists the gateways and methods that
+can take it (with totals, surcharges and converted amounts), and `Execute(ctx, intent,
+egypay.NewSelection("kashier"))` starts the customer's choice. Several attempts of one intent never pay it
+twice: a second paid attempt is flagged for review.
+
+## Routing rules and multi-currency
+
+Rules choose the gateways, currency and surcharges per payment, from conditions on the amount, currency,
+country, method, customer and time. They come from `EGYPAY_ROUTING_RULES` (or `_PATH`), the
+`payment_routing_rules` table (`EGYPAY_ROUTING_RULES_TABLE=true`) and each owner's settings, merged central
+first. `egypay:routing:validate`, `egypay:routing:simulate` and `egypay:routing:export` work on them, and
+`EGYPAY_ROUTING_ADMIN_ROUTES=true` adds JSON admin routes that are refused until you install a gate with
+`SetRoutingAdminGate`.
+
+A payment in another currency is converted with a locked rate (`EGYPAY_FX_RATES=USD:EGP=48.25`, or your
+own `fx.RateSource` through `SetRates`), stored with both amounts, and refunded proportionally.
+
+## Saved cards and payouts
+
+With `request.Options["save_card"] = true`, a gateway that charges saved cards (Kashier, Stripe and
+PayPal) keeps the card once the payment succeeds; the token is encrypted with
+`APP_KEY` (or `SetEncrypter`). `SavedCards(ctx, customer)`, `ChargeSavedCard(ctx, id, request)` and
+`DeleteSavedCard` use them; a card is only ever charged on its own gateway for its own customer.
+
+`Payments().Payouts().Send(ctx, gateway, egypay.NewPayoutRequest(amount, method, destination, key))` sends
+money out, idempotent by key, and never resends a payout whose outcome is unknown: `Sync` asks the
+gateway instead.
 
 ## Configuration
 
@@ -179,11 +220,18 @@ Every setting has an environment variable; `egypay.Config` can also be built in 
 | `EGYPAY_CIRCUIT_THRESHOLD`, `EGYPAY_CIRCUIT_COOLDOWN` | consecutive outages that open a gateway's circuit, and for how long | `5`, `60` s |
 | `EGYPAY_CALLBACK_GATEWAYS` | gateways the single callback URL tries | every configured one |
 | `EGYPAY_<DRIVER>_AMOUNT_POLICY` | `exact`, or `at_least` to accept an overpayment (recorded) | `exact` |
+| `EGYPAY_<DRIVER>_ENABLED` | take new checkouts (existing payments always settle) | `true` |
+| `EGYPAY_<DRIVER>_METHODS`, `_CURRENCIES`, `_MIN_MINOR`, `_MAX_MINOR` | what the gateway is offered for | everything |
+| `EGYPAY_STORAGE` | `central`: every owner's rows in the central database, scoped by `tenant_id`; `scoped`: each tenant's rows in its own database | `central` |
+| `EGYPAY_ROUTE` | gateways tried in order by routed checkouts, primary first | the default driver |
+| `EGYPAY_ROUTING_RULES`, `_PATH`, `_TABLE` | central routing rules (JSON or a file), and whether to read the rules table | none |
+| `EGYPAY_ROUTING_ADMIN_ROUTES` | register the routing admin routes (refused until a gate is installed) | `false` |
+| `EGYPAY_FX_RATES`, `EGYPAY_FX_ROUNDING`, `EGYPAY_FX_MARKUP_BPS`, `EGYPAY_FX_QUOTE_TTL` | static rates, rounding, spread and rate lock (seconds) | none, `half_up`, `0`, `1800` |
 
 Secrets are redacted wherever they could be printed, and every raw payload is redacted before it is stored
 or logged.
 
-## Tenancy
+## Tenancy and settings
 
 egypay doesn't depend on a tenancy package. Give it a `TenantResolver` (a small interface; `StaticTenants`
 is an in-memory one) and it stores each tenant's payments with the tenant's id, builds tenant webhook URLs
@@ -196,6 +244,22 @@ ctx = egypay.WithTenant(ctx, "acme")
 egypay.From(ctx).Payments().Checkout(ctx, "paymob", request) // acme's account, acme's rows
 ```
 
+With `EGYPAY_STORAGE=scoped`, a resolver that also implements `TenantDatabases` keeps each tenant's rows in
+the tenant's own database. The central application can collect on behalf of a tenant
+(`request.OnBehalfOf`); the payment is mirrored into the tenant's scope and announced there.
+
+Credentials (and the routing order) can also come from the `settings` table that
+[spatie/laravel-settings](https://github.com/spatie/laravel-settings) writes, so a PHP admin panel and a Go
+service share one configuration: `NewDatabaseSettings()` reads the rows, decrypting Laravel-encrypted values
+with `APP_KEY` and PHP-serialized ones, and `NewSettingsCredentials(provider)` turns them into each owner's
+gateway credentials.
+
+## Integrations
+
+The module requires only `go.laravel.com` v0.4.0 (check with `go mod graph`), so it never raises the
+version of anything else in your build. Tenancy, authorization and money types plug in through small
+interfaces (`TenantResolver`, `TenantDatabases`, `AdminGate`, `fx.RateSource`) instead of dependencies.
+
 ## Testing
 
 `egypaytest` gives you a fresh migrated database per engine, the fake gateway and signed webhooks;
@@ -204,8 +268,8 @@ application's HTTP client, so `go.laravel.com/httpclienttest` fakes apply.
 
 ## Commands
 
-`egypay:drivers` (configured drivers and their keys), `egypay:reconcile`, `egypay:webhooks:retry` and
-`egypay:outbox`.
+`egypay:drivers` (configured drivers and their keys), `egypay:reconcile`, `egypay:webhooks:retry`,
+`egypay:outbox`, `egypay:routing:validate`, `egypay:routing:simulate` and `egypay:routing:export`.
 
 ## Versioning
 
