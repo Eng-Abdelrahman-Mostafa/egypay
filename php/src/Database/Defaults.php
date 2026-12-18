@@ -19,7 +19,7 @@ final class Defaults
     /** An integer default written as a literal (`DEFAULT 0`, not `DEFAULT '0'`). */
     public static function int(ColumnDefinition $column, int $value): ColumnDefinition
     {
-        return $column->default(new Expression((string) $value));
+        return $column->default(new Expression($value));
     }
 
     /** A boolean default as each engine spells it: `false`/`true` on Postgres, `0`/`1` elsewhere. */

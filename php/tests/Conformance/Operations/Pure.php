@@ -9,6 +9,7 @@ use Egypay\Config\Storage;
 use Egypay\Exceptions\EgypayException;
 use Egypay\Money\Currency;
 use Egypay\Money\Money;
+use Egypay\Operation;
 use Egypay\PaymentStatus;
 use Egypay\Secret\Redactor;
 use Egypay\Signature\Signature;
@@ -24,7 +25,7 @@ $error = function (array $value): EgypayException {
         'unknown_driver' => EgypayException::unknownDriver($driver),
         'not_configured' => EgypayException::notConfigured($driver, 'key'),
         'invalid_request' => EgypayException::invalidRequest('bad'),
-        'unsupported' => EgypayException::unsupported($driver, Egypay\Operation::Refund),
+        'unsupported' => EgypayException::unsupported($driver, Operation::Refund),
         'provider' => EgypayException::provider($driver, isset($value['status']) ? (int) $value['status'] : null, null, 'refused'),
         'http' => EgypayException::http($driver, 'unreachable', $flag('timeout'), $flag('connected')),
         'circuit_open' => EgypayException::circuitOpen($driver),

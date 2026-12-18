@@ -6,6 +6,7 @@ use Egypay\Tests\Conformance\Compare;
 use Egypay\Tests\Conformance\Dispatcher;
 use Egypay\Tests\Conformance\Report;
 use Egypay\Tests\Conformance\Vectors;
+use PHPUnit\Framework\SkippedTest;
 
 afterAll(fn () => Report::write());
 
@@ -25,7 +26,7 @@ test('vector', function (string $id) {
         }
         $actual = Compare::normalize(Dispatcher::run($case['operation'], $vector['input'], $vector['input_objects'], $this));
         $difference = Compare::diff($actual, $vector['expected']);
-    } catch (PHPUnit\Framework\SkippedTest $skipped) {
+    } catch (SkippedTest $skipped) {
         throw $skipped;
     } catch (Throwable $error) {
         $difference = get_class($error).': '.$error->getMessage().' @ '.basename($error->getFile()).':'.$error->getLine();

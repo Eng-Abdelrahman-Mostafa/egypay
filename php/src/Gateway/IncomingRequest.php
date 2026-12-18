@@ -6,6 +6,7 @@ namespace Egypay\Gateway;
 
 use Egypay\Exceptions\EgypayException;
 use Egypay\Support\Json;
+use Illuminate\Http\Request;
 
 /** A callback (webhook or browser return) as received: method, headers, query and exact body bytes. */
 final class IncomingRequest
@@ -38,13 +39,14 @@ final class IncomingRequest
     }
 
     /** From a Laravel request, keeping the exact body bytes. */
-    public static function fromLaravel(\Illuminate\Http\Request $request): self
+    public static function fromLaravel(Request $request): self
     {
         $headers = [];
-        foreach ($request->headers->all() as $name => $values) {
-            $headers[strtolower($name)] = (string) ($values[0] ?? '');
+        foreach (array_keys($request->headers->all()) as $name) {
+            $headers[strtolower((string) $name)] = $request->headers->get((string) $name) ?? '';
         }
-        $query = self::parsePairs((string) $request->server('QUERY_STRING', ''));
+        $queryString = $request->server->get('QUERY_STRING', '');
+        $query = self::parsePairs(is_string($queryString) ? $queryString : '');
 
         return new self($request->getMethod(), $headers, $query, (string) $request->getContent());
     }

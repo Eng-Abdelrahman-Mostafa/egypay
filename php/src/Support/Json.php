@@ -43,7 +43,11 @@ final class Json
         return json_decode($text, false, 512, JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING);
     }
 
-    /** Decode a JSON object for a driver, or throw `decode`. */
+    /**
+     * Decode a JSON object for a driver, or throw `decode`.
+     *
+     * @return array<array-key, mixed>
+     */
     public static function object(string $driver, string $text, string $what = 'the response'): array
     {
         try {
@@ -64,7 +68,12 @@ final class Json
         return new stdClass;
     }
 
-    /** A map that encodes as a JSON object even when empty. */
+    /**
+     * A map that encodes as a JSON object even when empty.
+     *
+     * @param  array<array-key, mixed>  $value
+     * @return array<array-key, mixed>|stdClass
+     */
     public static function map(array $value): array|stdClass
     {
         return $value === [] ? new stdClass : $value;

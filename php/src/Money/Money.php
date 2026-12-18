@@ -103,21 +103,22 @@ final class Money implements JsonSerializable, Stringable
     public function plus(self $other): self
     {
         $this->sameCurrency($other);
-        $sum = $this->minor + $other->minor;
-        if (! is_int($sum)) {
+        $b = $other->minor;
+        if (($b > 0 && $this->minor > PHP_INT_MAX - $b) || ($b < 0 && $this->minor < PHP_INT_MIN - $b)) {
             throw EgypayException::invalidRequest('amount overflow');
         }
 
-        return new self($sum, $this->currency);
+        return new self($this->minor + $b, $this->currency);
     }
 
     public function minus(self $other): self
     {
         $this->sameCurrency($other);
-        $difference = $this->minor - $other->minor;
-        if (! is_int($difference)) {
+        $b = $other->minor;
+        if (($b < 0 && $this->minor > PHP_INT_MAX + $b) || ($b > 0 && $this->minor < PHP_INT_MIN + $b)) {
             throw EgypayException::invalidRequest('amount overflow');
         }
+        $difference = $this->minor - $b;
 
         return new self($difference, $this->currency);
     }
@@ -159,6 +160,7 @@ final class Money implements JsonSerializable, Stringable
         return self::of($minor, $value['currency']);
     }
 
+    /** @return array{minor: int, currency: string} */
     public function jsonSerialize(): array
     {
         return $this->toArray();

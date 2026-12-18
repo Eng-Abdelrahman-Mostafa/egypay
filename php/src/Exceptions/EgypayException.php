@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Egypay\Exceptions;
 
 use Egypay\Operation;
+use Illuminate\Database\QueryException;
 use RuntimeException;
 use Throwable;
 
@@ -108,7 +109,11 @@ class EgypayException extends RuntimeException
         };
     }
 
-    /** The vector encoding: `{"error": code}` plus `missing`, `operation` or `status`. */
+    /**
+     * The vector encoding: `{"error": code}` plus `missing`, `operation` or `status`.
+     *
+     * @return array<string, mixed>
+     */
     public function toVector(): array
     {
         $out = ['error' => $this->code()];
@@ -255,7 +260,7 @@ class EgypayException extends RuntimeException
         if ($error instanceof self) {
             return $error;
         }
-        if ($error instanceof \Illuminate\Database\QueryException || $error instanceof \PDOException) {
+        if ($error instanceof QueryException || $error instanceof \PDOException) {
             $retryable = (bool) preg_match('/deadlock|serializ|lock wait|database is locked|1205|1213|40001|40P01/i', $error->getMessage());
 
             return static::database($error->getMessage(), $retryable, $error);

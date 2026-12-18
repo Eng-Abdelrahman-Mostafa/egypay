@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Egypay\Tests\Conformance;
 
 use Egypay\Tests\Support\Paths;
-use stdClass;
 use Symfony\Component\Yaml\Yaml;
 
 /** Loads every vector case under spec/vectors/ and the PHP exemptions. */

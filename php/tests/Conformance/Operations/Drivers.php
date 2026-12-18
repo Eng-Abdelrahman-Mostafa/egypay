@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Egypay\Checkout\CheckoutRequest;
 use Egypay\Config\DriverConfig;
 use Egypay\Drivers\Drivers;
+use Egypay\Exceptions\EgypayException;
 use Egypay\Gateway\CardToken;
 use Egypay\Gateway\IncomingRequest;
 use Egypay\Gateway\KeyStore;
@@ -163,7 +164,7 @@ $operations = [
 
             public function fetch(string $url): string
             {
-                return $this->certificates[$url] ?? throw Egypay\Exceptions\EgypayException::http('paypal', "no certificate at {$url}", false, false);
+                return $this->certificates[$url] ?? throw EgypayException::http('paypal', "no certificate at {$url}", false, false);
             }
         };
 

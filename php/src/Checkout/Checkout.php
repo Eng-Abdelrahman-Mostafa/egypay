@@ -26,7 +26,11 @@ final class Checkout
         return $this->action->link();
     }
 
-    /** The JSON a frontend takes, with the link under every name frontends look for. */
+    /**
+     * The JSON a frontend takes, with the link under every name frontends look for.
+     *
+     * @return array<string, mixed>
+     */
     public function toFrontend(): array
     {
         $link = $this->link();
