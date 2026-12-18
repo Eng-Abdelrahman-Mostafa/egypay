@@ -13,7 +13,7 @@ as `todo`); N/A not applicable to that implementation (`extended` or `platform` 
 | Implementation | Version | Implements spec | Core | Extended | Total |
 |---|---|---|---|---|---|
 | go | - | 1.0.0 | 0/456 | 0/553 | 0.0% |
-| php | - | 1.0.0 | 0/456 | 0/553 | 0.0% |
+| php | 0.1.0 | 1.0.0 | 456/456 | 491/553 | 93.9% |
 | rust | 0.3.1 | 1.0.0 | 456/456 | 553/553 | 100.0% |
 
 ## Requirements
@@ -22,91 +22,91 @@ as `todo`); N/A not applicable to that implementation (`extended` or `platform` 
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
-| **R62** Saved cards | extended | 23 | ✗ | ✗ | ✓ |
+| **R62** Saved cards | extended | 23 | ✗ | ◐ 16/23 | ✓ |
 | **R63** Payouts | extended | 1 | ✗ | ✗ | ✓ |
-| **R68** Kashier saved cards (R62 on a real gateway) | extended | 9 | ✗ | ✗ | ✓ |
+| **R68** Kashier saved cards (R62 on a real gateway) | extended | 9 | ✗ | ◐ 2/9 | ✓ |
 
 ### drivers
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
-| **R10** Paymob Intention API (unified checkout, wallets, kiosk, ValU via integration ids), inquiry, refund, void, … | core | 59 | ✗ | ✗ | ✓ |
-| **R11** Fawry FawryPay: charge with reference code (PAYATFAWRY), card/wallet hosted checkout, status v2, refund, … | core | 35 | ✗ | ✗ | ✓ |
-| **R12** Kashier hosted payment (sessions API and hosted page URL with order hash), inquiry, refund, webhook … | core | 64 | ✗ | ✗ | ✓ |
-| **R13** Geidea session v2 + HPP, order inquiry, refund, void, cancel, signed callback | extended | 43 | ✗ | ✗ | ✓ |
-| **R14** PaySky lightbox parameters + SecureHash, signed notification with the PaySky ack body, inquiry | extended | 22 | ✗ | ✗ | ✓ |
-| **R15** OPay cashier create, signed status, refund, callback HMAC-SHA3-512 | extended | 35 | ✗ | ✗ | ✓ |
-| **R16** Fawaterak: payment methods, `invoiceInitPay` (redirect or Fawry / Meeza / Aman / Masary codes), invoice … | extended | 25 | ✗ | ✗ | ✓ |
-| **R17** PayTabs Egypt create, query, refund, void, capture, IPN signature, return signature | extended | 40 | ✗ | ✗ | ✓ |
-| **R17a** XPay Checkout Sessions, session inquiry, refund, void (cancel an uncaptured payment), `XPay-Signature` … | extended | 35 | ✗ | ✗ | ✓ |
-| **R17b** MyFatoorah (0.2.1) v3 payment page, invoice inquiry (by invoice id or by the reference), refund, … | extended | 44 | ✗ | ✗ | ✓ |
-| **R18** Fake driver for application tests: deterministic checkout, scripted statuses, signed fake webhooks, … | core | 1 | ✗ | ✗ | ✓ |
+| **R10** Paymob Intention API (unified checkout, wallets, kiosk, ValU via integration ids), inquiry, refund, void, … | core | 59 | ✗ | ✓ | ✓ |
+| **R11** Fawry FawryPay: charge with reference code (PAYATFAWRY), card/wallet hosted checkout, status v2, refund, … | core | 35 | ✗ | ✓ | ✓ |
+| **R12** Kashier hosted payment (sessions API and hosted page URL with order hash), inquiry, refund, webhook … | core | 64 | ✗ | ◐ 63/64 | ✓ |
+| **R13** Geidea session v2 + HPP, order inquiry, refund, void, cancel, signed callback | extended | 43 | ✗ | ◐ 42/43 | ✓ |
+| **R14** PaySky lightbox parameters + SecureHash, signed notification with the PaySky ack body, inquiry | extended | 22 | ✗ | ◐ 20/22 | ✓ |
+| **R15** OPay cashier create, signed status, refund, callback HMAC-SHA3-512 | extended | 35 | ✗ | ◐ 34/35 | ✓ |
+| **R16** Fawaterak: payment methods, `invoiceInitPay` (redirect or Fawry / Meeza / Aman / Masary codes), invoice … | extended | 25 | ✗ | ◐ 24/25 | ✓ |
+| **R17** PayTabs Egypt create, query, refund, void, capture, IPN signature, return signature | extended | 40 | ✗ | ◐ 39/40 | ✓ |
+| **R17a** XPay Checkout Sessions, session inquiry, refund, void (cancel an uncaptured payment), `XPay-Signature` … | extended | 35 | ✗ | ◐ 33/35 | ✓ |
+| **R17b** MyFatoorah (0.2.1) v3 payment page, invoice inquiry (by invoice id or by the reference), refund, … | extended | 44 | ✗ | ◐ 40/44 | ✓ |
+| **R18** Fake driver for application tests: deterministic checkout, scripted statuses, signed fake webhooks, … | core | 1 | ✗ | ✓ | ✓ |
 | **R19** Providers without public docs (ValU, Aman, Masary direct, Moyasar for EG, Easykash, Khazna) are … | platform | 0 | - | - | - |
 | **R65** New gateways only where official public documentation and official signature code can be verified (see … | platform | 0 | - | - | - |
-| **R66** MyFatoorah (R17b) | extended | 11 | ✗ | ✗ | ✓ |
-| **R67** Gateway-listed methods | extended | 13 | ✗ | ✗ | ✓ |
-| **R69** Stripe | extended | 34 | ✗ | ✗ | ✓ |
-| **R70** PayPal | extended | 41 | ✗ | ✗ | ✓ |
-| **R71** Completion step | extended | 3 | ✗ | ✗ | ✓ |
+| **R66** MyFatoorah (R17b) | extended | 11 | ✗ | ◐ 5/11 | ✓ |
+| **R67** Gateway-listed methods | extended | 13 | ✗ | ✓ | ✓ |
+| **R69** Stripe | extended | 34 | ✗ | ◐ 32/34 | ✓ |
+| **R70** PayPal | extended | 41 | ✗ | ◐ 37/41 | ✓ |
+| **R71** Completion step | extended | 3 | ✗ | ◐ 1/3 | ✓ |
 
 ### fx
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
-| **R76** Multi-currency | extended | 44 | ✗ | ✗ | ✓ |
-| **R77** Currency-aware limits and fees | extended | 45 | ✗ | ✗ | ✓ |
+| **R76** Multi-currency | extended | 44 | ✗ | ◐ 41/44 | ✓ |
+| **R77** Currency-aware limits and fees | extended | 45 | ✗ | ✓ | ✓ |
 
 ### interface
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
-| **R1** One driver interface (`Gateway`) for every provider: create checkout, inquire, refund (full/partial), … | core | 202 | ✗ | ✗ | ✓ |
+| **R1** One driver interface (`Gateway`) for every provider: create checkout, inquire, refund (full/partial), … | core | 202 | ✗ | ✓ | ✓ |
 | **R2** Manager: `Egypay::driver("paymob")`, `Egypay::default_driver()` from config, `extend(name, factory)` for … | platform | 0 | - | - | - |
-| **R3** Credentials per driver from config/env, with a pluggable `CredentialsResolver` (per tenant, per call) | core | 10 | ✗ | ✗ | ✓ |
-| **R4** Sandbox/live mode per driver selecting the base URLs | core | 209 | ✗ | ✗ | ✓ |
-| **R5** Normalised `PaymentStatus` (pending, requires_action, authorized, paid, partially_refunded, refunded, … | core | 112 | ✗ | ✗ | ✓ |
-| **R6** Normalised `PaymentMethod`: card, wallet (Vodafone Cash, Orange Cash, Etisalat Cash, WE Pay, generic), … | core | 14 | ✗ | ✗ | ✓ |
-| **R7** Checkout result the frontends can use directly: one `CheckoutAction` among redirect URL, iframe URL, … | core | 72 | ✗ | ✗ | ✓ |
-| **R9** Raw request/response/payload kept on every result, with secrets redacted (by key name and by secret value) | core | 21 | ✗ | ✗ | ✓ |
+| **R3** Credentials per driver from config/env, with a pluggable `CredentialsResolver` (per tenant, per call) | core | 10 | ✗ | ✓ | ✓ |
+| **R4** Sandbox/live mode per driver selecting the base URLs | core | 209 | ✗ | ✓ | ✓ |
+| **R5** Normalised `PaymentStatus` (pending, requires_action, authorized, paid, partially_refunded, refunded, … | core | 112 | ✗ | ✓ | ✓ |
+| **R6** Normalised `PaymentMethod`: card, wallet (Vodafone Cash, Orange Cash, Etisalat Cash, WE Pay, generic), … | core | 14 | ✗ | ✓ | ✓ |
+| **R7** Checkout result the frontends can use directly: one `CheckoutAction` among redirect URL, iframe URL, … | core | 72 | ✗ | ✓ | ✓ |
+| **R9** Raw request/response/payload kept on every result, with secrets redacted (by key name and by secret value) | core | 21 | ✗ | ✓ | ✓ |
 
 ### money
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
-| **R8** Amounts in integer minor units with ISO-4217 currency and correct exponent (EGP 2, KWD/OMR/BHD/JOD 3, …) | core | 42 | ✗ | ✗ | ✓ |
-| **R36** Fee rules (percentage in basis points or fixed minor amount, min/max, filters by provider, currency and … | extended | 15 | ✗ | ✗ | ✓ |
+| **R8** Amounts in integer minor units with ISO-4217 currency and correct exponent (EGP 2, KWD/OMR/BHD/JOD 3, …) | core | 42 | ✗ | ✓ | ✓ |
+| **R36** Fee rules (percentage in basis points or fixed minor amount, min/max, filters by provider, currency and … | extended | 15 | ✗ | ✓ | ✓ |
 | **R37** `money` feature: conversion between `egypay::Money` and the `laravel-rust-moneyable` type | platform | 0 | - | - | - |
-| **R64** Fee rules | extended | 16 | ✗ | ✗ | ✓ |
+| **R64** Fee rules | extended | 16 | ✗ | ◐ 15/16 | ✓ |
 
 ### operations
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
-| **R39** Commands: `egypay:drivers` (drivers, capabilities, configured or not), `egypay:reconcile`, … | extended | 2 | ✗ | ✗ | ✓ |
+| **R39** Commands: `egypay:drivers` (drivers, capabilities, configured or not), `egypay:reconcile`, … | extended | 2 | ✗ | ◐ 1/2 | ✓ |
 | **R40** Testing utilities: fake driver (R18), HTTP fixtures per provider replayed through the framework's HTTP … | platform | 0 | - | - | - |
-| **R41** Secrets never logged: `Secret` redacts in `Debug`/`Display`/serde, raw payloads redacted before storage, … | core | 21 | ✗ | ✗ | ✓ |
-| **R42** HTTP behaviour: timeouts on every call, retries only for read-only inquiries, provider errors mapped to a … | core | 43 | ✗ | ✗ | ✓ |
+| **R41** Secrets never logged: `Secret` redacts in `Debug`/`Display`/serde, raw payloads redacted before storage, … | core | 21 | ✗ | ✓ | ✓ |
+| **R42** HTTP behaviour: timeouts on every call, retries only for read-only inquiries, provider errors mapped to a … | core | 43 | ✗ | ◐ 40/43 | ✓ |
 | **R80** Framework | platform | 0 | - | - | - |
 
 ### persistence
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
-| **R31** Migrations: `payment_transactions` (tenant, provider, reference, provider references, idempotency key, … | core | 8 | ✗ | ✗ | ✓ |
-| **R32** Idempotent create: the same idempotency key returns the stored checkout without calling the provider again … | core | 6 | ✗ | ✗ | ✓ |
-| **R33** Refund bookkeeping: partial and full refunds, never above the paid amount, status becomes … | core | 12 | ✗ | ✗ | ✓ |
-| **R34** Reconciliation: `egypay:reconcile` inquires pending transactions older than a threshold and applies the … | extended | 4 | ✗ | ✗ | ✓ |
-| **R35** Status endpoint for polling (opt-in): `GET …/transactions/{reference}` returns status, amount, currency … | extended | 1 | ✗ | ✗ | ✓ |
-| **R56** Reconciliation everywhere | extended | 1 | ✗ | ✗ | ✓ |
-| **R61** Migrations per layout | core | 13 | ✗ | ✗ | ✓ |
+| **R31** Migrations: `payment_transactions` (tenant, provider, reference, provider references, idempotency key, … | core | 8 | ✗ | ◐ 6/8 | ✓ |
+| **R32** Idempotent create: the same idempotency key returns the stored checkout without calling the provider again … | core | 6 | ✗ | ◐ 3/6 | ✓ |
+| **R33** Refund bookkeeping: partial and full refunds, never above the paid amount, status becomes … | core | 12 | ✗ | ◐ 8/12 | ✓ |
+| **R34** Reconciliation: `egypay:reconcile` inquires pending transactions older than a threshold and applies the … | extended | 4 | ✗ | ✓ | ✓ |
+| **R35** Status endpoint for polling (opt-in): `GET …/transactions/{reference}` returns status, amount, currency … | extended | 1 | ✗ | ✓ | ✓ |
+| **R56** Reconciliation everywhere | extended | 1 | ✗ | ✓ | ✓ |
+| **R61** Migrations per layout | core | 13 | ✗ | ◐ 7/13 | ✓ |
 
 ### routing
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
 | **R43** Availability | extended | 3 | ✗ | ✗ | ✓ |
-| **R44** Failover | extended | 45 | ✗ | ✗ | ✓ |
-| **R45** Circuit breaker | extended | 7 | ✗ | ✗ | ✓ |
+| **R44** Failover | extended | 45 | ✗ | ◐ 38/45 | ✓ |
+| **R45** Circuit breaker | extended | 7 | ✗ | ◐ 6/7 | ✓ |
 | **R46** Picker | extended | 2 | ✗ | ✗ | ✓ |
 | **R47** Two-step checkout | extended | 5 | ✗ | ✗ | ✓ |
 
@@ -114,147 +114,147 @@ as `todo`); N/A not applicable to that implementation (`extended` or `platform` 
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
-| **R73** Routing rules | extended | 60 | ✗ | ✗ | ✓ |
-| **R74** Rule sources and layering | extended | 9 | ✗ | ✗ | ✓ |
-| **R75** Decision snapshot | extended | 6 | ✗ | ✗ | ✓ |
-| **R78** Country signals | extended | 11 | ✗ | ✗ | ✓ |
-| **R79** Validation and simulation | extended | 27 | ✗ | ✗ | ✓ |
+| **R73** Routing rules | extended | 60 | ✗ | ◐ 55/60 | ✓ |
+| **R74** Rule sources and layering | extended | 9 | ✗ | ◐ 5/9 | ✓ |
+| **R75** Decision snapshot | extended | 6 | ✗ | ◐ 1/6 | ✓ |
+| **R78** Country signals | extended | 11 | ✗ | ◐ 8/11 | ✓ |
+| **R79** Validation and simulation | extended | 27 | ✗ | ◐ 24/27 | ✓ |
 
 ### settings
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
 | **R58** Settings providers | extended | 1 | ✗ | ✗ | ✓ |
-| **R59** Credentials from a settings table | extended | 48 | ✗ | ✗ | ✓ |
+| **R59** Credentials from a settings table | extended | 48 | ✗ | ◐ 45/48 | ✓ |
 
 ### tenancy
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
-| **R38** `tenancy` feature (`laravel-rust-tenants` 0.4): per-tenant credentials from the tenant's data, tenant id … | extended | 12 | ✗ | ✗ | ✓ |
-| **R57** Scopes | core | 16 | ✗ | ✗ | ✓ |
-| **R60** On behalf of a tenant | extended | 3 | ✗ | ✗ | ✓ |
+| **R38** `tenancy` feature (`laravel-rust-tenants` 0.4): per-tenant credentials from the tenant's data, tenant id … | extended | 12 | ✗ | ✓ | ✓ |
+| **R57** Scopes | core | 16 | ✗ | ◐ 13/16 | ✓ |
+| **R60** On behalf of a tenant | extended | 3 | ✗ | ◐ 2/3 | ✓ |
 
 ### webhooks
 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
-| **R20** Routes registered with one line (`egypay::routes(router)` or automatically by the service provider), raw … | core | 1 | ✗ | ✗ | ✓ |
-| **R21** Fail closed: unknown driver, missing credentials/secret, missing signature, bad signature → reject … | core | 73 | ✗ | ✗ | ✓ |
-| **R22** A valid signature is not proof of payment: drivers declare whether their signature covers status + amount | core | 18 | ✗ | ✗ | ✓ |
-| **R23** Settlement always checks amount + currency against the stored transaction | core | 14 | ✗ | ✗ | ✓ |
-| **R24** Tenant scoping: the webhook URL carries the tenant | core | 3 | ✗ | ✗ | ✓ |
-| **R25** Replay protection: every verified event is stored under a unique (provider, tenant, event key) | core | 13 | ✗ | ✗ | ✓ |
-| **R26** Idempotent processing: status transitions under a row lock, monotonic (a paid transaction never goes back … | core | 108 | ✗ | ✗ | ✓ |
-| **R27** Events through the framework bus after commit: `PaymentSucceeded`, `PaymentFailed`, … | core | 5 | ✗ | ✗ | ✓ |
-| **R28** Queue-safe: optional queued processing job with tries/backoff | extended | 1 | ✗ | ✗ | ✓ |
-| **R29** The driver owns the acknowledgement body (PaySky's JSON ack, plain 200 elsewhere) | core | 14 | ✗ | ✗ | ✓ |
-| **R30** Return/redirect URLs never settle: the return route verifies what can be verified, runs an inquiry, then … | core | 18 | ✗ | ✗ | ✓ |
-| **R48** Verify, then look up | core | 15 | ✗ | ✗ | ✓ |
-| **R49** Amount policy | core | 10 | ✗ | ✗ | ✓ |
-| **R50** Exactly-once settlement | core | 15 | ✗ | ✗ | ✓ |
-| **R51** Events through an outbox | core | 5 | ✗ | ✗ | ✓ |
-| **R52** No provider calls inside a database transaction | core | 1 | ✗ | ✗ | ✓ |
-| **R53** Rejections | core | 72 | ✗ | ✗ | ✓ |
-| **R54** Disabled is not deaf | core | 2 | ✗ | ✗ | ✓ |
-| **R55** Single webhook URL | extended | 15 | ✗ | ✗ | ✓ |
-| **R72** Asynchronous verification | extended | 21 | ✗ | ✗ | ✓ |
-| **R81** Disputes | extended | 4 | ✗ | ✗ | ✓ |
+| **R20** Routes registered with one line (`egypay::routes(router)` or automatically by the service provider), raw … | core | 1 | ✗ | ✓ | ✓ |
+| **R21** Fail closed: unknown driver, missing credentials/secret, missing signature, bad signature → reject … | core | 73 | ✗ | ◐ 72/73 | ✓ |
+| **R22** A valid signature is not proof of payment: drivers declare whether their signature covers status + amount | core | 18 | ✗ | ◐ 14/18 | ✓ |
+| **R23** Settlement always checks amount + currency against the stored transaction | core | 14 | ✗ | ◐ 6/14 | ✓ |
+| **R24** Tenant scoping: the webhook URL carries the tenant | core | 3 | ✗ | ✓ | ✓ |
+| **R25** Replay protection: every verified event is stored under a unique (provider, tenant, event key) | core | 13 | ✗ | ◐ 9/13 | ✓ |
+| **R26** Idempotent processing: status transitions under a row lock, monotonic (a paid transaction never goes back … | core | 108 | ✗ | ✓ | ✓ |
+| **R27** Events through the framework bus after commit: `PaymentSucceeded`, `PaymentFailed`, … | core | 5 | ✗ | ✓ | ✓ |
+| **R28** Queue-safe: optional queued processing job with tries/backoff | extended | 1 | ✗ | ✓ | ✓ |
+| **R29** The driver owns the acknowledgement body (PaySky's JSON ack, plain 200 elsewhere) | core | 14 | ✗ | ✓ | ✓ |
+| **R30** Return/redirect URLs never settle: the return route verifies what can be verified, runs an inquiry, then … | core | 18 | ✗ | ◐ 16/18 | ✓ |
+| **R48** Verify, then look up | core | 15 | ✗ | ◐ 7/15 | ✓ |
+| **R49** Amount policy | core | 10 | ✗ | ✓ | ✓ |
+| **R50** Exactly-once settlement | core | 15 | ✗ | ◐ 4/15 | ✓ |
+| **R51** Events through an outbox | core | 5 | ✗ | ✓ | ✓ |
+| **R52** No provider calls inside a database transaction | core | 1 | ✗ | ✓ | ✓ |
+| **R53** Rejections | core | 72 | ✗ | ✓ | ✓ |
+| **R54** Disabled is not deaf | core | 2 | ✗ | ◐ 1/2 | ✓ |
+| **R55** Single webhook URL | extended | 15 | ✗ | ◐ 14/15 | ✓ |
+| **R72** Asynchronous verification | extended | 21 | ✗ | ◐ 20/21 | ✓ |
+| **R81** Disputes | extended | 4 | ✗ | ◐ 2/4 | ✓ |
 
 ## Suites
 
 | Suite | Ids | go | php | rust |
 |---|---|---|---|---|
-| `egypay.circuit.sequence` | 6 | ✗ | ✗ | ✓ |
-| `egypay.config.env_name` | 6 | ✗ | ✗ | ✓ |
-| `egypay.config.parse` | 21 | ✗ | ✗ | ✓ |
-| `egypay.crypt.decrypt` | 10 | ✗ | ✗ | ✓ |
-| `egypay.db.schema.mysql` | 1 | ✗ | ✗ | ✓ |
-| `egypay.db.schema.postgres` | 1 | ✗ | ✗ | ✓ |
-| `egypay.db.schema.sqlite` | 1 | ✗ | ✗ | ✓ |
-| `egypay.driver.capabilities` | 14 | ✗ | ✗ | ✓ |
-| `egypay.driver.fawaterak` | 16 | ✗ | ✗ | ✓ |
-| `egypay.driver.fawry` | 14 | ✗ | ✗ | ✓ |
-| `egypay.driver.geidea` | 15 | ✗ | ✗ | ✓ |
-| `egypay.driver.kashier` | 17 | ✗ | ✗ | ✓ |
-| `egypay.driver.myfatoorah` | 12 | ✗ | ✗ | ✓ |
-| `egypay.driver.opay` | 15 | ✗ | ✗ | ✓ |
-| `egypay.driver.paymob` | 17 | ✗ | ✗ | ✓ |
-| `egypay.driver.paymob_legacy` | 13 | ✗ | ✗ | ✓ |
-| `egypay.driver.paypal` | 11 | ✗ | ✗ | ✓ |
-| `egypay.driver.paysky` | 13 | ✗ | ✗ | ✓ |
-| `egypay.driver.paytabs` | 15 | ✗ | ✗ | ✓ |
-| `egypay.driver.stripe` | 14 | ✗ | ✗ | ✓ |
-| `egypay.driver.xpay` | 14 | ✗ | ✗ | ✓ |
-| `egypay.error.classify` | 38 | ✗ | ✗ | ✓ |
-| `egypay.fees.fee` | 9 | ✗ | ✗ | ✓ |
-| `egypay.fees.quote` | 6 | ✗ | ✗ | ✓ |
-| `egypay.fx.convert` | 18 | ✗ | ✗ | ✓ |
-| `egypay.fx.refund_share` | 6 | ✗ | ✗ | ✓ |
-| `egypay.money.currency` | 17 | ✗ | ✗ | ✓ |
-| `egypay.money.from_decimal` | 18 | ✗ | ✗ | ✓ |
-| `egypay.money.to_decimal` | 7 | ✗ | ✗ | ✓ |
-| `egypay.php.serialize` | 7 | ✗ | ✗ | ✓ |
-| `egypay.php.unserialize` | 13 | ✗ | ✗ | ✓ |
-| `egypay.return` | 15 | ✗ | ✗ | ✓ |
-| `egypay.routing.eval` | 31 | ✗ | ✗ | ✓ |
-| `egypay.routing.merge` | 5 | ✗ | ✗ | ✓ |
-| `egypay.routing.refilter` | 1 | ✗ | ✗ | ✓ |
-| `egypay.routing.resolve_country` | 8 | ✗ | ✗ | ✓ |
-| `egypay.routing.validate` | 24 | ✗ | ✗ | ✓ |
-| `egypay.scope.parse` | 10 | ✗ | ✗ | ✓ |
-| `egypay.secret.is_sensitive_key` | 17 | ✗ | ✗ | ✓ |
-| `egypay.secret.redact` | 4 | ✗ | ✗ | ✓ |
-| `egypay.settings.credentials` | 10 | ✗ | ✗ | ✓ |
-| `egypay.settings.looks_encrypted` | 5 | ✗ | ✗ | ✓ |
-| `egypay.signature.fawaterak` | 3 | ✗ | ✗ | ✓ |
-| `egypay.signature.fawry` | 3 | ✗ | ✗ | ✓ |
-| `egypay.signature.geidea` | 4 | ✗ | ✗ | ✓ |
-| `egypay.signature.kashier` | 8 | ✗ | ✗ | ✓ |
-| `egypay.signature.myfatoorah` | 9 | ✗ | ✗ | ✓ |
-| `egypay.signature.opay` | 4 | ✗ | ✗ | ✓ |
-| `egypay.signature.paymob` | 6 | ✗ | ✗ | ✓ |
-| `egypay.signature.paypal` | 16 | ✗ | ✗ | ✓ |
-| `egypay.signature.paypal_crc32` | 5 | ✗ | ✗ | ✓ |
-| `egypay.signature.paysky` | 2 | ✗ | ✗ | ✓ |
-| `egypay.signature.paytabs` | 4 | ✗ | ✗ | ✓ |
-| `egypay.signature.primitives` | 13 | ✗ | ✗ | ✓ |
-| `egypay.signature.stripe` | 11 | ✗ | ✗ | ✓ |
-| `egypay.signature.xpay` | 7 | ✗ | ✗ | ✓ |
-| `egypay.status.flags` | 10 | ✗ | ✗ | ✓ |
-| `egypay.status.transition` | 100 | ✗ | ✗ | ✓ |
-| `egypay.status_map.fawry` | 12 | ✗ | ✗ | ✓ |
-| `egypay.status_map.geidea` | 18 | ✗ | ✗ | ✓ |
-| `egypay.status_map.kashier` | 32 | ✗ | ✗ | ✓ |
-| `egypay.status_map.myfatoorah` | 13 | ✗ | ✗ | ✓ |
-| `egypay.status_map.opay` | 10 | ✗ | ✗ | ✓ |
-| `egypay.status_map.paymob` | 9 | ✗ | ✗ | ✓ |
-| `egypay.status_map.paytabs` | 15 | ✗ | ✗ | ✓ |
-| `egypay.status_map.xpay` | 6 | ✗ | ✗ | ✓ |
-| `egypay.webhook.claims` | 13 | ✗ | ✗ | ✓ |
-| `egypay.webhook.fawaterak` | 4 | ✗ | ✗ | ✓ |
-| `egypay.webhook.fawry` | 4 | ✗ | ✗ | ✓ |
-| `egypay.webhook.geidea` | 4 | ✗ | ✗ | ✓ |
-| `egypay.webhook.kashier` | 4 | ✗ | ✗ | ✓ |
-| `egypay.webhook.myfatoorah` | 5 | ✗ | ✗ | ✓ |
-| `egypay.webhook.opay` | 4 | ✗ | ✗ | ✓ |
-| `egypay.webhook.paymob` | 4 | ✗ | ✗ | ✓ |
-| `egypay.webhook.paymob_legacy` | 4 | ✗ | ✗ | ✓ |
-| `egypay.webhook.paypal` | 4 | ✗ | ✗ | ✓ |
-| `egypay.webhook.paysky` | 4 | ✗ | ✗ | ✓ |
-| `egypay.webhook.paytabs` | 4 | ✗ | ✗ | ✓ |
-| `egypay.webhook.stripe` | 6 | ✗ | ✗ | ✓ |
-| `egypay.webhook.xpay` | 5 | ✗ | ✗ | ✓ |
+| `egypay.circuit.sequence` | 6 | ✗ | ✓ | ✓ |
+| `egypay.config.env_name` | 6 | ✗ | ✓ | ✓ |
+| `egypay.config.parse` | 21 | ✗ | ✓ | ✓ |
+| `egypay.crypt.decrypt` | 10 | ✗ | ✓ | ✓ |
+| `egypay.db.schema.mysql` | 1 | ✗ | ✓ | ✓ |
+| `egypay.db.schema.postgres` | 1 | ✗ | ✓ | ✓ |
+| `egypay.db.schema.sqlite` | 1 | ✗ | ✓ | ✓ |
+| `egypay.driver.capabilities` | 14 | ✗ | ✓ | ✓ |
+| `egypay.driver.fawaterak` | 16 | ✗ | ✓ | ✓ |
+| `egypay.driver.fawry` | 14 | ✗ | ✓ | ✓ |
+| `egypay.driver.geidea` | 15 | ✗ | ✓ | ✓ |
+| `egypay.driver.kashier` | 17 | ✗ | ✓ | ✓ |
+| `egypay.driver.myfatoorah` | 12 | ✗ | ✓ | ✓ |
+| `egypay.driver.opay` | 15 | ✗ | ✓ | ✓ |
+| `egypay.driver.paymob` | 17 | ✗ | ✓ | ✓ |
+| `egypay.driver.paymob_legacy` | 13 | ✗ | ✓ | ✓ |
+| `egypay.driver.paypal` | 11 | ✗ | ✓ | ✓ |
+| `egypay.driver.paysky` | 13 | ✗ | ✓ | ✓ |
+| `egypay.driver.paytabs` | 15 | ✗ | ✓ | ✓ |
+| `egypay.driver.stripe` | 14 | ✗ | ✓ | ✓ |
+| `egypay.driver.xpay` | 14 | ✗ | ✓ | ✓ |
+| `egypay.error.classify` | 38 | ✗ | ✓ | ✓ |
+| `egypay.fees.fee` | 9 | ✗ | ✓ | ✓ |
+| `egypay.fees.quote` | 6 | ✗ | ✓ | ✓ |
+| `egypay.fx.convert` | 18 | ✗ | ✓ | ✓ |
+| `egypay.fx.refund_share` | 6 | ✗ | ✓ | ✓ |
+| `egypay.money.currency` | 17 | ✗ | ✓ | ✓ |
+| `egypay.money.from_decimal` | 18 | ✗ | ✓ | ✓ |
+| `egypay.money.to_decimal` | 7 | ✗ | ✓ | ✓ |
+| `egypay.php.serialize` | 7 | ✗ | ✓ | ✓ |
+| `egypay.php.unserialize` | 13 | ✗ | ✓ | ✓ |
+| `egypay.return` | 15 | ✗ | ✓ | ✓ |
+| `egypay.routing.eval` | 31 | ✗ | ✓ | ✓ |
+| `egypay.routing.merge` | 5 | ✗ | ✓ | ✓ |
+| `egypay.routing.refilter` | 1 | ✗ | ✓ | ✓ |
+| `egypay.routing.resolve_country` | 8 | ✗ | ✓ | ✓ |
+| `egypay.routing.validate` | 24 | ✗ | ✓ | ✓ |
+| `egypay.scope.parse` | 10 | ✗ | ✓ | ✓ |
+| `egypay.secret.is_sensitive_key` | 17 | ✗ | ✓ | ✓ |
+| `egypay.secret.redact` | 4 | ✗ | ✓ | ✓ |
+| `egypay.settings.credentials` | 10 | ✗ | ✓ | ✓ |
+| `egypay.settings.looks_encrypted` | 5 | ✗ | ✓ | ✓ |
+| `egypay.signature.fawaterak` | 3 | ✗ | ✓ | ✓ |
+| `egypay.signature.fawry` | 3 | ✗ | ✓ | ✓ |
+| `egypay.signature.geidea` | 4 | ✗ | ✓ | ✓ |
+| `egypay.signature.kashier` | 8 | ✗ | ✓ | ✓ |
+| `egypay.signature.myfatoorah` | 9 | ✗ | ✓ | ✓ |
+| `egypay.signature.opay` | 4 | ✗ | ✓ | ✓ |
+| `egypay.signature.paymob` | 6 | ✗ | ✓ | ✓ |
+| `egypay.signature.paypal` | 16 | ✗ | ✓ | ✓ |
+| `egypay.signature.paypal_crc32` | 5 | ✗ | ✓ | ✓ |
+| `egypay.signature.paysky` | 2 | ✗ | ✓ | ✓ |
+| `egypay.signature.paytabs` | 4 | ✗ | ✓ | ✓ |
+| `egypay.signature.primitives` | 13 | ✗ | ✓ | ✓ |
+| `egypay.signature.stripe` | 11 | ✗ | ✓ | ✓ |
+| `egypay.signature.xpay` | 7 | ✗ | ✓ | ✓ |
+| `egypay.status.flags` | 10 | ✗ | ✓ | ✓ |
+| `egypay.status.transition` | 100 | ✗ | ✓ | ✓ |
+| `egypay.status_map.fawry` | 12 | ✗ | ✓ | ✓ |
+| `egypay.status_map.geidea` | 18 | ✗ | ✓ | ✓ |
+| `egypay.status_map.kashier` | 32 | ✗ | ✓ | ✓ |
+| `egypay.status_map.myfatoorah` | 13 | ✗ | ✓ | ✓ |
+| `egypay.status_map.opay` | 10 | ✗ | ✓ | ✓ |
+| `egypay.status_map.paymob` | 9 | ✗ | ✓ | ✓ |
+| `egypay.status_map.paytabs` | 15 | ✗ | ✓ | ✓ |
+| `egypay.status_map.xpay` | 6 | ✗ | ✓ | ✓ |
+| `egypay.webhook.claims` | 13 | ✗ | ✓ | ✓ |
+| `egypay.webhook.fawaterak` | 4 | ✗ | ✓ | ✓ |
+| `egypay.webhook.fawry` | 4 | ✗ | ✓ | ✓ |
+| `egypay.webhook.geidea` | 4 | ✗ | ✓ | ✓ |
+| `egypay.webhook.kashier` | 4 | ✗ | ✓ | ✓ |
+| `egypay.webhook.myfatoorah` | 5 | ✗ | ✓ | ✓ |
+| `egypay.webhook.opay` | 4 | ✗ | ✓ | ✓ |
+| `egypay.webhook.paymob` | 4 | ✗ | ✓ | ✓ |
+| `egypay.webhook.paymob_legacy` | 4 | ✗ | ✓ | ✓ |
+| `egypay.webhook.paypal` | 4 | ✗ | ✓ | ✓ |
+| `egypay.webhook.paysky` | 4 | ✗ | ✓ | ✓ |
+| `egypay.webhook.paytabs` | 4 | ✗ | ✓ | ✓ |
+| `egypay.webhook.stripe` | 6 | ✗ | ✓ | ✓ |
+| `egypay.webhook.xpay` | 5 | ✗ | ✓ | ✓ |
 | `scenarios.cards` | 3 | ✗ | ✗ | ✓ |
-| `scenarios.concurrency` | 13 | ✗ | ✗ | ✓ |
-| `scenarios.databases` | 2 | ✗ | ✗ | ✓ |
+| `scenarios.concurrency` | 13 | ✗ | ◐ 8/13 | ✓ |
+| `scenarios.databases` | 2 | ✗ | ✓ | ✓ |
 | `scenarios.international` | 7 | ✗ | ✗ | ✓ |
-| `scenarios.on_behalf` | 4 | ✗ | ✗ | ✓ |
-| `scenarios.payments` | 11 | ✗ | ✗ | ✓ |
-| `scenarios.pipeline` | 20 | ✗ | ✗ | ✓ |
-| `scenarios.routing` | 11 | ✗ | ✗ | ✓ |
+| `scenarios.on_behalf` | 4 | ✗ | ◐ 3/4 | ✓ |
+| `scenarios.payments` | 11 | ✗ | ✓ | ✓ |
+| `scenarios.pipeline` | 20 | ✗ | ◐ 4/20 | ✓ |
+| `scenarios.routing` | 11 | ✗ | ◐ 2/11 | ✓ |
 | `scenarios.rules` | 13 | ✗ | ✗ | ✓ |
 | `scenarios.settings` | 4 | ✗ | ✗ | ✓ |
-| `scenarios.tenancy` | 6 | ✗ | ✗ | ✓ |
+| `scenarios.tenancy` | 6 | ✗ | ◐ 4/6 | ✓ |
 | `scenarios.upgrade` | 2 | ✗ | ✗ | ✓ |
-| `scenarios.webhooks` | 9 | ✗ | ✗ | ✓ |
+| `scenarios.webhooks` | 9 | ✗ | ✓ | ✓ |
