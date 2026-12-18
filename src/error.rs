@@ -27,6 +27,8 @@ pub enum Operation {
     ChargeSavedCard,
     /// Send money out (a payout).
     Payout,
+    /// Complete a payment the payer approved (PayPal's capture of an approved order).
+    Complete,
 }
 
 impl Operation {
@@ -44,6 +46,7 @@ impl Operation {
             Self::Return => "return",
             Self::ChargeSavedCard => "charge_saved_card",
             Self::Payout => "payout",
+            Self::Complete => "complete",
         }
     }
 }
@@ -303,7 +306,8 @@ impl Error {
             | Self::Decode { .. }
             | Self::Unsupported { .. }
             | Self::Unavailable { .. } => 400,
-            Self::CircuitOpen { .. } => 503,
+            // A verification key couldn't be fetched: the provider retries later.
+            Self::CircuitOpen { .. } | Self::Http { .. } => 503,
             Self::Fx { .. } | Self::NoGateway => 422,
             Self::NotAllowed { .. } => 403,
             Self::IdempotencyConflict(_) | Self::InvalidState { .. } => 409,

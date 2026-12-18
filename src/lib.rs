@@ -21,6 +21,7 @@ pub mod gateway;
 pub mod http;
 pub mod intents;
 pub mod jobs;
+pub mod keys;
 pub mod manager;
 pub mod method;
 pub mod migrations;
@@ -49,8 +50,9 @@ pub use checkout::{Checkout, CheckoutAction, CheckoutRequest, Customer, Item, La
 pub use config::{AmountPolicy, DriverConfig, EgypayConfig, Mode, Storage};
 pub use error::{Error, Operation, Result};
 pub use gateway::{
-    Capabilities, Gateway, IncomingRequest, Inquiry, OperationResult, OperationStatus, PaymentRef,
-    ProviderMethod, RefundRequest, WebhookEvent, WebhookKind,
+    Capabilities, CardToken, Completion, CurrencyFacts, Dispute, Gateway, IncomingRequest, Inquiry,
+    OperationResult, OperationStatus, PaymentRef, ProviderMethod, RefundRequest, WebhookEvent,
+    WebhookKind,
 };
 pub use manager::{Driver, Egypay, default_driver, driver};
 pub use method::{BnplProvider, KioskNetwork, PaymentMethod, WalletProvider};

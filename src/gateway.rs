@@ -73,6 +73,58 @@ pub struct Capabilities {
     pub signed_timestamp: bool,
     /// Whether refunds may be partial.
     pub partial_refunds: bool,
+    /// The currencies, minimums and amount steps the provider documents (empty: no limits
+    /// known, any currency the account takes).
+    pub currencies: CurrencyFacts,
+}
+
+/// What a provider documents about currencies.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct CurrencyFacts {
+    /// The presentment currencies it takes (`None`: not stated; any the account takes).
+    pub currencies: Option<Vec<String>>,
+    /// Documented minimum charge per currency, in minor units.
+    pub minimums: BTreeMap<String, i64>,
+    /// Amounts in these currencies must be a multiple of the step (minor units).
+    pub granularity: BTreeMap<String, i64>,
+    /// Methods only available in some currencies.
+    pub method_currencies: BTreeMap<String, Vec<String>>,
+}
+
+impl CurrencyFacts {
+    /// Facts with a currency list.
+    #[must_use]
+    pub fn currencies(list: &[&str]) -> Self {
+        Self {
+            currencies: Some(list.iter().map(|c| (*c).to_owned()).collect()),
+            ..Self::default()
+        }
+    }
+
+    /// Add a documented minimum.
+    #[must_use]
+    pub fn minimum(mut self, currency: &str, minor: i64) -> Self {
+        self.minimums.insert(currency.to_owned(), minor);
+        self
+    }
+
+    /// Add an amount step.
+    #[must_use]
+    pub fn step(mut self, currency: &str, minor: i64) -> Self {
+        self.granularity.insert(currency.to_owned(), minor);
+        self
+    }
+
+    /// Restrict a method to some currencies.
+    #[must_use]
+    pub fn method_in(mut self, method: &str, currencies: &[&str]) -> Self {
+        self.method_currencies.insert(
+            method.to_owned(),
+            currencies.iter().map(|c| (*c).to_owned()).collect(),
+        );
+        self
+    }
 }
 
 impl Capabilities {
@@ -186,8 +238,27 @@ pub struct Inquiry {
     pub method: Option<PaymentMethod>,
     /// The card the provider saved for later charges, when the checkout asked for it.
     pub card: Option<CardToken>,
+    /// The payer approved the payment and the merchant must complete it (PayPal: capture the
+    /// approved order) before it is paid.
+    #[serde(default)]
+    pub completion: Option<Completion>,
+    /// The country of the card or account that paid, when the provider reports it.
+    #[serde(default)]
+    pub payer_country: Option<String>,
+    /// What the merchant receives, in the settlement currency, when reported.
+    #[serde(default)]
+    pub settled: Option<Money>,
     /// The provider's response, redacted.
     pub raw: Value,
+}
+
+/// A step the merchant must take before a payer-approved payment is paid.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum Completion {
+    /// Capture the approved order.
+    Capture,
 }
 
 /// A card a provider saved for later charges.
@@ -204,6 +275,17 @@ pub struct CardToken {
     pub expiry_month: Option<u8>,
     /// Expiry year (four digits).
     pub expiry_year: Option<u16>,
+    /// The provider's customer the instrument belongs to (Stripe `cus_…`, a PayPal vault
+    /// customer), needed to charge it later.
+    #[serde(default)]
+    pub provider_customer: Option<String>,
+    /// `card`, or another saved instrument kind (`paypal`).
+    #[serde(default = "card_kind")]
+    pub kind: String,
+}
+
+fn card_kind() -> String {
+    "card".into()
 }
 
 impl CardToken {
@@ -216,7 +298,23 @@ impl CardToken {
             brand: None,
             expiry_month: None,
             expiry_year: None,
+            provider_customer: None,
+            kind: card_kind(),
         }
+    }
+
+    /// Set the provider's customer.
+    #[must_use]
+    pub fn provider_customer(mut self, customer: impl Into<String>) -> Self {
+        self.provider_customer = Some(customer.into());
+        self
+    }
+
+    /// Set the instrument kind.
+    #[must_use]
+    pub fn kind(mut self, kind: impl Into<String>) -> Self {
+        self.kind = kind.into();
+        self
     }
 
     /// Set the last four digits.
@@ -240,6 +338,7 @@ impl std::fmt::Debug for CardToken {
             .field("token", &"[redacted]")
             .field("last_four", &self.last_four)
             .field("brand", &self.brand)
+            .field("kind", &self.kind)
             .finish_non_exhaustive()
     }
 }
@@ -258,6 +357,9 @@ impl Inquiry {
             refunded: None,
             method: None,
             card: None,
+            completion: None,
+            payer_country: None,
+            settled: None,
             raw: Value::Null,
         }
     }
@@ -466,6 +568,9 @@ pub enum WebhookKind {
     Refund,
     /// A void.
     Void,
+    /// A dispute, chargeback or reversal was opened or changed (Stripe `charge.dispute.*`,
+    /// PayPal `PAYMENT.CAPTURE.REVERSED`/`CUSTOMER.DISPUTE.*`).
+    Dispute,
 }
 
 /// A verified webhook, normalised.
@@ -497,8 +602,41 @@ pub struct WebhookEvent {
     pub signed_at: Option<i64>,
     /// The card the provider saved, when the payment asked for it and the signature covers it.
     pub card: Option<CardToken>,
+    /// The payer approved and the merchant must complete the payment.
+    #[serde(default)]
+    pub completion: Option<Completion>,
+    /// The country of the card or account that paid, when the payload reports it.
+    #[serde(default)]
+    pub payer_country: Option<String>,
+    /// For a dispute: the provider's dispute id and state.
+    #[serde(default)]
+    pub dispute: Option<Dispute>,
     /// The payload, redacted.
     pub raw: Value,
+}
+
+/// A dispute, chargeback or reversal.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct Dispute {
+    /// The provider's id.
+    pub id: String,
+    /// The provider's state (`needs_response`, `won`, `lost`, `reversed`, …).
+    pub state: String,
+    /// The reason the payer gave, when reported.
+    pub reason: Option<String>,
+}
+
+impl Dispute {
+    /// A dispute.
+    #[must_use]
+    pub fn new(id: impl Into<String>, state: impl Into<String>) -> Self {
+        Self {
+            id: id.into(),
+            state: state.into(),
+            reason: None,
+        }
+    }
 }
 
 impl WebhookEvent {
@@ -523,6 +661,9 @@ impl WebhookEvent {
             event_key: event_key.into(),
             signed_at: None,
             card: None,
+            completion: None,
+            payer_country: None,
+            dispute: None,
             raw: Value::Null,
         }
     }
@@ -671,6 +812,27 @@ pub trait Gateway: Send + Sync + 'static {
         Err(Error::unsupported(self.name(), Operation::ChargeSavedCard))
     }
 
+    /// Charge a saved instrument with everything stored about it (the provider customer it
+    /// belongs to, its kind). The default passes the token to
+    /// [`charge_saved_card`](Self::charge_saved_card).
+    async fn charge_saved(
+        &self,
+        config: &DriverConfig,
+        request: &CheckoutRequest,
+        card: &CardToken,
+    ) -> Result<Checkout> {
+        self.charge_saved_card(config, request, &card.token).await
+    }
+
+    /// Complete a payment the payer approved ([`Completion`] on an inquiry or webhook): PayPal
+    /// captures the approved order. Called at most once per attempt by the payments layer (a
+    /// conditional claim), outside transactions, never for an intent already paid. Must use a
+    /// deterministic idempotency key so a retry after a timeout can't complete twice. Returns
+    /// the provider's view afterwards.
+    async fn complete(&self, _config: &DriverConfig, _payment: &PaymentRef) -> Result<Inquiry> {
+        Err(Error::unsupported(self.name(), Operation::Complete))
+    }
+
     /// The methods the provider itself lists for `amount`, with its own customer charges, for
     /// the payment picker. Empty (the default) when the provider has no such call: the picker
     /// then lists [`Capabilities::methods`].
@@ -692,6 +854,35 @@ pub trait Gateway: Send + Sync + 'static {
         config: &DriverConfig,
         request: &IncomingRequest,
     ) -> Result<WebhookEvent>;
+
+    /// Verify a webhook, possibly with I/O (PayPal fetches its signing certificate through
+    /// `keys`). The default is [`parse_webhook`](Self::parse_webhook). The same fail-closed rules
+    /// apply; a key that can't be fetched is [`Error::Http`] (the provider retries), never an
+    /// accepted event.
+    async fn verify_webhook(
+        &self,
+        config: &DriverConfig,
+        request: &IncomingRequest,
+        keys: &dyn crate::keys::KeyStore,
+    ) -> Result<WebhookEvent> {
+        let _ = keys;
+        self.parse_webhook(config, request)
+    }
+
+    /// A cheap pre-filter for the single callback URL: whether the request carries this
+    /// provider's signature headers at all. It only avoids pointless verification work (a PayPal
+    /// certificate fetch for every other gateway's callback); it is never a reason to accept.
+    fn claims_webhook(&self, request: &IncomingRequest) -> bool {
+        let _ = request;
+        true
+    }
+
+    /// The default maximum age, in seconds, of a signed webhook timestamp (`0`: not checked
+    /// unless configured). `EGYPAY_WEBHOOK_TOLERANCE` and the gateway's `webhook_tolerance`
+    /// option override it.
+    fn webhook_tolerance(&self) -> u64 {
+        0
+    }
 
     /// Read a browser return. Verifies the signature where the provider signs returns (a
     /// signed return with a bad signature is an error); otherwise only extracts the reference.

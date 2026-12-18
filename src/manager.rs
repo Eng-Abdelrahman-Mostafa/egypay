@@ -10,8 +10,8 @@ use crate::drivers::fake::FakeGateway;
 use crate::error::{Error, Result};
 use crate::fees::FeeSchedule;
 use crate::gateway::{
-    Capabilities, Gateway, IncomingRequest, Inquiry, OperationResult, PaymentRef, RefundRequest,
-    ReturnOutcome, WebhookAck, WebhookEvent,
+    Capabilities, CardToken, Gateway, IncomingRequest, Inquiry, OperationResult, PaymentRef,
+    RefundRequest, ReturnOutcome, WebhookAck, WebhookEvent,
 };
 use crate::money::Money;
 use crate::routing::CircuitBreaker;
@@ -25,6 +25,7 @@ struct Inner {
     circuits: Arc<CircuitBreaker>,
     payouts: RwLock<BTreeMap<String, Arc<dyn crate::payouts::PayoutGateway>>>,
     fakes: RwLock<BTreeMap<String, Arc<dyn Gateway>>>,
+    keys: RwLock<Arc<dyn crate::keys::KeyStore>>,
 }
 
 /// The payment manager, like Laravel's `Manager`: drivers by name, a default driver from config,
@@ -79,6 +80,7 @@ impl Egypay {
                 circuits,
                 payouts: RwLock::new(payouts),
                 fakes: RwLock::new(BTreeMap::new()),
+                keys: RwLock::new(Arc::new(crate::keys::HttpKeyStore::new())),
             }),
         }
     }
@@ -92,6 +94,28 @@ impl Egypay {
             .read()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
+    }
+
+    /// Replace the store drivers fetch webhook verification keys from (PayPal certificates).
+    /// The default fetches them over HTTPS; a [`StaticKeyStore`](crate::keys::StaticKeyStore)
+    /// serves pinned certificates. The driver still checks every URL before asking the store.
+    pub fn set_key_store(&self, keys: impl crate::keys::KeyStore + 'static) -> &Self {
+        *self
+            .inner
+            .keys
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = Arc::new(keys);
+        self
+    }
+
+    fn key_store(&self) -> Arc<dyn crate::keys::KeyStore> {
+        Arc::clone(
+            &self
+                .inner
+                .keys
+                .read()
+                .unwrap_or_else(PoisonError::into_inner),
+        )
     }
 
     /// Replace the fee schedule.
@@ -266,6 +290,7 @@ impl Egypay {
             config,
             owner: owner.key().to_owned(),
             circuits: Some(Arc::clone(&self.inner.circuits)),
+            keys: self.key_store(),
         })
     }
 
@@ -295,6 +320,7 @@ impl Egypay {
             config,
             owner: String::new(),
             circuits: None,
+            keys: self.key_store(),
         })
     }
 }
@@ -309,6 +335,7 @@ pub struct Driver {
     config: DriverConfig,
     owner: String,
     circuits: Option<Arc<CircuitBreaker>>,
+    keys: Arc<dyn crate::keys::KeyStore>,
 }
 
 fn outside_transaction(driver: &str) -> Result<()> {
@@ -424,6 +451,39 @@ impl Driver {
         result
     }
 
+    /// Charge a saved instrument with everything stored about it.
+    ///
+    /// # Errors
+    ///
+    /// As [`charge_saved_card`](Self::charge_saved_card).
+    pub async fn charge_saved(
+        &self,
+        request: &CheckoutRequest,
+        card: &CardToken,
+    ) -> Result<Checkout> {
+        request.validate()?;
+        outside_transaction(&self.config.name)?;
+        if !self.circuit_closed() {
+            return Err(Error::CircuitOpen {
+                driver: self.config.name.clone(),
+            });
+        }
+        let result = self.gateway.charge_saved(&self.config, request, card).await;
+        self.record(&result);
+        result
+    }
+
+    /// Complete a payer-approved payment (see [`Gateway::complete`]). Use
+    /// [`Payments`](crate::Payments), which claims the attempt first so it runs once.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or [`Error::Unsupported`].
+    pub async fn complete(&self, payment: &PaymentRef) -> Result<Inquiry> {
+        outside_transaction(&self.config.name)?;
+        self.gateway.complete(&self.config, payment).await
+    }
+
     /// Ask the provider for a payment's state.
     ///
     /// # Errors
@@ -493,6 +553,37 @@ impl Driver {
     /// Signature and decoding errors.
     pub fn parse_webhook(&self, request: &IncomingRequest) -> Result<WebhookEvent> {
         self.gateway.parse_webhook(&self.config, request)
+    }
+
+    /// Verify a webhook, fetching keys when the driver needs them.
+    ///
+    /// # Errors
+    ///
+    /// Signature and decoding errors; [`Error::Http`] when a key can't be fetched.
+    pub async fn verify_webhook(&self, request: &IncomingRequest) -> Result<WebhookEvent> {
+        self.gateway
+            .verify_webhook(&self.config, request, self.keys.as_ref())
+            .await
+    }
+
+    /// Whether the request carries this driver's signature headers (a pre-filter only).
+    #[must_use]
+    pub fn claims_webhook(&self, request: &IncomingRequest) -> bool {
+        self.gateway.claims_webhook(request)
+    }
+
+    /// The maximum age of a signed webhook timestamp: the gateway's `webhook_tolerance` option,
+    /// else `global` when non-zero, else the driver's default. `0` means unchecked.
+    #[must_use]
+    pub fn webhook_tolerance(&self, global: u64) -> u64 {
+        self.config
+            .get("webhook_tolerance")
+            .and_then(|value| value.parse().ok())
+            .unwrap_or(if global > 0 {
+                global
+            } else {
+                self.gateway.webhook_tolerance()
+            })
     }
 
     /// Read a browser return.

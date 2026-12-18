@@ -146,6 +146,14 @@ pub async fn handle_any(payments: &Payments, request: &IncomingRequest) -> Webho
     };
     let mut verified = Vec::new();
     for name in &candidates {
+        // The header pre-filter only skips work; acceptance still needs a verified signature.
+        let claims = payments
+            .driver_for(&owner, name)
+            .await
+            .is_ok_and(|driver| driver.claims_webhook(request));
+        if !claims {
+            continue;
+        }
         if let Ok(found) = Box::pin(verify(payments, &owner, name, request)).await {
             verified.push((name.clone(), found));
         }
@@ -177,8 +185,8 @@ async fn verify(
     request: &IncomingRequest,
 ) -> Result<(crate::gateway::WebhookAck, WebhookEvent)> {
     let driver = payments.driver_for(owner, provider).await?;
-    let event = driver.parse_webhook(request)?;
-    let tolerance = payments.egypay().config().webhook.tolerance_seconds;
+    let event = driver.verify_webhook(request).await?;
+    let tolerance = driver.webhook_tolerance(payments.egypay().config().webhook.tolerance_seconds);
     if tolerance > 0
         && let Some(signed_at) = event.signed_at
     {
@@ -367,6 +375,9 @@ async fn process_inner(
             "no payment of this owner and provider matches the webhook".into(),
         ));
     };
+    if event.kind == WebhookKind::Dispute {
+        return Box::pin(dispute(payments, owner, &payment, &event)).await;
+    }
     let driver = payments.driver_for(owner, &receipt.provider).await?;
     let capabilities = driver.capabilities();
     // A refund or void event carries the refund's amount, not the payment's totals: when the
@@ -447,4 +458,58 @@ pub async fn retry_failed(
         }
     }
     Ok((total, succeeded))
+}
+
+/// Record a verified dispute: a history row, the review flag, then [`events::PaymentDisputed`].
+/// The receipt's claim makes this run once per event.
+async fn dispute(
+    payments: &Payments,
+    owner: &Owner,
+    payment: &store::PaymentTransaction,
+    event: &WebhookEvent,
+) -> Result<WebhookOutcome> {
+    let Some(dispute) = event.dispute.clone() else {
+        return Ok(WebhookOutcome::Ignored(
+            "a dispute event without a dispute".into(),
+        ));
+    };
+    let note = format!("dispute {} {}", dispute.id, dispute.state);
+    let id = payment.id;
+    let status = payment.status;
+    let raw = event.raw.clone();
+    let raw_status = event.raw_status.clone();
+    payments
+        .in_storage(owner, async move {
+            store::record_event(
+                id,
+                Some(status),
+                status,
+                store::Source::Webhook,
+                Some(&raw_status),
+                Some(&note),
+                &raw,
+            )
+            .await?;
+            store::flag_review(id, &format!("dispute: {} ({})", dispute.id, dispute.state)).await
+        })
+        .await?;
+    let updated = payments
+        .in_storage(owner, store::find_id(id))
+        .await?
+        .unwrap_or_else(|| payment.clone());
+    dispatch_in(
+        owner,
+        events::PaymentDisputed {
+            payment: updated,
+            dispute: event
+                .dispute
+                .clone()
+                .unwrap_or_else(|| crate::gateway::Dispute::new("", "")),
+            amount: event.amount.clone(),
+        },
+    )
+    .await;
+    Ok(WebhookOutcome::Processed {
+        reference: payment.reference.clone(),
+    })
 }
