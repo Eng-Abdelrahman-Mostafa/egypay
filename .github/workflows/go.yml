@@ -19,15 +19,93 @@ defaults:
     working-directory: go
 
 jobs:
-  go:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go/go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - run: go vet ./...
       - run: go build ./...
-      - run: go test ./...
-      # The conformance runner (go/conformance-report.json) and `parity.py check --report go=…`
-      # are added here with the first implemented operation.
+      - run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+
+  # Every test, the conformance vectors and the scenarios, once per database engine. Each run
+  # writes its conformance report fragment; SQLite always runs, the server engines run their
+  # schema snapshots and the store-touching scenarios.
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [sqlite, mysql, postgres]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+      - name: Select the engine
+        run: |
+          if [ "${{ matrix.engine }}" = mysql ]; then
+            echo "EGYPAY_TEST_MYSQL_URL=mysql://root:root@127.0.0.1:3306/mysql" >> "$GITHUB_ENV"
+          fi
+          if [ "${{ matrix.engine }}" = postgres ]; then
+            echo "EGYPAY_TEST_POSTGRES_URL=postgres://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable" >> "$GITHUB_ENV"
+          fi
+      - run: go test -race -count=1 ./...
+        env:
+          EGYPAY_REPORT: ${{ github.workspace }}/go/conformance-report/${{ matrix.engine }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: go-conformance-${{ matrix.engine }}
+          path: go/conformance-report/${{ matrix.engine }}.json
+
+  # Parity: every conformance id is passed by the Go port (in one of the engine runs) or
+  # exempted in spec/parity/go.yaml, and the committed snapshot matches what CI proved.
+  parity:
+    needs: test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml jsonschema
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: go-conformance-*
+          path: go/conformance-report
+          merge-multiple: true
+      - run: python3 spec/tools/parity/parity.py check go --report go=go/conformance-report
+      - run: python3 spec/tools/parity/parity.py render --report go=go/conformance-report --check
