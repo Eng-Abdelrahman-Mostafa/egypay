@@ -249,7 +249,7 @@ func (*Gateway) Checkout(ctx context.Context, config *gateway.DriverConfig, requ
 		"cart_id":          request.Reference,
 		"cart_description": request.DescriptionOr(request.Reference),
 		"cart_currency":    request.Amount.Currency.Code(),
-		"cart_amount":      json.Number(request.Amount.Decimal()),
+		"cart_amount":      json.Number(gateway.NumberText(json.Number(request.Amount.Decimal()))),
 		"paypage_lang":     string(request.Language),
 		"hide_shipping":    true,
 		"customer_details": map[string]any{
@@ -472,7 +472,7 @@ func followUp(ctx context.Context, config *gateway.DriverConfig, payment *gatewa
 		"tran_class":       "ecom",
 		"cart_id":          cartID,
 		"cart_currency":    amount.Currency.Code(),
-		"cart_amount":      json.Number(amount.Decimal()),
+		"cart_amount":      json.Number(gateway.NumberText(json.Number(amount.Decimal()))),
 		"cart_description": description,
 		"tran_ref":         tranRef,
 	}

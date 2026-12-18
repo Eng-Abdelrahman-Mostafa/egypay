@@ -231,7 +231,7 @@ func bearer(config *gateway.DriverConfig) ([]gateway.Header, error) {
 	return []gateway.Header{{Name: "Authorization", Value: "Bearer " + key}}, nil
 }
 
-func number(m gateway.Money) json.Number { return json.Number(m.Decimal()) }
+func number(m gateway.Money) json.Number { return json.Number(gateway.NumberText(json.Number(m.Decimal()))) }
 
 // v3Method is the `PaymentMethod` value `POST /v3/payments` takes for a method; ok is false to
 // show every method the account has enabled.

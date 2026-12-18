@@ -770,7 +770,7 @@ func (*Gateway) Refund(ctx context.Context, config *gateway.DriverConfig, paymen
 	return operate(ctx, config, payment, map[string]any{
 		"apiOperation": "REFUND",
 		"reason":       reason,
-		"transaction":  map[string]any{"amount": json.Number(request.Amount.Decimal())},
+		"transaction":  map[string]any{"amount": json.Number(gateway.NumberText(json.Number(request.Amount.Decimal())))},
 	}, request.Amount)
 }
 
