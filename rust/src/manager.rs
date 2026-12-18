@@ -451,7 +451,7 @@ pub struct Driver {
     keys: Arc<dyn crate::keys::KeyStore>,
 }
 
-fn outside_transaction(driver: &str) -> Result<()> {
+pub(crate) fn outside_transaction(driver: &str) -> Result<()> {
     if crate::store::in_transaction() {
         return Err(Error::Framework(format!(
             "egypay refused to call provider `{driver}` inside a database transaction"

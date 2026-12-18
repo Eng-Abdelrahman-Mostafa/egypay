@@ -228,3 +228,47 @@ async fn payouts_are_idempotent_and_never_resent_when_the_outcome_is_unknown() {
     .await;
     common::scenario("S-CARD-003");
 }
+
+#[tokio::test]
+async fn payout_provider_calls_are_refused_inside_a_database_transaction() {
+    let app = common::app();
+    app.scope(async || {
+        let fake = FakePayouts::new();
+        common::egypay().await.extend_payouts(fake.clone());
+        let request =
+            || PayoutRequest::new(Money::egp(50_00), "wallet", "01012345678", "payout-tx");
+
+        let refused = egypay::store::transaction(async || {
+            Payments::current()
+                .await?
+                .payouts()
+                .send("fake", request())
+                .await
+        })
+        .await;
+        assert!(matches!(refused, Err(Error::Framework(_))), "{refused:?}");
+        assert!(fake.sent().is_empty(), "nothing reached the provider");
+        let rows = laravel::db::table("payment_payouts").count().await.unwrap();
+        assert_eq!(rows, 0, "no payout was stored");
+
+        let payouts = Payments::current().await.unwrap().payouts();
+        let sent = payouts.send("fake", request()).await.unwrap();
+        assert_eq!(fake.sent().len(), 1);
+        assert_eq!(sent.payout_status(), PayoutStatus::Pending);
+
+        fake.set_status(&sent.reference, PayoutStatus::Succeeded);
+        let reference = sent.reference.clone();
+        let refused = egypay::store::transaction(async || {
+            Payments::current().await?.payouts().sync(&reference).await
+        })
+        .await;
+        assert!(matches!(refused, Err(Error::Framework(_))), "{refused:?}");
+        let still = payouts.find(&sent.reference).await.unwrap().unwrap();
+        assert_eq!(still.payout_status(), PayoutStatus::Pending);
+
+        let done = payouts.sync(&sent.reference).await.unwrap();
+        assert_eq!(done.payout_status(), PayoutStatus::Succeeded);
+    })
+    .await;
+    common::scenario("S-CARD-004");
+}

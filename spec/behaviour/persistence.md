@@ -62,7 +62,8 @@ delivered at least once.
 
 ## No provider calls inside a transaction (R52)
 
-A provider call made inside an egypay database transaction is refused with `framework`.
+A provider call made inside an egypay database transaction is refused with `framework`: payment
+operations (`S-PAY-011`) and payouts alike (`S-CARD-004`).
 
 ## Lock order (R26, R50)
 

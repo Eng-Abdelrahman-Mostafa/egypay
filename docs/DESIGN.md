@@ -352,3 +352,10 @@ hold egypay's rows, so those are delivered at once.
 the caller's transaction is allowed, as in 0.3.1: refusing it would break callers that are correct
 today, and R52 names egypay's transactions. The Go port refuses it; a rollback of the caller's
 transaction can't undo what the provider did, so prefer calling egypay outside your transactions.
+
+## Payouts under R52
+
+`Payouts::send` and `Payouts::sync` check `outside_transaction` before calling the payout gateway,
+as `Driver` does for every payment operation: inside an egypay transaction they fail with
+`Error::Framework`, and a refused send stores no `payment_payouts` row (the check runs after the
+idempotency-key lookup and before the insert). Scenario `S-CARD-004` (spec 1.0.1).

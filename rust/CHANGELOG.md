@@ -8,7 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [0.3.2] - 2026-12-18
 
-Implements the egypay specification 1.0.1 (the global lock order). No API change, no migration.
+Implements the egypay specification 1.0.1 (the global lock order, and payouts under R52). No API change, no migration.
 
 ### Fixed
 
@@ -27,6 +27,11 @@ Implements the egypay specification 1.0.1 (the global lock order). No API change
   listeners until the commit: a listener failing then was never retried from the outbox, and the
   caller's commit returned an `AfterCommitError`. They are now delivered after the caller commits
   (never after a rollback), so a failing listener leaves its row `pending` for `egypay:outbox`.
+
+- **Payouts inside egypay's transaction.** `Payouts::send` and `Payouts::sync` called the payout
+  provider even inside an egypay database transaction, where every other provider call is refused
+  (R52). They are now refused with `Error::Framework`, before anything is stored
+  (scenario `S-CARD-004`, new in spec 1.0.1).
 
 ### Added
 

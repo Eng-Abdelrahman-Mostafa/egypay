@@ -1,8 +1,12 @@
 # The PHP implementation: PHP ^8.3, Laravel 12|13 (php/). `vendor/bin/pest` writes its report to
 # php/build/conformance/: vectors.json from tests/Conformance and one scenarios/<id>.json per
-# scenario test that passed. Every id passes: no exemptions.
+# scenario test that passed. Every id of specification 1.0.0 passes; ids added in 1.0.1 are exempt
+# until a scenario test reports them.
 # Core ids can only be `todo`; `n/a` is for extended and platform ids a port decides not to offer.
 implementation: php
 version: 0.2.0
 implements: 1.0.0
-exemptions: []
+exemptions:
+  - ids: ["S-CARD-004"]
+    status: todo
+    reason: "added in spec 1.0.1"
