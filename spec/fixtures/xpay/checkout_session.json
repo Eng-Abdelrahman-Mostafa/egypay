@@ -1,0 +1,32 @@
+{
+  "id": "cs_test_a1b2c3d4e5f6",
+  "object": "checkout.session",
+  "createdAt": "2026-12-17T10:00:00.000Z",
+  "mode": "payment",
+  "uiMode": "hosted",
+  "submitType": "pay",
+  "customerCreation": "if_required",
+  "status": "open",
+  "paymentStatus": "unpaid",
+  "currency": "EGP",
+  "amountSubtotal": 10000,
+  "amountTotal": 10000,
+  "totalDetails": {
+    "amountDiscount": 0,
+    "amountTax": 0
+  },
+  "afterCompletion": {
+    "type": "redirect",
+    "redirect": {
+      "url": "https://shop.test/egypay/return/xpay?session_id={CHECKOUT_SESSION_ID}"
+    },
+    "hostedConfirmation": null
+  },
+  "url": "https://checkout.xpay.app/c/cs_test_a1b2c3d4e5f6",
+  "expiresAt": "2026-12-18T10:00:00.000Z",
+  "isExpired": false,
+  "paymentIntentId": null,
+  "metadata": {
+    "reference": "pay_fixture"
+  }
+}

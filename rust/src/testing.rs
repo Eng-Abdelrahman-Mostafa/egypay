@@ -114,7 +114,7 @@ pub const PAYPAL_TEST_CERT_URL: &str =
     "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-egypay-test";
 
 /// The self-signed test certificate the PayPal conformance vector is signed for (not PayPal's).
-pub const PAYPAL_TEST_CERT: &str = include_str!("../spec/fixtures/paypal/test-cert.pem");
+pub const PAYPAL_TEST_CERT: &str = include_str!("../fixtures/paypal/test-cert.pem");
 
 /// The webhook id the PayPal conformance vector is signed for.
 pub const PAYPAL_TEST_WEBHOOK_ID: &str = "1JE4291016473214C";
@@ -141,7 +141,7 @@ pub fn paypal_test_keys() -> crate::keys::StaticKeyStore {
 #[must_use]
 pub fn paypal_delivery(name: &str) -> Option<IncomingRequest> {
     let deliveries: Value =
-        serde_json::from_str(include_str!("../spec/fixtures/paypal/deliveries.json")).ok()?;
+        serde_json::from_str(include_str!("../fixtures/paypal/deliveries.json")).ok()?;
     let delivery = deliveries.pointer(&format!("/deliveries/{name}"))?;
     let mut request = IncomingRequest::post(delivery["body"].as_str()?.as_bytes().to_vec())
         .header("content-type", "application/json");

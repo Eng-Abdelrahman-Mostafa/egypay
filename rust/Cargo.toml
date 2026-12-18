@@ -8,13 +8,21 @@ license = "MIT"
 authors = ["Eng-Abdelrahman-Mostafa"]
 readme = "README.md"
 repository = "https://github.com/Eng-Abdelrahman-Mostafa/egypay"
+homepage = "https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/rust"
 documentation = "https://docs.rs/egypay"
 keywords = ["laravel", "payments", "egypt", "paymob", "fawry"]
 categories = ["web-programming", "finance"]
-include = ["src/**", "database/**", "fixtures/**", "spec/data/**", "spec/fixtures/**", "spec/vectors/**", "spec/schemas/**", "build.rs", "Cargo.toml", "README.md", "LICENSE", "CHANGELOG.md"]
+# Runtime data (provider fixtures for `testing`, the country table) are generated copies of
+# `../spec/fixtures` and `../spec/data` (`python3 spec/tools/sync.py`); the conformance vectors
+# stay in `../spec` and are read by the tests only.
+include = ["src/**", "database/**", "fixtures/**", "data/**", "build.rs", "Cargo.toml", "README.md", "LICENSE", "CHANGELOG.md"]
 
 [lib]
 name = "egypay"
+
+# The language-neutral specification this crate implements (`../spec/SPEC_VERSION`).
+[package.metadata.spec]
+implements = "1.0.0"
 
 [features]
 default = ["postgres", "paypal"]

@@ -1,6 +1,12 @@
 /target
+target/
 ._*
 .DS_Store
 Cargo.lock.bak
 *.sqlite
 .env
+/php/vendor/
+/php/composer.lock
+/php/build/
+/go/conformance-report.json
+__pycache__/

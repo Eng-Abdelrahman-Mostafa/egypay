@@ -1,0 +1,18 @@
+{
+  "type": "transaction-status",
+  "payload": {
+    "amount": "10000",
+    "channel": "Web",
+    "country": "EG",
+    "currency": "EGP",
+    "displayedFailure": "",
+    "fee": "0",
+    "instrumentType": "BankCard",
+    "reference": "pay_fixture",
+    "refunded": false,
+    "status": "SUCCESS",
+    "timestamp": "2024-02-21T05:16:48Z",
+    "token": "211004140885521681",
+    "transactionId": "211004140885521681"
+  }
+}

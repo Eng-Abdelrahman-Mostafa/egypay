@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 fn suite(path: &str) -> Vec<Value> {
     let file = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("spec/vectors/egypay")
+        .join("../spec/vectors/egypay")
         .join(path);
     let text = std::fs::read_to_string(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
     let suite: Value = serde_json::from_str(&text).expect("vector file is JSON");
@@ -440,7 +440,7 @@ mod paypal {
         let suite: Value = serde_json::from_str(
             &std::fs::read_to_string(
                 PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                    .join("spec/vectors/egypay/signature/paypal.json"),
+                    .join("../spec/vectors/egypay/signature/paypal.json"),
             )
             .unwrap(),
         )
@@ -541,7 +541,7 @@ mod paypal {
         for case in suite("signature/paypal.json") {
             let input = &case["input"];
             let certificate = std::fs::read(
-                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
                     .join(input["certificate"].as_str().unwrap()),
             )
             .unwrap();
