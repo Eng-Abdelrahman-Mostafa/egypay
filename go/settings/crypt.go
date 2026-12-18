@@ -17,6 +17,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -238,11 +239,16 @@ func (c *Crypt) EncryptString(value string) (string, error) {
 	return base64.StdEncoding.EncodeToString(envelope), nil
 }
 
-var (
-	errInvalidPayload = fmt.Errorf("The payload is invalid.")
-	errInvalidMAC     = fmt.Errorf("The MAC is invalid.")
-	errFailed         = fmt.Errorf("Could not decrypt the data.")
-)
+// Laravel's own decrypt messages, kept word for word.
+
+//lint:ignore ST1005 Laravel's message, verbatim
+var errInvalidPayload = errors.New("The payload is invalid.")
+
+//lint:ignore ST1005 Laravel's message, verbatim
+var errInvalidMAC = errors.New("The MAC is invalid.")
+
+//lint:ignore ST1005 Laravel's message, verbatim
+var errFailed = errors.New("Could not decrypt the data.")
 
 // strictBase64 decodes standard padded base64, refusing the line breaks Go's decoder skips.
 func strictBase64(text string) ([]byte, bool) {
