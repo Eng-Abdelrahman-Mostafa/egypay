@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -172,7 +171,11 @@ func RunCase(ctx context.Context, handlers Handlers, c *Case) (failure string) {
 	if err != nil {
 		return err.Error()
 	}
-	if diff := Diff(Normalize(actual), c.Expected); diff != "" {
+	got := Normalize(actual)
+	if diff := Diff(got, c.Expected); diff != "" {
+		if dir := os.Getenv("EGYPAY_DUMP_DIR"); dir != "" {
+			_ = WriteJSON(filepath.Join(dir, c.ID+".json"), map[string]any{"got": got, "expected": c.Expected})
+		}
 		return diff
 	}
 	return ""
@@ -444,16 +447,9 @@ func SpecVersion() string {
 	return strings.TrimSpace(string(b))
 }
 
-// WriteReport writes a report fragment.
-func WriteReport(path string, r Report) error {
-	if r.Passed == nil {
-		r.Passed = []string{}
-	}
-	if r.Failed == nil {
-		r.Failed = []Failure{}
-	}
-	slices.Sort(r.Passed)
-	data, err := json.MarshalIndent(r, "", "  ")
+// WriteJSON writes value as indented JSON, creating the directory.
+func WriteJSON(path string, value any) error {
+	data, err := json.MarshalIndent(value, "", "  ")
 	if err != nil {
 		return err
 	}
