@@ -397,17 +397,26 @@ async fn process_inner(
     let applied = if trust_payload {
         let update = Update::from_webhook(&event).policy(driver.config().amount_policy());
         let applied = payments.apply(owner, payment.id, update).await?;
-        if wants_card
-            && !applied.mismatch
-            && applied.payment.status == PaymentStatus::Paid
+        // A payment routed by rules learns the card's country from the provider's records
+        // (Stripe's signed session doesn't carry it): the same best-effort inquiry fills it,
+        // and the country check runs then.
+        let wants_country = event.kind == WebhookKind::Payment
+            && event.payer_country.is_none()
+            && applied.payment.routing_rule.is_some()
+            && applied.payment.payer_country.is_none()
+            && capabilities.supports(Operation::Inquire);
+        let wants_card = wants_card
             && !payments
                 .in_storage(owner, crate::cards::saved_by(&applied.payment))
-                .await?
+                .await?;
+        if (wants_card || wants_country)
+            && !applied.mismatch
+            && applied.payment.status == PaymentStatus::Paid
         {
             // The payment settled from the signed webhook as before; the card lookup is best
             // effort (the next webhook or a sync tries again).
             if let Err(error) = payments.sync_payment(&applied.payment).await {
-                tracing::warn!(reference = %applied.payment.reference, error = %error, "egypay saved card lookup failed");
+                tracing::warn!(reference = %applied.payment.reference, error = %error, "egypay saved card and country lookup failed");
             }
         }
         applied

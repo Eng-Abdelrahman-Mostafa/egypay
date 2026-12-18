@@ -194,6 +194,116 @@ async fn parallel_stripe_webhooks_settle_once_and_disputes_fire_once() {
             refund_call.header("Idempotency-Key"),
             Some("egypay:rf_stripe:refund")
         );
+
+        // Stripe's own refund event, delivered many times at once, counts nothing twice: the
+        // refunded total stays the refund egypay made.
+        let refunded = serde_json::json!({
+            "id": "evt_test_fixture_refunded", "object": "event",
+            "api_version": "2026-12-16.endive", "type": "charge.refunded",
+            "data": {"object": {"id": "ch_test_fixture", "object": "charge", "amount": 2073,
+                "amount_refunded": 500, "currency": "usd", "payment_intent": "pi_test_fixture",
+                "metadata": {"egypay_reference": "pay_fixture"}}}
+        });
+        let request = egypay::testing::signed_webhook(&config, &refunded).unwrap();
+        race_webhooks(&payments, "stripe", request, "pay_fixture").await;
+        let payment = payments.find_or_fail("pay_fixture").await.unwrap();
+        assert_eq!(payment.status, PaymentStatus::PartiallyRefunded);
+        assert_eq!(payment.refunded, usd(5_00));
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 8)]
+async fn a_stripe_card_saved_from_the_webhook_alone_is_charged_off_session() {
+    let env = driver_env("stripe", &[]);
+    let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    with_database_env(&env, async |_| {
+        let http = egypay::testing::fake_provider("stripe");
+        let payments = Payments::current().await.unwrap();
+        let customer =
+            egypay::Customer::new("Test", "Customer", "c@example.com", "0123").id("cust-1");
+        payments
+            .checkout(
+                "stripe",
+                CheckoutRequest::new(usd(20_73))
+                    .reference("pay_fixture")
+                    .customer(customer.clone())
+                    .return_url("https://shop.example/return")
+                    .save_card(),
+            )
+            .await
+            .unwrap();
+        let create = http.sent()[0].clone();
+        let form = String::from_utf8(create.body().to_vec()).unwrap();
+        assert!(form.contains("customer_creation=always"), "{form}");
+        assert!(
+            form.contains("payment_intent_data%5Bsetup_future_usage%5D=off_session"),
+            "{form}"
+        );
+
+        // Only the signed webhook arrives: the card comes from the inquiry it triggers.
+        let config = egypay::testing::test_config("stripe");
+        let paid = egypay::testing::fixture("stripe/webhook_paid.json").unwrap();
+        let request = egypay::testing::signed_webhook(&config, &paid).unwrap();
+        assert_eq!(
+            egypay::webhook::handle(&payments, "stripe", &request)
+                .await
+                .status,
+            200
+        );
+        paid_once(&payments, "pay_fixture").await;
+        let inquiry = http
+            .sent()
+            .into_iter()
+            .find(|r| r.method() == laravel::http::Method::GET)
+            .expect("an inquiry");
+        let url = inquiry.url().to_owned();
+        for expand in [
+            "expand%5B%5D=payment_intent",
+            "expand%5B%5D=payment_intent.latest_charge.balance_transaction",
+            "expand%5B%5D=payment_intent.payment_method",
+        ] {
+            assert!(url.contains(expand), "{url}");
+        }
+        let payment = payments.find_or_fail("pay_fixture").await.unwrap();
+        assert_eq!(payment.payer_country.as_deref(), Some("DE"));
+        assert_eq!(payment.settled, Some(usd(19_83)));
+        let cards = payments.saved_cards("cust-1").await.unwrap();
+        assert_eq!(cards.len(), 1);
+        assert_eq!(
+            cards[0].provider_customer.as_deref(),
+            Some("cus_test_fixture")
+        );
+        assert_eq!(cards[0].last_four.as_deref(), Some("4242"));
+
+        let charged = payments
+            .charge_saved_card(
+                cards[0].id,
+                CheckoutRequest::new(usd(20_73))
+                    .reference("pay_charge")
+                    .customer(customer),
+            )
+            .await
+            .unwrap();
+        assert_eq!(charged.payment.status, PaymentStatus::Paid);
+        let charge = http
+            .sent()
+            .into_iter()
+            .find(|r| r.url().ends_with("/v1/payment_intents"))
+            .expect("an off-session charge");
+        let form = String::from_utf8(charge.body().to_vec()).unwrap();
+        for field in [
+            "customer=cus_test_fixture",
+            "payment_method=pm_test_fixture",
+            "off_session=true",
+            "confirm=true",
+        ] {
+            assert!(form.contains(field), "{form}");
+        }
+        assert_eq!(
+            charge.header("Idempotency-Key"),
+            Some("egypay:pay_charge:charge")
+        );
     })
     .await;
 }
@@ -225,7 +335,7 @@ async fn start_paypal(payments: &Payments) {
 #[cfg(feature = "paypal")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
 async fn parallel_paypal_webhooks_settle_once() {
-    let env = driver_env("paypal", &[("EGYPAY_PAYPAL_TRANSMISSION_TOLERANCE", "0")]);
+    let env = driver_env("paypal", &[("EGYPAY_PAYPAL_WEBHOOK_TOLERANCE", "0")]);
     let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
     with_database_env(&env, async |_| {
         let events = laravel::event::fake();
@@ -233,7 +343,7 @@ async fn parallel_paypal_webhooks_settle_once() {
         let payments = paypal_payments().await;
         start_paypal(&payments).await;
         let reference = egypay::testing::PAYPAL_TEST_REFERENCE;
-        let request = egypay::testing::paypal_vector_webhook();
+        let request = egypay::testing::paypal_delivery("capture_completed").unwrap();
         race_webhooks(&payments, "paypal", request.clone(), reference).await;
         paid_once(&payments, reference).await;
         assert_eq!(
@@ -266,7 +376,7 @@ async fn parallel_paypal_webhooks_settle_once() {
 #[cfg(feature = "paypal")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
 async fn an_approved_paypal_order_is_captured_once() {
-    let env = driver_env("paypal", &[]);
+    let env = driver_env("paypal", &[("EGYPAY_PAYPAL_WEBHOOK_TOLERANCE", "0")]);
     let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
     with_database_env(&env, async |_| {
         let events = laravel::event::fake();
@@ -301,6 +411,31 @@ async fn an_approved_paypal_order_is_captured_once() {
         assert_eq!(payment.settled, Some(usd(19_70)));
         assert_eq!(payment.transaction_id.as_deref(), Some("2GG279541U471931P"));
 
+        drop(http);
+
+        // From now on PayPal reports the captured order.
+        let captured = egypay::testing::fixture("paypal/order_capture.json").unwrap();
+        let mut http = laravel::http::client::fake()
+            .prevent_stray_requests()
+            .with(
+                "*/v2/checkout/orders/*/capture",
+                laravel::http::client::response().json(captured.clone()),
+            )
+            .with(
+                "*/v2/checkout/orders/*",
+                laravel::http::client::response().json(captured),
+            );
+        for name in ["oauth_token", "refund"] {
+            let (_, pattern, body) = egypay::testing::FIXTURES
+                .iter()
+                .find(|(path, _, _)| *path == format!("paypal/{name}.json"))
+                .unwrap();
+            http = http.with(
+                pattern,
+                laravel::http::client::response()
+                    .json(serde_json::from_str::<serde_json::Value>(body).unwrap()),
+            );
+        }
         let refund = payments
             .refund(
                 reference,
@@ -309,13 +444,72 @@ async fn an_approved_paypal_order_is_captured_once() {
             .await
             .unwrap();
         assert_eq!(refund.status, "succeeded");
-        // One token for everything.
+        let refund_call = http
+            .sent()
+            .into_iter()
+            .find(|r| {
+                r.url()
+                    .ends_with("/v2/payments/captures/2GG279541U471931P/refund")
+            })
+            .expect("the capture is refunded");
+        assert_eq!(
+            refund_call.header("PayPal-Request-Id"),
+            Some("egypay:rf_paypal:refund")
+        );
+
+        // PayPal's own refund event, many times at once: the total stays 5.00.
+        let delivery = egypay::testing::paypal_delivery("capture_refunded").unwrap();
+        race_webhooks(&payments, "paypal", delivery, reference).await;
+        let payment = payments.find_or_fail(reference).await.unwrap();
+        assert_eq!(payment.status, PaymentStatus::PartiallyRefunded);
+        assert_eq!(payment.refunded, usd(5_00));
+
+        // A reversal is a dispute: one event, however often it arrives.
+        let delivery = egypay::testing::paypal_delivery("capture_reversed").unwrap();
+        let mut tasks = Vec::new();
+        for _ in 0..PARALLEL {
+            let payments = payments.clone();
+            let delivery = delivery.clone();
+            tasks.push(async move {
+                egypay::webhook::handle(&payments, "paypal", &delivery)
+                    .await
+                    .status
+            });
+        }
+        assert!(spawn_all(tasks).await.iter().all(|s| *s == 200));
+        events.assert_dispatched_times::<egypay::events::PaymentDisputed>(1);
+        // One token for everything (the cache outlives the HTTP fake).
         let tokens = http
             .sent()
             .iter()
             .filter(|r| r.url().ends_with("/v1/oauth2/token"))
             .count();
         assert!(tokens <= 1, "{tokens} token requests");
+    })
+    .await;
+}
+
+#[cfg(feature = "paypal")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 8)]
+async fn parallel_paypal_approvals_capture_once() {
+    let env = driver_env("paypal", &[("EGYPAY_PAYPAL_WEBHOOK_TOLERANCE", "0")]);
+    let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    with_database_env(&env, async |_| {
+        let events = laravel::event::fake();
+        let http = egypay::testing::fake_provider("paypal");
+        let payments = paypal_payments().await;
+        start_paypal(&payments).await;
+        let reference = egypay::testing::PAYPAL_TEST_REFERENCE;
+        let delivery = egypay::testing::paypal_delivery("order_approved").unwrap();
+        race_webhooks(&payments, "paypal", delivery, reference).await;
+        paid_once(&payments, reference).await;
+        let captures = http
+            .sent()
+            .iter()
+            .filter(|r| r.url().ends_with("/capture"))
+            .count();
+        assert_eq!(captures, 1, "captured once");
+        events.assert_dispatched_times::<egypay::events::PaymentSucceeded>(1);
     })
     .await;
 }

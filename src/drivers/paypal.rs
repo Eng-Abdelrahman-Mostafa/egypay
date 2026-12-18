@@ -6,7 +6,7 @@
 //! PayPal shows for your endpoint: required, it is part of every signed message), `base_url`,
 //! `verify` (`local`, the default, or `postback` to ask PayPal's verify API), `cert_hosts`
 //! (comma-separated hosts the signing certificate may come from; default `api.paypal.com` live,
-//! `api.sandbox.paypal.com` sandbox), `transmission_tolerance` (seconds a delivery's
+//! `api.sandbox.paypal.com` sandbox), `webhook_tolerance` (seconds a delivery's
 //! transmission time may be off, default 4 days: PayPal redelivers for 3 days),
 //! `accept_simulator` (sandbox only: accept the Webhooks Simulator's `WEBHOOK_ID`), `brand_name`,
 //! `expires_in` (seconds before an unapproved order counts as expired, default 3 hours), `vault`
@@ -290,7 +290,7 @@ pub async fn verify_transmission(
             missing: "webhook_id".into(),
         })?;
     let window = config
-        .get("transmission_tolerance")
+        .get("webhook_tolerance")
         .and_then(|value| value.trim().parse().ok())
         .unwrap_or(DEFAULT_TOLERANCE);
     let sent: laravel::time::Timestamp = transmission
@@ -525,7 +525,14 @@ pub struct PayPal;
 impl PayPal {
     async fn token(&self, config: &DriverConfig, fresh: bool) -> Result<String> {
         let client_id = config.secret("client_id")?.expose().to_owned();
-        let key = format!("{}|{client_id}", base(config));
+        let secret = config.secret("client_secret")?;
+        // Client ids aren't secret: the cache is keyed by the secret too, so a config with
+        // someone else's client id and a wrong secret never borrows their token.
+        let key = format!(
+            "{}|{client_id}|{}",
+            base(config),
+            crate::signature::sha256_hex(secret.expose().as_bytes())
+        );
         let now = crate::now().timestamp().as_second();
         if !fresh
             && let Some((token, expires)) = tokens()
@@ -537,7 +544,6 @@ impl PayPal {
         {
             return Ok(token);
         }
-        let secret = config.secret("client_secret")?;
         let basic = base64::engine::general_purpose::STANDARD
             .encode(format!("{client_id}:{}", secret.expose()));
         let http = Http::new(config);
@@ -705,7 +711,7 @@ impl Gateway for PayPal {
                 "base_url",
                 "verify",
                 "cert_hosts",
-                "transmission_tolerance",
+                "webhook_tolerance",
                 "accept_simulator",
                 "brand_name",
                 "expires_in",
@@ -1001,29 +1007,21 @@ fn parse_event(config: &DriverConfig, event: &Value) -> Result<WebhookEvent> {
     let id = text(event, "/id").unwrap_or_default();
     let kind_name = text(event, "/event_type").unwrap_or_default();
     let resource = event.get("resource").unwrap_or(&Value::Null);
-    let mut kind = WebhookKind::Payment;
-    let status = match kind_name.as_str() {
-        "CHECKOUT.ORDER.APPROVED" => PaymentStatus::Pending,
-        "PAYMENT.CAPTURE.COMPLETED" => PaymentStatus::Paid,
-        "PAYMENT.CAPTURE.PENDING" => PaymentStatus::Pending,
-        "PAYMENT.CAPTURE.DECLINED" | "PAYMENT.CAPTURE.DENIED" => PaymentStatus::Failed,
-        "PAYMENT.CAPTURE.REFUNDED" => {
-            kind = WebhookKind::Refund;
-            PaymentStatus::PartiallyRefunded
+    let (kind, status) = match kind_name.as_str() {
+        "PAYMENT.CAPTURE.COMPLETED" => (WebhookKind::Payment, PaymentStatus::Paid),
+        "PAYMENT.CAPTURE.DECLINED" | "PAYMENT.CAPTURE.DENIED" => {
+            (WebhookKind::Payment, PaymentStatus::Failed)
         }
+        "PAYMENT.CAPTURE.REFUNDED" => (WebhookKind::Refund, PaymentStatus::PartiallyRefunded),
         "PAYMENT.REFUND.PENDING" | "PAYMENT.REFUND.FAILED" => {
-            kind = WebhookKind::Refund;
-            PaymentStatus::Paid
+            (WebhookKind::Refund, PaymentStatus::Paid)
         }
-        "PAYMENT.CAPTURE.REVERSED" => {
-            kind = WebhookKind::Dispute;
-            PaymentStatus::Paid
-        }
+        "PAYMENT.CAPTURE.REVERSED" => (WebhookKind::Dispute, PaymentStatus::Paid),
         name if name.starts_with("CUSTOMER.DISPUTE.") => {
-            kind = WebhookKind::Dispute;
-            PaymentStatus::Paid
+            (WebhookKind::Dispute, PaymentStatus::Paid)
         }
-        _ => PaymentStatus::Pending,
+        // CHECKOUT.ORDER.APPROVED (a completion), PAYMENT.CAPTURE.PENDING and the rest.
+        _ => (WebhookKind::Payment, PaymentStatus::Pending),
     };
     let mut parsed = WebhookEvent::new(
         &config.name,
@@ -1039,25 +1037,13 @@ fn parse_event(config: &DriverConfig, event: &Value) -> Result<WebhookEvent> {
             parsed.completion = Some(Completion::Capture);
             parsed.payer_country = text(resource, "/payer/address/country_code");
         }
-        name if name.starts_with("PAYMENT.CAPTURE.") && kind != WebhookKind::Refund => {
-            parsed.transaction_id = text(resource, "/id");
-            parsed.provider_reference = text(resource, "/supplementary_data/related_ids/order_id");
-            parsed.reference = text(resource, "/custom_id");
-            if status == PaymentStatus::Paid && kind == WebhookKind::Payment {
-                parsed.amount = resource.get("amount").and_then(money_of);
-            }
-            if kind == WebhookKind::Dispute {
-                let mut dispute =
-                    Dispute::new(text(resource, "/id").unwrap_or_default(), "reversed");
-                dispute.reason = text(resource, "/status_details/reason");
-                parsed.dispute = Some(dispute);
-                parsed.amount = resource.get("amount").and_then(money_of);
-            }
-        }
-        name if kind == WebhookKind::Refund => {
-            let _ = name;
+        // A reversal's resource is a refund (PayPal took the money back), like a refund's.
+        "PAYMENT.CAPTURE.REVERSED" => {
             parsed.transaction_id = capture_of_refund(resource);
             parsed.reference = text(resource, "/custom_id");
+            let mut dispute = Dispute::new(text(resource, "/id").unwrap_or_default(), "reversed");
+            dispute.reason = first_text(resource, &["/status_details/reason", "/note_to_payer"]);
+            parsed.dispute = Some(dispute);
             parsed.amount = resource.get("amount").and_then(money_of);
         }
         name if name.starts_with("CUSTOMER.DISPUTE.") => {
@@ -1070,6 +1056,19 @@ fn parse_event(config: &DriverConfig, event: &Value) -> Result<WebhookEvent> {
             dispute.reason = text(resource, "/reason");
             parsed.dispute = Some(dispute);
         }
+        _ if kind == WebhookKind::Refund => {
+            parsed.transaction_id = capture_of_refund(resource);
+            parsed.reference = text(resource, "/custom_id");
+            parsed.amount = resource.get("amount").and_then(money_of);
+        }
+        name if name.starts_with("PAYMENT.CAPTURE.") => {
+            parsed.transaction_id = text(resource, "/id");
+            parsed.provider_reference = text(resource, "/supplementary_data/related_ids/order_id");
+            parsed.reference = text(resource, "/custom_id");
+            if status == PaymentStatus::Paid {
+                parsed.amount = resource.get("amount").and_then(money_of);
+            }
+        }
         _ => {}
     }
     parsed.method = Some(PaymentMethod::PayPal);
@@ -1080,6 +1079,51 @@ fn parse_event(config: &DriverConfig, event: &Value) -> Result<WebhookEvent> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn parse(kind: &str, resource: &Value) -> WebhookEvent {
+        parse_event(
+            &DriverConfig::new("paypal"),
+            &json!({"id": "WH-1", "event_type": kind, "resource": resource}),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn events_map_to_kinds() {
+        let up =
+            json!([{"rel": "up", "href": "https://api-m.paypal.com/v2/payments/captures/CAP1"}]);
+        let approved = parse(
+            "CHECKOUT.ORDER.APPROVED",
+            &json!({"id": "O1", "purchase_units": [{"custom_id": "pay_x"}]}),
+        );
+        assert_eq!(approved.completion, Some(Completion::Capture));
+        assert_eq!(approved.status, PaymentStatus::Pending);
+        assert_eq!(approved.provider_reference.as_deref(), Some("O1"));
+        let paid = parse(
+            "PAYMENT.CAPTURE.COMPLETED",
+            &json!({"id": "CAP1", "custom_id": "pay_x",
+                "amount": {"currency_code": "USD", "value": "1.00"},
+                "supplementary_data": {"related_ids": {"order_id": "O1"}}}),
+        );
+        assert_eq!(paid.kind, WebhookKind::Payment);
+        assert_eq!(paid.transaction_id.as_deref(), Some("CAP1"));
+        assert_eq!(paid.amount, Some(Money::new(100, Currency::USD)));
+        let refunded = parse(
+            "PAYMENT.CAPTURE.REFUNDED",
+            &json!({"id": "R1", "amount": {"currency_code": "USD", "value": "0.50"}, "links": up}),
+        );
+        assert_eq!(refunded.kind, WebhookKind::Refund);
+        assert_eq!(refunded.transaction_id.as_deref(), Some("CAP1"));
+        let reversed = parse(
+            "PAYMENT.CAPTURE.REVERSED",
+            &json!({"id": "R2", "amount": {"currency_code": "USD", "value": "1.00"}, "links": up}),
+        );
+        assert_eq!(reversed.kind, WebhookKind::Dispute);
+        assert_eq!(reversed.transaction_id.as_deref(), Some("CAP1"));
+        assert_eq!(reversed.dispute.unwrap().id, "R2");
+        let declined = parse("PAYMENT.CAPTURE.DECLINED", &json!({"id": "CAP1"}));
+        assert_eq!(declined.status, PaymentStatus::Failed);
+    }
 
     #[test]
     fn amounts_render_with_paypals_digits() {
