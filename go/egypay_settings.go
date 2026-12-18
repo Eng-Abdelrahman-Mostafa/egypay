@@ -25,11 +25,16 @@ func (e *Egypay) SetSettingsProviders(providers ...settings.Provider) *Egypay {
 	return e
 }
 
-// SettingsProviders are the registered settings providers.
+// SettingsProviders are the registered settings providers. An application that registers none
+// gets the defaults: with tenancy, each tenant's own data (TenantDataSettings); nothing otherwise.
 func (e *Egypay) SettingsProviders() []settings.Provider {
 	e.routing.mu.RLock()
-	defer e.routing.mu.RUnlock()
-	return slices.Clone(e.routing.settings)
+	providers := slices.Clone(e.routing.settings)
+	e.routing.mu.RUnlock()
+	if len(providers) == 0 && e.Tenancy() != nil {
+		providers = []settings.Provider{NewTenantDataSettings(e)}
+	}
+	return providers
 }
 
 // ResolveSettings merges the values of group for owner over every provider: central values

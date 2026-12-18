@@ -256,9 +256,12 @@ gateway credentials.
 
 ## Integrations
 
-The module requires only `go.laravel.com` v0.4.0 (check with `go mod graph`), so it never raises the
-version of anything else in your build. Tenancy, authorization and money types plug in through small
-interfaces (`TenantResolver`, `TenantDatabases`, `AdminGate`, `fx.RateSource`) instead of dependencies.
+Its only direct requirement is `go.laravel.com` v0.4.0, and every other module in its `go.mod` is pinned at
+exactly the version `go.laravel.com` v0.4.0 itself requires (compare the two in `go mod graph`), so adding
+egypay never raises a version in your build. Tenancy and authorization plug in through small interfaces
+(`TenantResolver`, `TenantDatabases`, `AdminGate`), and exchange rates through `fx.RateSource`. The Rust
+crate's optional conversions to a money package have no Go counterpart yet, because no such Laravel Go
+package exists; amounts are `gateway.Money` (minor units and an ISO currency).
 
 ## Testing
 
