@@ -14,6 +14,7 @@ egypay is one specification with an implementation per language. Every implement
 Rust service and a Laravel app can share one database.
 
 [![Rust](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/rust.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/rust.yml)
+[![Go](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/go.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/go.yml)
 [![Spec](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/spec.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/spec.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -23,7 +24,7 @@ Rust service and a Laravel app can share one database.
 |---|---|---|---|
 | [Rust](rust/) | [laravel-rust](https://crates.io/crates/laravel-rust) 0.4 | `cargo add egypay` | ✓ [crates.io](https://crates.io/crates/egypay) · [docs.rs](https://docs.rs/egypay) |
 | [PHP](php/) | Laravel 12 / 13, PHP 8.3+ | `composer require eng-abdelrahman-mostafa/egypay` | in progress |
-| [Go](go/) | [Laravel Go](https://go.laravel.com) 0.4, Go 1.27 | `go get github.com/eng-abdelrahman-mostafa/egypay/go` | in progress |
+| [Go](go/) | [Laravel Go](https://go.laravel.com) 0.4, Go 1.27 | `go get github.com/eng-abdelrahman-mostafa/egypay/go` | ✓ core · [pkg.go.dev](https://pkg.go.dev/github.com/eng-abdelrahman-mostafa/egypay/go) |
 
 How far each one is: [spec/parity/PARITY.md](spec/parity/PARITY.md).
 

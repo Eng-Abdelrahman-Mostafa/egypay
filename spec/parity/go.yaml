@@ -1,15 +1,113 @@
-# The GO implementation: Go 1.27, go.laravel.com v0.4 (go/). Its runner writes go/conformance-report.json.
+# The GO implementation: Go 1.27, go.laravel.com v0.4 (go/). Its runner writes go/conformance-report.json
+# (or, in CI, one fragment per database engine under go/conformance-report/).
 #
-# Every id is listed as not yet implemented. As the port lands, narrow these globs (an exemption
-# that covers a passing id fails the check) until only real gaps remain, each with its reason.
-# Core ids can only be `todo`; `n/a` is for extended and platform ids a port decides not to offer.
+# Each exemption below is work the port has not landed yet. An exemption that covers a passing id
+# fails the check, so these narrow as the port lands.
 implementation: go
 version: null
 implements: 1.0.0
 exemptions:
-  - ids: "egypay.*"
-    status: todo
-    reason: "The GO port is scaffolded; its vector runner is not written yet."
-  - ids: "S-*"
-    status: todo
-    reason: "The GO port is scaffolded; its scenario tests are not written yet."
+- ids:
+  - S-CARD-001
+  - S-CARD-002
+  - S-CARD-003
+  status: todo
+  reason: The Go port does not implement this yet.
+- ids:
+  - S-CONC-006
+  - S-CONC-009
+  - S-CONC-010
+  - S-CONC-011
+  - S-CONC-012
+  - S-CONC-013
+  status: todo
+  reason: The Go port does not implement this yet.
+- ids:
+  - S-INTL-001
+  - S-INTL-002
+  - S-INTL-003
+  - S-INTL-004
+  - S-INTL-005
+  - S-INTL-006
+  - S-INTL-007
+  status: todo
+  reason: The Go port does not implement this yet.
+- ids:
+  - S-BEHALF-001
+  - S-BEHALF-002
+  - S-BEHALF-004
+  status: todo
+  reason: The Go port does not implement this yet.
+- ids:
+  - S-PIPE-005
+  - S-PIPE-006
+  - S-PIPE-007
+  - S-PIPE-008
+  - S-PIPE-009
+  - S-PIPE-010
+  - S-PIPE-011
+  - S-PIPE-012
+  - S-PIPE-013
+  - S-PIPE-014
+  - S-PIPE-015
+  - S-PIPE-016
+  - S-PIPE-017
+  - S-PIPE-018
+  - S-PIPE-019
+  - S-PIPE-020
+  status: todo
+  reason: The Go port does not implement this yet.
+- ids:
+  - S-ROUTE-001
+  - S-ROUTE-002
+  - S-ROUTE-003
+  - S-ROUTE-004
+  - S-ROUTE-005
+  - S-ROUTE-006
+  - S-ROUTE-008
+  - S-ROUTE-009
+  - S-ROUTE-010
+  status: todo
+  reason: The Go port does not implement this yet.
+- ids:
+  - S-RULE-001
+  - S-RULE-002
+  - S-RULE-003
+  - S-RULE-004
+  - S-RULE-005
+  - S-RULE-006
+  - S-RULE-007
+  - S-RULE-008
+  - S-RULE-009
+  - S-RULE-010
+  - S-RULE-011
+  - S-RULE-012
+  - S-RULE-013
+  status: todo
+  reason: The Go port does not implement this yet.
+- ids:
+  - S-SET-001
+  - S-SET-002
+  - S-SET-003
+  - S-SET-004
+  status: todo
+  reason: The Go port does not implement this yet.
+- ids:
+  - S-TEN-003
+  - S-TEN-004
+  - S-TEN-005
+  - S-TEN-006
+  status: todo
+  reason: The Go port does not implement this yet.
+- ids:
+  - S-UPG-001
+  - S-UPG-002
+  status: todo
+  reason: The Go port does not implement this yet.
+- ids:
+  - S-WH-005
+  - S-WH-007
+  - S-WH-008
+  - S-WH-009
+  status: todo
+  reason: The Go port does not implement this yet.
