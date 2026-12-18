@@ -75,3 +75,22 @@ func StringMap(input map[string]any, key string) map[string]string {
 	}
 	return out
 }
+
+var (
+	extraMu sync.Mutex
+	extra   = Handlers{}
+)
+
+// RegisterHandlers adds operation handlers (from a package's init).
+func RegisterHandlers(h Handlers) {
+	extraMu.Lock()
+	defer extraMu.Unlock()
+	extra.Merge(h)
+}
+
+// RegisteredHandlers are the handlers added with RegisterHandlers.
+func RegisteredHandlers() Handlers {
+	extraMu.Lock()
+	defer extraMu.Unlock()
+	return Handlers{}.Merge(extra)
+}
