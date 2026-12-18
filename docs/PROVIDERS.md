@@ -444,6 +444,118 @@ Docs: <https://docs.myfatoorah.com/docs/api-key> (hosts and test token), <https:
 - Not shipped: saved cards. MyFatoorah tokenization needs account approval and the embedded (JavaScript) or PCI direct
   card flow; the hosted page this driver uses doesn't return a token.
 
+## Stripe — driver `stripe` (since 0.3.0)
+
+Docs: <https://docs.stripe.com/api/checkout/sessions/create>, <https://docs.stripe.com/api/checkout/sessions/object>,
+<https://docs.stripe.com/api/payment_intents/object>, <https://docs.stripe.com/api/payment_intents/create>,
+<https://docs.stripe.com/api/refunds/create>, <https://docs.stripe.com/api/idempotent_requests>,
+<https://docs.stripe.com/api/versioning>, <https://docs.stripe.com/webhooks>, <https://docs.stripe.com/currencies>,
+<https://docs.stripe.com/payments/checkout/save-during-payment>, <https://docs.stripe.com/payments/save-and-reuse>,
+<https://docs.stripe.com/global>.
+
+- Host `api.stripe.com` for both modes; the mode is the key: a `sk_live_`/`rk_live_` key in sandbox mode (or a test
+  key in live mode) is refused. Auth `Authorization: Bearer {secret_key}`; every call sends `Stripe-Version:
+  2026-12-16.endive` (option `api_version`). Bodies are form-encoded.
+- Checkout `POST /v1/checkout/sessions`: `mode=payment`, line items (one line for the whole amount when the items
+  don't add up to it), `metadata[egypay_reference]` on the session and its PaymentIntent, `client_reference_id`,
+  `success_url` = return URL + `?session_id={CHECKOUT_SESSION_ID}`, `cancel_url` + `?cancelled=1`, `expires_at`
+  (clamped to 30 minutes – 24 hours), `customer_email` or the saved Stripe customer, `locale`, `payment_method_types`
+  from the requested methods, `payment_intent_data[capture_method]=manual` for authorise-only, `ui_mode=embedded_page`
+  (option) returning `HostedSession` with the client secret; `adaptive_pricing[enabled]=false` with
+  `adaptive_pricing=false`. `Idempotency-Key: egypay:{reference}:checkout`.
+- Amounts: minor units, except zero-decimal currencies (JPY, KRW, …), ISK and UGX (sent ×100 as Stripe requires), and
+  three-decimal currencies (BHD, JOD, KWD, OMR, TND: sent in thousandths, rounded to tens, only for an account in the
+  UAE, `account_country=AE`).
+- Inquiry `GET /v1/checkout/sessions/{id}` with `expand[]=payment_intent`, `payment_intent.latest_charge.balance_transaction`
+  and `payment_intent.payment_method` (or `GET /v1/payment_intents/{id}` for off-session charges). Paid =
+  `payment_status=paid` or PaymentIntent `succeeded`; `requires_capture` = authorised; session `expired` = expired;
+  `canceled` = voided/cancelled. Amount = `amount_received` (or the session total); refunded = the charge's
+  `amount_refunded`; settled = the balance transaction's `net`; customer paid = `presentment_details`; payer country =
+  the card's `country`; saved card = the PaymentIntent's payment method when `setup_future_usage=off_session`.
+- Refund `POST /v1/refunds {payment_intent, amount}` (`Idempotency-Key: egypay:{refund_reference}:refund`); void
+  `POST /v1/payment_intents/{id}/cancel`; capture `POST /v1/payment_intents/{id}/capture {amount_to_capture}`; cancel an
+  unpaid session `POST /v1/checkout/sessions/{id}/expire`.
+- Saved cards: `POST /v1/payment_intents {amount, currency, customer, payment_method, off_session=true, confirm=true}`
+  (`Idempotency-Key: egypay:{reference}:charge`). `requires_action` → `AwaitApproval`; `payment_intent.payment_failed`
+  fails only these off-session charges (a Checkout customer may still retry on the page).
+- Webhook: `Stripe-Signature: t={unix},v1={hex}[,v1=…]`, HMAC-SHA256 with the endpoint secret over `"{t}.{raw body}"`;
+  any `v1` may match; several secrets (comma-separated `webhook_secret`) while rolling; 300 seconds tolerance in both
+  directions. Thin events (`object: v2.core.event`) are refused, and so is an event whose `api_version` is from another
+  release train than the pinned one (a payload shape the driver wasn't written for). Events: `checkout.session.completed`
+  / `async_payment_succeeded` / `async_payment_failed` / `expired`, `payment_intent.succeeded` / `amount_capturable_updated`
+  / `canceled` / `payment_failed`, `charge.refunded` and `refund.*` (settled by inquiry), `charge.dispute.*`
+  (`PaymentDisputed`). The signature covers the outcome, so a paid session settles from the event; the card details,
+  saved card and settled amount come from one best-effort inquiry afterwards.
+- Signature proof: **reference-implementation** — the scheme follows the docs and Stripe's official PHP, Node and Go
+  libraries' webhook verification; Stripe publishes no vector. `spec/vectors/egypay/signature/stripe.json` pins the
+  signed string and covers tolerance in both directions, several `v1` values, rolled secrets, malformed headers and a
+  flipped byte.
+- Egypt: Stripe doesn't list Egypt among the countries where a business can open an account
+  (<https://stripe.com/global>); the driver works for an account in any supported country.
+- **Unconfirmed**:
+  - Whether three-decimal amounts must be multiples of 10 for every three-decimal currency (the docs say so for some);
+    the driver rounds them to tens.
+  - Minimum amounts for currencies the docs don't list (EGP, SAR): the settlement currency's minimum applies and the
+    driver declares none.
+
+## PayPal — driver `paypal` (since 0.3.0, feature `paypal`)
+
+Docs: <https://developer.paypal.com/docs/api/orders/v2/>, <https://developer.paypal.com/api/rest/reference/orders/v2/errors/>,
+<https://developer.paypal.com/api/rest/authentication/>, <https://developer.paypal.com/api/rest/requests/>,
+<https://developer.paypal.com/api/rest/webhooks/rest/>, <https://developer.paypal.com/docs/api/webhooks/v1/>,
+<https://developer.paypal.com/docs/api/payments/v2/>, <https://developer.paypal.com/api/rest/reference/currency-codes/>.
+
+- Hosts `api-m.paypal.com` (live) and `api-m.sandbox.paypal.com` (sandbox); `base_url` overrides. OAuth
+  `POST /v1/oauth2/token` (client credentials, Basic auth); the token is cached per host and credentials until five
+  minutes before it expires, and a 401 fetches a new one once.
+- Checkout `POST /v2/checkout/orders {intent: CAPTURE|AUTHORIZE, purchase_units:[{reference_id, custom_id, invoice_id,
+  amount{currency_code, value, breakdown}, items}], payment_source.paypal.experience_context{return_url, cancel_url,
+  brand_name, locale, user_action: PAY_NOW}}` with `PayPal-Request-Id: egypay:{reference}:create` and `Prefer:
+  return=representation`; the `payer-action` link is the redirect. `invoice_id` is the reference, so a resent create
+  with a lost answer is refused as `DUPLICATE_INVOICE_ID`, which is treated as "may exist" (no failover).
+- Amounts: decimal strings; HUF, JPY and TWD have no decimals (HUF and TWD charged in whole units). EGP is not a
+  PayPal currency; the driver declares the 24 currencies PayPal lists.
+- Inquiry `GET /v2/checkout/orders/{id}`: `COMPLETED` with a `COMPLETED` capture = paid; a `PENDING` capture = pending
+  (its `status_details.reason` kept); `DECLINED`/`FAILED` capture = failed; `APPROVED` = pending with a completion
+  step (capture); `VOIDED` = cancelled; `CREATED`/`PAYER_ACTION_REQUIRED` past `expires_in` (default 3 hours) =
+  expired. Settled = the capture's `seller_receivable_breakdown.net_amount`; refunded = sum of completed refunds; payer
+  country = `payer.address.country_code`.
+- Completion: `POST /v2/checkout/orders/{id}/capture` with `PayPal-Request-Id: egypay:{reference}:complete`, once
+  (see `docs/DESIGN.md`). `ORDER_ALREADY_CAPTURED` and other "already done" answers are read back by inquiry;
+  `INSTRUMENT_DECLINED` and `PAYER_ACTION_REQUIRED` leave the order for the payer; `TRANSACTION_REFUSED` fails it.
+- Refund `POST /v2/payments/captures/{capture_id}/refund {amount}` with `PayPal-Request-Id:
+  egypay:{refund_reference}:refund`.
+- Vault (option `vault=true`): `payment_source.paypal.attributes.vault.store_in_vault=ON_SUCCESS`; the vault id from
+  the captured order is saved; charges use `payment_source.paypal.vault_id`. PayPal accounts registered in Egypt can't
+  vault.
+- Webhook: headers `PAYPAL-TRANSMISSION-ID`, `-TIME`, `-SIG`, `PAYPAL-CERT-URL`, `PAYPAL-AUTH-ALGO`
+  (`SHA256withRSA`). The signed message is `"{transmission_id}|{transmission_time}|{webhook_id}|{crc32(raw body)}"`
+  (CRC-32 as an unsigned decimal); the signature is RSA PKCS#1 v1.5 with SHA-256 by the certificate at `PAYPAL-CERT-URL`.
+  Checks in order: headers present, algorithm, `webhook_id` configured, transmission time within `webhook_tolerance`
+  (default 4 days, PayPal retries for 3), then either `verify=postback` (`POST /v1/notifications/verify-webhook-signature`
+  with the raw event spliced in) or local verification: the certificate URL must be `https`, without port, query,
+  fragment or credentials, on a host in `cert_hosts` (default `api.paypal.com` live, `api.sandbox.paypal.com` sandbox)
+  and under `/v1/notifications/certs/CERT-…`; anything else is refused **without a fetch**. The certificate is fetched
+  through the `KeyStore` (cached); a failed fetch answers 503. Sandbox simulator events signed for the literal webhook
+  id `WEBHOOK_ID` are accepted only with `accept_simulator=true` in sandbox mode.
+- Events: `PAYMENT.CAPTURE.COMPLETED` (paid; the capture's amount is signed), `PAYMENT.CAPTURE.DECLINED` / `DENIED`
+  (failed), `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.REFUNDED` and `PAYMENT.REFUND.*` (settled by inquiry),
+  `CHECKOUT.ORDER.APPROVED` (triggers the capture), `PAYMENT.CAPTURE.REVERSED` and `CUSTOMER.DISPUTE.*`
+  (`PaymentDisputed`).
+- Signature proof: **self-consistent only** (with an independently made key) — PayPal publishes no vector, so `spec/vectors/egypay/signature/paypal.json` was signed
+  with a self-signed certificate (`spec/fixtures/paypal/test-cert.pem`) made with openssl for the purpose; its private
+  key was discarded. The cases cover the message format, CRC-32 values, tampered fields, the certificate-URL rules
+  (which URLs may be fetched at all) and the window. The message format and algorithm match PayPal's webhook docs and
+  PayPal's own verification sample code.
+- Egypt: PayPal can't charge in EGP, and accounts registered in Egypt don't get advanced card fields or vaulting.
+- **Unconfirmed**:
+  - The certificate hosts: taken from PayPal's own verification code, not stated in the docs; configurable with
+    `cert_hosts`.
+  - Whether PayPal signs a retried delivery with a new transmission time (the default 4-day window works either way).
+  - The `PAYMENT.CAPTURE.REVERSED` resource shape (read as a refund resource whose `up` link names the capture); the
+    `CHECKOUT.ORDER.APPROVED` payload amounts are taken from a sample only and not used for settlement.
+  - `CHECKOUT.PAYMENT-APPROVAL.REVERSED` is not handled specially (the order expires and reconciliation reads it).
+
 ## Not implemented as drivers
 
 | Name | Why |

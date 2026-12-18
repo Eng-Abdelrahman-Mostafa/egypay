@@ -1,0 +1,589 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Eng-Abdelrahman-Mostafa/egypay/main/spec/schemas/routing-rule-set.schema.json",
+  "title": "egypay routing rule set",
+  "type": "object",
+  "required": [
+    "version",
+    "rules"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "1"
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/rule"
+          },
+          {
+            "$ref": "rule-patch.schema.json"
+          }
+        ]
+      }
+    },
+    "default": {
+      "$ref": "#/$defs/default"
+    }
+  },
+  "$defs": {
+    "intString": {
+      "type": "string",
+      "pattern": "^-?(0|[1-9][0-9]{0,18})$"
+    },
+    "minorString": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,18})$"
+    },
+    "ruleId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "gatewayName": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "country": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2}$"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{3}$"
+    },
+    "methodKind": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}(:[A-Za-z0-9_.-]{1,64})?$"
+    },
+    "money": {
+      "type": "object",
+      "required": [
+        "minor",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "minor": {
+          "$ref": "#/$defs/minorString"
+        },
+        "currency": {
+          "$ref": "#/$defs/currency"
+        }
+      }
+    },
+    "attr": {
+      "type": "string",
+      "pattern": "^(customer\\.(country|id|groups|returning)|billing\\.country|ip\\.(country|anonymous)|phone\\.country|currency|amount|methods|scope|tenant\\.(id|plan|type)|channel|purpose|on_behalf_of|metadata\\.[A-Za-z0-9_.-]{1,64}|now)$"
+    },
+    "leaf": {
+      "type": "object",
+      "required": [
+        "attr",
+        "op"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "attr": {
+          "$ref": "#/$defs/attr"
+        },
+        "op": {
+          "enum": [
+            "eq",
+            "ne",
+            "in",
+            "not_in",
+            "intersects",
+            "disjoint",
+            "contains_all",
+            "between",
+            "exists",
+            "missing",
+            "any",
+            "time"
+          ]
+        },
+        "value": {
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "min": {
+          "$ref": "#/$defs/money"
+        },
+        "max": {
+          "$ref": "#/$defs/money"
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "mon",
+              "tue",
+              "wed",
+              "thu",
+              "fri",
+              "sat",
+              "sun"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-4]):[0-5][0-9]$"
+        },
+        "tz": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "enum": [
+                  "eq",
+                  "ne"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "enum": [
+                  "in",
+                  "not_in",
+                  "intersects",
+                  "disjoint",
+                  "contains_all"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "values"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "between"
+              }
+            }
+          },
+          "then": {
+            "anyOf": [
+              {
+                "required": [
+                  "min"
+                ]
+              },
+              {
+                "required": [
+                  "max"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "time"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "tz"
+            ],
+            "properties": {
+              "attr": {
+                "const": "now"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "condition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "all"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "all": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "any"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "any": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "not"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/condition"
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/leaf"
+        }
+      ]
+    },
+    "currencyChoice": {
+      "oneOf": [
+        {
+          "enum": [
+            "base",
+            "local"
+          ]
+        },
+        {
+          "$ref": "#/$defs/currency"
+        }
+      ]
+    },
+    "routeEntry": {
+      "type": "object",
+      "required": [
+        "gateway"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "gateway": {
+          "$ref": "#/$defs/gatewayName"
+        },
+        "methods": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/methodKind"
+          },
+          "uniqueItems": true
+        },
+        "currency": {
+          "$ref": "#/$defs/currencyChoice"
+        },
+        "currency_fallback": {
+          "$ref": "#/$defs/currency"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 120
+        }
+      }
+    },
+    "feeRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "bps": {
+          "$ref": "#/$defs/minorString"
+        },
+        "fixed": {
+          "$ref": "#/$defs/money"
+        },
+        "min": {
+          "$ref": "#/$defs/money"
+        },
+        "max": {
+          "$ref": "#/$defs/money"
+        },
+        "gateway": {
+          "$ref": "#/$defs/gatewayName"
+        },
+        "method": {
+          "$ref": "#/$defs/methodKind"
+        },
+        "currency": {
+          "$ref": "#/$defs/currency"
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "gateways": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/routeEntry"
+          }
+        },
+        "fallback": {
+          "enum": [
+            "none",
+            "default"
+          ]
+        },
+        "picker": {
+          "enum": [
+            "listed",
+            "listed_then_configured"
+          ]
+        },
+        "currency": {
+          "$ref": "#/$defs/currencyChoice"
+        },
+        "deny": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/gatewayName"
+          }
+        },
+        "allow_only": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/gatewayName"
+          }
+        },
+        "methods": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/methodKind"
+          }
+        },
+        "deny_methods": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/methodKind"
+          }
+        },
+        "surcharge": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/feeRule"
+          }
+        },
+        "country_sensitive": {
+          "type": "boolean"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "markup_bps": {
+          "$ref": "#/$defs/minorString"
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "then"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ruleId"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "kind": {
+          "enum": [
+            "route",
+            "constrain"
+          ]
+        },
+        "priority": {
+          "$ref": "#/$defs/intString"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "locked": {
+          "type": "boolean",
+          "default": false
+        },
+        "when": {
+          "$ref": "#/$defs/condition"
+        },
+        "then": {
+          "$ref": "#/$defs/action"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "route"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "then": {
+                "required": [
+                  "gateways"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "deny"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "allow_only"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "deny_methods"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "surcharge"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "constrain"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "then": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "gateways"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "fallback"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "picker"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "default": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "use": {
+          "enum": [
+            "settings_route",
+            "gateways",
+            "none"
+          ]
+        },
+        "gateways": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/routeEntry"
+          }
+        },
+        "picker": {
+          "enum": [
+            "listed",
+            "listed_then_configured"
+          ]
+        }
+      },
+      "if": {
+        "required": [
+          "use"
+        ],
+        "properties": {
+          "use": {
+            "const": "gateways"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "gateways"
+        ]
+      }
+    }
+  }
+}

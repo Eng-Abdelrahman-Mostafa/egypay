@@ -291,3 +291,45 @@ SQLite, MySQL and PostgreSQL; `docs/DESIGN.md` maps each item to code.
   token only when it comes from Kashier's server-to-server answers (never from the unsigned webhook field) and is in
   that customer's list, charge it with the pay-with-token API signed with the Payment API key; a lost answer stays
   pending and is resolved by inquiry, never resent.
+
+## 6. Requirements added in 0.3.0
+
+International gateways and rule-based routing. The language-neutral parts are pinned by the JSON Schemas in
+`spec/schemas/` and the conformance vectors in `spec/vectors/egypay/`, which other implementations run as is.
+
+- **R69 Stripe.** Checkout Sessions (hosted or embedded), inquiry, refund, void (cancel or expire), manual capture,
+  saved cards (Stripe customer + payment method) and off-session charges; `Stripe-Signature` verified with a
+  tolerance in both directions and several secrets while rolling; a pinned `Stripe-Version`; deterministic
+  `Idempotency-Key`s; snapshot events only (thin events and other API release trains are refused).
+- **R70 PayPal.** Orders v2 with capture, an OAuth token cache, `PayPal-Request-Id` on every mutating call, webhook
+  verification done locally (CRC-32 of the body, RSA-SHA256 with the certificate) or by PayPal's verify API,
+  refunds through Payments v2, vaulting behind an option.
+- **R71 Completion step.** A payer-approved payment that needs a merchant call (PayPal's capture) is completed once:
+  a conditional claim, outside database transactions, with a deterministic idempotency key, from the return, webhook
+  or reconcile path, and never for an intent already paid.
+- **R72 Asynchronous verification.** A signature that needs a network fetch is verified on the asynchronous path;
+  certificates are fetched only from allow-listed URLs; a failed fetch answers 503 (the provider retries) and never
+  accepts.
+- **R73 Routing rules.** `route` and `constrain` rules over the documented attributes and operators; a pure
+  evaluation (first matching route, every matching constraint); a default route that reproduces 0.2; an attribute
+  that isn't known makes every operator false except `missing`. Without rules, routing is exactly 0.2's.
+- **R74 Rule sources and layering.** Rules from code, the environment, the `routing_rules` setting and the
+  `payment_routing_rules` table; locked central rules, then the tenant's rules, then unlocked central rules; tenants
+  may replace or disable unlocked rules only; a canonical hash of the merged rules.
+- **R75 Decision snapshot.** The decision and its trace are stored on the intent; `execute` refuses a selection the
+  decision doesn't allow; a decision is refreshed only when no attempt is in doubt.
+- **R76 Multi-currency.** The base amount on the intent and a presentment amount on each attempt; exact conversion
+  with one rounding (half-up by default) to the gateway's step; a quote locked per intent and currency for a TTL
+  (30 minutes by default) with an optional per-rule spread; a conversion that rounds to zero is an error; refunds
+  through the locked quote; the settled and customer-paid amounts recorded.
+- **R77 Currency-aware limits and fees.** Limits in a named currency; documented provider minimums applied; fixed
+  fees name their currency.
+- **R78 Country signals.** Explicit, billing, phone and IP signals with a precedence; an edge's country header only
+  from a declared edge; `XX` unknown and `T1` anonymous; a card country that contradicts a `country_sensitive`
+  route flags the payment for review.
+- **R79 Validation and simulation.** Validation errors and warnings against the live gateways; a simulation that
+  writes nothing; console commands and opt-in admin routes refused until the application installs a gate.
+- **R80 Framework.** laravel-rust 0.4, laravel-rust-moneyable 0.2 under `money`, laravel-rust-tenants 0.5 under
+  `tenancy`; saved cards carry the provider's customer and kind; additive migrations from 0.2.
+- **R81 Disputes.** Stripe disputes and PayPal disputes and reversals dispatch `PaymentDisputed` once per provider
+  event and flag the payment for review without changing its status.

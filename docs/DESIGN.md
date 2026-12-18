@@ -239,3 +239,68 @@ must verify; none → 401, several → 401 (ambiguous). The payload is never ins
   stores a card reported for a payment that is paid (not only on the transition), once per token.
 - `drivers/kashier.rs`: sessions vs token charges are told apart by the provider reference's shape (a 24-hex session
   id vs a UUID order id); a payment without a session is inquired through the transactions search.
+
+# 0.3.0: Stripe, PayPal, routing rules and multi-currency
+
+## New modules
+
+| Module | Role |
+|---|---|
+| `drivers/stripe.rs` | Checkout Sessions (form-encoded, pinned `Stripe-Version`), PaymentIntent inquiry, refunds, cancel/expire, capture, off-session charges, `Stripe-Signature` (R69). |
+| `drivers/paypal.rs` (feature `paypal`) | Orders v2, OAuth token cache, capture as the completion step, refunds, vault, transmission verification (R70–R72). |
+| `keys.rs` | `KeyStore`: fetches and caches signing certificates for asynchronous verification; `StaticKeyStore` for tests. |
+| `fx.rs` | Exact conversion (`convert`, `round_to_step`, `refund_share`), `Rate`, `RateSource`, `StaticRates`, `MoneyRates` (feature `money`), `Rates` (R76). |
+| `routing/rules.rs` | The rule document (`RuleSet`, `Rule`, `Condition`, `Action`, `RouteEntry`, `DefaultRoute`), parsed with `deny_unknown_fields`, and its canonical hash. |
+| `routing/merge.rs` | Layering of central, locked central and tenant rules into `MergedRules` with diagnostics (R74). |
+| `routing/context.rs` | `RoutingContext` (the evaluation input), `CountrySignals`, `resolve_country`, `TrustedEdge`, phone calling codes (R78). |
+| `routing/evaluate.rs` | The pure `plan` (rules → route + constraints) and `refilter` (route × live `GatewayFacts` → candidates and dropped gateways), the trace (R73). |
+| `routing/validate.rs` | `validate` / `validate_json`: the error and warning codes against gateway facts (R79). |
+| `routing/sources.rs` | `RulesSource`s: `StaticRules`, `ConfigRules`, `SettingsRules`, `DatabaseRules`; `RulesSources` reads them per owner. |
+| `routed.rs` | `Payments` methods for rules: deciding and storing an intent's plan, locking quotes, `checkout_routed_with`, `simulate`, `decision`, `refresh_decision` (R75). |
+| `routing_admin.rs` | Opt-in admin routes behind an application-supplied gate; `validate_routing_rules`, `put_routing_rule`, `export_routing_rules`. |
+
+## Gateway trait additions
+
+- `Gateway::complete` (default: unsupported) and `Inquiry::completion`: an inquiry says the payer approved and the
+  merchant must act (PayPal `APPROVED` → capture). `Payments::sync_payment` calls `complete_once`: a claim on the
+  attempt (`completion_requested_at`, conditional update; refused while another attempt of the intent holds a claim or
+  the intent is paid), the provider call outside any transaction with a key derived from the reference, and the
+  claim released only when the error proves the provider did nothing (R71).
+- `Gateway::verify_webhook` (async, default: `parse_webhook`), `claims_webhook` (header pre-filter for the single
+  callback URL) and `webhook_tolerance` (the driver's default replay window, checked against the signed time). A
+  `KeyStore` failure is `Error::Http`, answered 503 (R72).
+- `Capabilities::currencies` (`CurrencyFacts`): currencies a driver can present, documented minimums and rounding steps;
+  `Inquiry::{settled, customer_paid, payer_country}`; `WebhookKind::{Refund, Dispute}` and `Dispute`.
+- `Gateway::charge_saved` (beside `charge_saved_card`) receives the saved card with its provider customer.
+
+## Routing with rules
+
+`checkout_routed`, `options` and `execute` first ask the owner's `RulesSources`. With no rules anywhere, the 0.2
+code path runs unchanged (pinned by `tests/zero_rules.rs`). Otherwise, on the first use of an intent:
+
+1. the merged rules and the context (from the request, or `checkout_routed_with`'s) are planned: the route rule,
+   the constraints and the resolved country; the plan, `rules_hash` and `country` are stored on the intent
+   (`payment_intents.routing_decision`) by a conditional update that only fills an empty decision, then re-read, so
+   concurrent callers agree on one plan;
+2. every later call reuses the stored plan and re-applies the live facts (`refilter`): configured, enabled,
+   circuit, currencies, limits, rates;
+3. each candidate's presentment amount comes from a quote row (`payment_fx_quotes`, unique per intent, currency
+   and generation), inserted once and re-read by concurrent callers; a quote older than the TTL starts a new
+   generation for new attempts only;
+4. the attempt records `routing_rule`, `base_amount_minor`/`base_currency` and its `fx_quote_id`; the webhook's
+   amount check uses the attempt's own amount (the presentment amount).
+
+`refresh_decision` re-plans only when no attempt is pending or requires action. A payment that settles with a
+`payer_country` different from a `country_sensitive` route's country is flagged `needs_review`
+(`PaymentNeedsReview`), after settlement and without changing the status.
+
+## Schema (additive, from 0.2)
+
+- `payment_transactions`: `base_amount_minor`, `base_currency`, `fx_quote_id`, `routing_rule`, `payer_country`,
+  `settled_minor`/`settled_currency`, `customer_paid_minor`/`customer_paid_currency`, `completion_requested_at`.
+- `payment_intents`: `routing_decision`, `rules_hash`, `country`.
+- `payment_fx_quotes`, `payment_provider_customers` (a provider's customer id per owner and customer),
+  `payment_routing_rules` (one row per rule; `tenant_id` `''` for central; `locked`, `position`, `updated_by`).
+- `payment_saved_cards`: `provider_customer`, `kind`.
+
+`tests/upgrade.rs` migrates a 0.2 database with rows in place and checks old payments still settle.
