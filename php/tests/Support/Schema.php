@@ -95,7 +95,7 @@ final class Schema
         $default = config('database.default');
         config(['database.default' => $connection]);
         try {
-            Artisan::call('migrate', ['--database' => $connection, '--path' => Paths::package().'/database/migrations', '--realpath' => true, '--force' => true]);
+            Artisan::call('migrate', ['--database' => $connection, '--path' => [Paths::package().'/database/settings', Paths::package().'/database/migrations'], '--realpath' => true, '--force' => true]);
         } finally {
             config(['database.default' => $default]);
         }

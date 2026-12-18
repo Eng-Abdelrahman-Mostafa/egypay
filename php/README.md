@@ -87,9 +87,10 @@ retries queued webhooks that failed.
 ## Multi-tenancy
 
 With [stancl/tenancy](https://tenancyforlaravel.com) installed, each tenant has its own gateway
-accounts (environment, config or the spatie `settings` table) and sees only its own payments;
-a tenant without an account never falls back to the central one. `EGYPAY_STORAGE` chooses central
-tables (default) or tables that follow the tenant connection.
+accounts and sees only its own payments; a tenant without an account never falls back to the
+central one. Database-per-tenant storage, accounts held in the spatie `settings` table, routed
+checkout with failover and rules, intents, saved cards and payouts are on their way (0.2): see
+[PARITY.md](https://github.com/Eng-Abdelrahman-Mostafa/egypay/blob/main/spec/parity/PARITY.md).
 
 ## Testing
 

@@ -35,6 +35,16 @@ final class DatabaseSettings implements SettingsProvider
         return new self;
     }
 
+    /**
+     * The directory of the migration creating spatie's `settings` table, for an application that
+     * has none: publish it (`vendor:publish --tag=egypay-settings-migration`) or add the path to the
+     * central (and, with a database per tenant, the tenant) migrations.
+     */
+    public static function migrationPath(): string
+    {
+        return dirname(__DIR__, 2).'/database/settings';
+    }
+
     public function table(string $table): self
     {
         if (preg_match('/^[A-Za-z0-9_.]+$/', $table) !== 1) {

@@ -59,6 +59,7 @@ final class EgypayServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        $this->publishes([Settings\DatabaseSettings::migrationPath() => database_path('migrations')], 'egypay-settings-migration');
         if ($this->app->routesAreCached() || ! (bool) config('egypay.routes', true)) {
             return;
         }
