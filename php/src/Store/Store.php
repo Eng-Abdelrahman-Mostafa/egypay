@@ -60,7 +60,9 @@ final class Store
     /**
      * Run `$callback` in a database transaction on the current default connection. A database
      * that cancels it (deadlock, serialization failure, busy) runs it again from the start, at
-     * the outermost level. Provider calls inside it are refused.
+     * the outermost level. Nested in egypay's own transaction or in the caller's (on the same
+     * connection) it runs once, as a savepoint: the cancellation rolled back the caller's work
+     * too, so only the outermost transaction can run again. Provider calls inside it are refused.
      *
      * @template T
      *
@@ -69,7 +71,7 @@ final class Store
      */
     public static function transaction(callable $callback): mixed
     {
-        $attempts = self::$depth > 0 ? 1 : self::ATTEMPTS;
+        $attempts = self::$depth > 0 || DB::connection()->transactionLevel() > 0 ? 1 : self::ATTEMPTS;
         for ($attempt = 1; ; $attempt++) {
             $connection = DB::connection();
             self::$depth++;

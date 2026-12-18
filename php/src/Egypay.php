@@ -33,10 +33,10 @@ use Stancl\Tenancy\Tenancy;
 class Egypay
 {
     /** The version of the egypay specification this package implements. */
-    public const SPEC_VERSION = '1.0.0';
+    public const SPEC_VERSION = '1.0.1';
 
     /** This package's version. */
-    public const VERSION = '0.2.0';
+    public const VERSION = '0.2.1';
 
     /** @var array<string, Gateway|Closure(): Gateway> */
     private array $gateways = [];

@@ -7,4 +7,4 @@
 package egypay
 
 // SpecVersion is the version of the egypay specification this module implements.
-const SpecVersion = "1.0.0"
+const SpecVersion = "1.0.1"

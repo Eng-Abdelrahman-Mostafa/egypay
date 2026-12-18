@@ -60,7 +60,7 @@
             ]
         },
         "egypay": {
-            "spec": "1.0.0"
+            "spec": "1.0.1"
         }
     },
     "minimum-stability": "stable",

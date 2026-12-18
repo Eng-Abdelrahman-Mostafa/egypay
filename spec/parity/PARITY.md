@@ -12,8 +12,8 @@ as `todo`); N/A not applicable to that implementation (`extended` or `platform` 
 
 | Implementation | Version | Implements spec | Core | Extended | Total |
 |---|---|---|---|---|---|
-| go | - | 1.0.0 | 456/456 | 553/554 | 99.9% |
-| php | 0.2.0 | 1.0.0 | 456/456 | 553/554 | 99.9% |
+| go | 0.2.1 | 1.0.1 | 456/456 | 554/554 | 100.0% |
+| php | 0.2.1 | 1.0.1 | 456/456 | 554/554 | 100.0% |
 | rust | 0.3.2 | 1.0.1 | 456/456 | 554/554 | 100.0% |
 
 ## Requirements
@@ -23,7 +23,7 @@ as `todo`); N/A not applicable to that implementation (`extended` or `platform` 
 | Requirement | Profile | Ids | go | php | rust |
 |---|---|---|---|---|---|
 | **R62** Saved cards | extended | 23 | ✓ | ✓ | ✓ |
-| **R63** Payouts | extended | 2 | ◐ 1/2 | ◐ 1/2 | ✓ |
+| **R63** Payouts | extended | 2 | ✓ | ✓ | ✓ |
 | **R68** Kashier saved cards (R62 on a real gateway) | extended | 9 | ✓ | ✓ | ✓ |
 
 ### drivers
@@ -154,7 +154,7 @@ as `todo`); N/A not applicable to that implementation (`extended` or `platform` 
 | **R49** Amount policy | core | 10 | ✓ | ✓ | ✓ |
 | **R50** Exactly-once settlement | core | 15 | ✓ | ✓ | ✓ |
 | **R51** Events through an outbox | core | 5 | ✓ | ✓ | ✓ |
-| **R52** No provider calls inside a database transaction | core | 2 | ◐ 1/2 | ◐ 1/2 | ✓ |
+| **R52** No provider calls inside a database transaction | core | 2 | ✓ | ✓ | ✓ |
 | **R53** Rejections | core | 72 | ✓ | ✓ | ✓ |
 | **R54** Disabled is not deaf | core | 2 | ✓ | ✓ | ✓ |
 | **R55** Single webhook URL | extended | 15 | ✓ | ✓ | ✓ |
@@ -245,7 +245,7 @@ as `todo`); N/A not applicable to that implementation (`extended` or `platform` 
 | `egypay.webhook.paytabs` | 4 | ✓ | ✓ | ✓ |
 | `egypay.webhook.stripe` | 6 | ✓ | ✓ | ✓ |
 | `egypay.webhook.xpay` | 5 | ✓ | ✓ | ✓ |
-| `scenarios.cards` | 4 | ◐ 3/4 | ◐ 3/4 | ✓ |
+| `scenarios.cards` | 4 | ✓ | ✓ | ✓ |
 | `scenarios.concurrency` | 13 | ✓ | ✓ | ✓ |
 | `scenarios.databases` | 2 | ✓ | ✓ | ✓ |
 | `scenarios.international` | 7 | ✓ | ✓ | ✓ |

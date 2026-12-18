@@ -1,6 +1,6 @@
 {
- "impl_version": "0.2.0",
- "spec": "1.0.0",
+ "impl_version": "0.2.1",
+ "spec": "1.0.1",
  "operations": [
   "circuit.sequence",
   "config.env_name",
@@ -74,6 +74,7 @@
   "S-CARD-001",
   "S-CARD-002",
   "S-CARD-003",
+  "S-CARD-004",
   "S-CONC-001",
   "S-CONC-002",
   "S-CONC-003",

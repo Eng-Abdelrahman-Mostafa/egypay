@@ -1,11 +1,8 @@
 # The GO implementation: Go 1.27, go.laravel.com v0.4 (go/). Its runner writes go/conformance-report.json
 # (or, in CI, one fragment per database engine under go/conformance-report/).
 #
-# The Go port passes every id of specification 1.0.0. Ids added in 1.0.1 are exempt until ported.
+# The Go port passes every core, extended and platform id, so it has no exemptions.
 implementation: go
-version: null
-implements: 1.0.0
-exemptions:
-  - ids: ["S-CARD-004"]
-    status: todo
-    reason: "added in spec 1.0.1"
+version: 0.2.1
+implements: 1.0.1
+exemptions: []
