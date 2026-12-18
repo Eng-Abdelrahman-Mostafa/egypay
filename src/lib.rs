@@ -34,6 +34,7 @@ pub mod provider;
 mod routed;
 pub mod routes;
 pub mod routing;
+pub mod routing_admin;
 pub mod scope;
 pub mod secret;
 pub mod settings;

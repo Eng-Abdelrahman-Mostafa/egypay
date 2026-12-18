@@ -28,6 +28,7 @@ struct Inner {
     keys: RwLock<Arc<dyn crate::keys::KeyStore>>,
     rules: RwLock<crate::routing::RulesSources>,
     rates: RwLock<crate::fx::Rates>,
+    admin_gate: RwLock<Option<crate::routing_admin::AdminGate>>,
 }
 
 fn default_rules(config: &EgypayConfig) -> crate::routing::RulesSources {
@@ -112,6 +113,7 @@ impl Egypay {
                 keys: RwLock::new(Arc::new(crate::keys::HttpKeyStore::new())),
                 rules: RwLock::new(default_rules(&config)),
                 rates: RwLock::new(default_rates(&config)),
+                admin_gate: RwLock::new(None),
                 config,
             }),
         }
@@ -138,6 +140,41 @@ impl Egypay {
             .write()
             .unwrap_or_else(PoisonError::into_inner) = Arc::new(keys);
         self
+    }
+
+    /// Decide who may use the routing admin routes (`EGYPAY_ROUTING_ADMIN_ROUTES=true`): `gate`
+    /// returns the actor's name (stored as the rule's `updated_by`) to allow a request, `None`
+    /// to refuse it. Without a gate every request is refused.
+    ///
+    /// ```no_run
+    /// # fn setup(egypay: &egypay::Egypay) {
+    /// egypay.set_routing_admin_gate(|request: egypay::routing_admin::AdminRequest| async move {
+    ///     // Check the application's own session or token here.
+    ///     (request.header("x-admin-token") == Some("…")).then(|| "admin".to_owned())
+    /// });
+    /// # }
+    /// ```
+    pub fn set_routing_admin_gate<F, Fut>(&self, gate: F) -> &Self
+    where
+        F: Fn(crate::routing_admin::AdminRequest) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Option<String>> + Send + 'static,
+    {
+        let gate: crate::routing_admin::AdminGate =
+            Arc::new(move |request| Box::pin(gate(request)));
+        *self
+            .inner
+            .admin_gate
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = Some(gate);
+        self
+    }
+
+    pub(crate) fn routing_admin_gate(&self) -> Option<crate::routing_admin::AdminGate> {
+        self.inner
+            .admin_gate
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     fn key_store(&self) -> Arc<dyn crate::keys::KeyStore> {

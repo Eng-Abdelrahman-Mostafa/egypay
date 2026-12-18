@@ -436,3 +436,150 @@ async fn a_base_currency_refund_takes_the_proportional_share() {
         })
         .await;
 }
+
+#[tokio::test]
+async fn routing_commands_simulate_validate_and_export() {
+    let app = rules_app();
+    app.scope(async || {
+        common::fake().await;
+        use laravel::testing::prelude::*;
+        app.command("egypay:routing:simulate --amount 1000.00 --country DE")
+            .await
+            .assert_successful()
+            .assert_output_contains("rule world")
+            .assert_output_contains("intl")
+            .assert_output_contains("20.73 USD");
+        app.command("egypay:routing:simulate --amount 1000.00 --country EG --json")
+            .await
+            .assert_successful()
+            .assert_output_contains("\"route_rule\": \"egypt\"");
+        app.command("egypay:routing:validate")
+            .await
+            .assert_successful()
+            .assert_output_contains("central: ok");
+        app.command("egypay:routing:export")
+            .await
+            .assert_successful()
+            .assert_output_contains("current-route")
+            .assert_output_contains("listed_then_configured");
+    })
+    .await;
+
+    // A rule naming a gateway that doesn't exist fails validation.
+    let broken = r#"{"version": "1", "rules": [{"id": "x", "kind": "route",
+        "then": {"gateways": [{"gateway": "nowhere"}]}}]}"#;
+    let app = app_with(&[("EGYPAY_ROUTING_RULES", broken)]);
+    app.scope(async || {
+        common::fake().await;
+        use laravel::testing::prelude::*;
+        app.command("egypay:routing:validate")
+            .await
+            .assert_failed()
+            .assert_error_output_contains("unknown_gateway");
+    })
+    .await;
+}
+
+fn app_with(extra: &[(&str, &str)]) -> Application {
+    app(extra)
+}
+
+#[tokio::test]
+async fn the_routing_admin_routes_are_opt_in_and_gated() {
+    use laravel::testing::prelude::*;
+
+    // Off by default.
+    let closed = rules_app();
+    closed
+        .scope(async || {
+            closed
+                .post("/egypay/routing/simulate")
+                .json(json!({"amount": {"minor": "100000", "currency": "EGP"}}))
+                .await
+                .assert_status(404);
+        })
+        .await;
+
+    let app = app(&[
+        ("EGYPAY_ROUTING_RULES", RULES),
+        ("EGYPAY_ROUTING_ADMIN_ROUTES", "true"),
+        ("EGYPAY_ROUTING_RULES_TABLE", "true"),
+    ]);
+    app.scope(async || {
+        common::fake().await;
+        let context = json!({"amount": {"minor": "100000", "currency": "EGP"},
+            "country_signals": {"explicit": "DE"}});
+        // On, but no gate: refused.
+        app.post("/egypay/routing/simulate")
+            .json(context.clone())
+            .await
+            .assert_status(403);
+
+        common::egypay()
+            .await
+            .set_routing_admin_gate(|request: egypay::routing_admin::AdminRequest| async move {
+                (request.header("x-admin") == Some("yes")).then(|| "ops".to_owned())
+            });
+        app.post("/egypay/routing/simulate")
+            .json(context.clone())
+            .await
+            .assert_status(403);
+        let response = app
+            .post("/egypay/routing/simulate")
+            .header("x-admin", "yes")
+            .json(context.clone())
+            .await;
+        response.assert_status(200);
+        let decision: serde_json::Value = response.json();
+        assert_eq!(decision["route_rule"], "world");
+        assert_eq!(decision["candidates"][0]["gateway"], "intl");
+
+        let rules: serde_json::Value = app
+            .get("/egypay/routing/rules")
+            .header("x-admin", "yes")
+            .await
+            .json();
+        assert_eq!(rules["rules"].as_array().unwrap().len(), 2);
+
+        // A rule with errors is refused and not stored.
+        let response = app
+            .put("/egypay/routing/rules/promo")
+            .header("x-admin", "yes")
+            .json(json!({"kind": "route", "then": {"gateways": [{"gateway": "nowhere"}]}}))
+            .await;
+        response.assert_status(422);
+        let report: serde_json::Value = response.json();
+        assert_eq!(report["errors"][0]["code"], "unknown_gateway");
+
+        // A good one is stored, with the gate's actor, and routes from then on.
+        app.put("/egypay/routing/rules/vip")
+            .header("x-admin", "yes")
+            .json(json!({"kind": "route", "priority": "10",
+                "when": {"all": [{"attr": "customer.groups", "op": "intersects", "values": ["vip"]}]},
+                "then": {"gateways": [{"gateway": "fake"}]}}))
+            .await
+            .assert_status(200);
+        let actor: Option<String> = laravel::db::table("payment_routing_rules")
+            .filter(laravel::db::col("rule_id").eq("vip".to_owned()))
+            .value("updated_by")
+            .await
+            .unwrap();
+        assert_eq!(actor.as_deref(), Some("ops"));
+        let vip = payments()
+            .await
+            .simulate(
+                &RoutingContext::new(Money::egp(100_000))
+                    .country("DE")
+                    .group("vip"),
+            )
+            .await
+            .unwrap();
+        assert_eq!(vip.route_rule.as_deref(), Some("vip"));
+
+        app.post("/egypay/routing/validate")
+            .header("x-admin", "yes")
+            .await
+            .assert_status(200);
+    })
+    .await;
+}
