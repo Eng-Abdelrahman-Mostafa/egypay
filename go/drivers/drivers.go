@@ -5,7 +5,18 @@ import (
 	"sync"
 
 	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/fake"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/fawaterak"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/fawry"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/geidea"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/kashier"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/myfatoorah"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/opay"
 	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/paymob"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/paypal"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/paysky"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/paytabs"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/stripe"
+	"github.com/eng-abdelrahman-mostafa/egypay/go/drivers/xpay"
 	"github.com/eng-abdelrahman-mostafa/egypay/go/gateway"
 )
 
@@ -22,6 +33,17 @@ var constructors = map[string]func() gateway.Gateway{
 	"paymob":        func() gateway.Gateway { return paymob.New() },
 	"paymob_legacy": func() gateway.Gateway { return paymob.NewLegacy() },
 	"fake":          func() gateway.Gateway { return fake.New() },
+	"fawaterak":     func() gateway.Gateway { return fawaterak.New() },
+	"fawry":         func() gateway.Gateway { return fawry.New() },
+	"geidea":        func() gateway.Gateway { return geidea.New() },
+	"kashier":       func() gateway.Gateway { return kashier.New() },
+	"myfatoorah":    func() gateway.Gateway { return myfatoorah.New() },
+	"opay":          func() gateway.Gateway { return opay.New() },
+	"paypal":        func() gateway.Gateway { return paypal.New() },
+	"paysky":        func() gateway.Gateway { return paysky.New() },
+	"paytabs":       func() gateway.Gateway { return paytabs.New() },
+	"stripe":        func() gateway.Gateway { return stripe.New() },
+	"xpay":          func() gateway.Gateway { return xpay.New() },
 }
 
 // Register adds a driver constructor under name: a custom driver, or a built-in one whose
