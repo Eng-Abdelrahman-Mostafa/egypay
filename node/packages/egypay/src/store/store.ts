@@ -9,7 +9,7 @@
 import type { Knex } from 'knex';
 import { inTransaction as dbInTransaction } from '../db/context.js';
 import { type Database, timestampText, toBigInt, toBigIntOrNull, toBool, toDate, toText, wrap } from '../db/database.js';
-import { type Action, actionLink, parseAction } from '../gateway/checkout.js';
+import { type Action, actionLink, jsonSafeInteger, parseAction } from '../gateway/checkout.js';
 import { type Ctx, now as ctxNow } from '../gateway/ctx.js';
 import { EgypayError, errFramework, errNotFound } from '../gateway/errors.js';
 import type { CardToken, Completion, Dispute, PaymentRef, WebhookEvent, WebhookKind } from '../gateway/gateway.js';
@@ -304,8 +304,8 @@ export function frontend(p: PaymentTransaction): Record<string, unknown> {
     provider: p.provider,
     status: p.status,
     amount: moneyDecimal(p.amount),
-    amount_minor: p.amount.minor,
-    refunded_minor: p.refunded.minor,
+    amount_minor: jsonSafeInteger(p.amount.minor),
+    refunded_minor: jsonSafeInteger(p.refunded.minor),
     currency: p.amount.currency,
     link,
     action,

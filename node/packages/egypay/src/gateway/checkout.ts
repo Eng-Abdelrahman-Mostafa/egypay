@@ -303,7 +303,12 @@ export interface Checkout {
   raw_response: unknown;
 }
 
-/** What a frontend needs to continue a checkout. */
+/** An integer as a JSON-safe value: a number, or decimal text beyond 2^53. */
+export function jsonSafeInteger(value: bigint): number | string {
+  return value <= BigInt(Number.MAX_SAFE_INTEGER) && value >= BigInt(Number.MIN_SAFE_INTEGER) ? Number(value) : value.toString();
+}
+
+/** What a frontend needs to continue the checkout: plain JSON (JSON.stringify works on it). */
 export function checkoutFrontend(c: Checkout): Record<string, unknown> {
   const link = actionLink(c.action) ?? null;
   return {
@@ -311,7 +316,8 @@ export function checkoutFrontend(c: Checkout): Record<string, unknown> {
     provider: c.provider,
     status: c.status,
     amount: moneyDecimal(c.amount),
-    amount_minor: c.amount.minor,
+    // A number, so the result goes straight through JSON.stringify (text beyond 2^53).
+    amount_minor: jsonSafeInteger(c.amount.minor),
     currency: c.amount.currency,
     link,
     redirect_url: link,
