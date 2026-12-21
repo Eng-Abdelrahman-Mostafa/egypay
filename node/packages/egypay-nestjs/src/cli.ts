@@ -1,6 +1,6 @@
 /** egypay's console commands in a Nest application context. */
 import type { INestApplicationContext } from '@nestjs/common';
-import { EgypayError } from 'egypay';
+import { EgypayError } from '@eng-abdelrahman-mostafa/egypay';
 import { EgypayService } from './service.js';
 
 /** Where a command run writes. */

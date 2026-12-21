@@ -6,7 +6,7 @@
 import type { IncomingMessage } from 'node:http';
 import type { HttpContext, Router } from '@adonisjs/core/http';
 import type { MiddlewareFn, ParsedNamedMiddleware } from '@adonisjs/core/types/http';
-import { type AdminRequest, type Ctx, type Egypay, type HttpResponse, background, maxBody, withTenant, withAdminActor, adminActor } from 'egypay';
+import { type AdminRequest, type Ctx, type Egypay, type HttpResponse, background, maxBody, withTenant, withAdminActor, adminActor } from '@eng-abdelrahman-mostafa/egypay';
 import { type AdminAuthorizer, type RouteOptions, current } from './define_config.js';
 
 /** @internal The routing admin actor the adapter admitted for ctx (null when none). */

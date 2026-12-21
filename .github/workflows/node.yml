@@ -92,14 +92,14 @@ jobs:
             echo "EGYPAY_TEST_POSTGRES_URL=postgres://postgres:postgres@127.0.0.1:5432/postgres" >> "$GITHUB_ENV"
           fi
       - name: Core tests and conformance
-        run: npm test --workspace egypay
+        run: npm test --workspace packages/egypay
         env:
           EGYPAY_REPORT: ${{ github.workspace }}/node/conformance-report/node${{ matrix.node }}-${{ matrix.engine }}.json
       - name: NestJS adapter (checkout and signed webhook end to end)
-        run: npm test --workspace egypay-nestjs
+        run: npm test --workspace packages/egypay-nestjs
       - name: AdonisJS adapter (checkout and signed webhook end to end; AdonisJS 7 needs Node 24)
         if: matrix.node == 24
-        run: npm test --workspace egypay-adonis
+        run: npm test --workspace packages/egypay-adonis
       - uses: actions/upload-artifact@v4
         if: always()
         with:

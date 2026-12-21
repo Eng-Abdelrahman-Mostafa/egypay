@@ -2,7 +2,7 @@
 import { type DynamicModule, Inject, Module, type Provider } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import type { Knex } from 'knex';
-import { Database, Egypay, Payments, migrations } from 'egypay';
+import { Database, Egypay, Payments, migrations } from '@eng-abdelrahman-mostafa/egypay';
 import { EgypayAdminGuard, guardedGate } from './admin.js';
 import { createEgypayAdminController, createEgypayController } from './controller.js';
 import { NestEventDispatcher, nestLogger } from './events.js';

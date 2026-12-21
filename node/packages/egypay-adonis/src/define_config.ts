@@ -13,7 +13,7 @@ import {
   type TenantResolver,
   fromEnv,
   osEnv,
-} from 'egypay';
+} from '@eng-abdelrahman-mostafa/egypay';
 
 /**
  * Where egypay's tables live: a Lucid connection (the default connection when the name is

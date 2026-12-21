@@ -1,6 +1,6 @@
 # egypay for Node.js
 
-[![npm](https://img.shields.io/npm/v/egypay.svg)](https://www.npmjs.com/package/egypay)
+[![npm](https://img.shields.io/npm/v/@eng-abdelrahman-mostafa/egypay.svg)](https://www.npmjs.com/package/@eng-abdelrahman-mostafa/egypay)
 [![Node](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/node.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/node.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/blob/main/LICENSE)
 
@@ -17,15 +17,15 @@ the same [database tables](https://github.com/Eng-Abdelrahman-Mostafa/egypay/blo
 SQLite, MySQL and PostgreSQL, so a Node service, a Go or Rust worker and a Laravel app can share one database.
 
 ```sh
-npm install egypay
+npm install @eng-abdelrahman-mostafa/egypay
 npm install better-sqlite3   # or mysql2, or pg: the database driver your Knex uses
 ```
 
 | Package | For |
 | --- | --- |
-| [`egypay`](https://www.npmjs.com/package/egypay) | the framework-free core: drivers, payments, webhooks, migrations, routes, commands |
-| [`egypay-adonis`](https://www.npmjs.com/package/egypay-adonis) | AdonisJS 7: provider, config, Lucid connection reuse, Ace commands, routes, emitter events ([README](https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/node/packages/egypay-adonis)) |
-| [`egypay-nestjs`](https://www.npmjs.com/package/egypay-nestjs) | NestJS: dynamic module, injectable services, raw-body webhook controller, admin guard, CLI ([README](https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/node/packages/egypay-nestjs)) |
+| [`@eng-abdelrahman-mostafa/egypay`](https://www.npmjs.com/package/@eng-abdelrahman-mostafa/egypay) | the framework-free core: drivers, payments, webhooks, migrations, routes, commands |
+| [`@eng-abdelrahman-mostafa/egypay-adonis`](https://www.npmjs.com/package/@eng-abdelrahman-mostafa/egypay-adonis) | AdonisJS 7: provider, config, Lucid connection reuse, Ace commands, routes, emitter events ([README](https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/node/packages/egypay-adonis)) |
+| [`@eng-abdelrahman-mostafa/egypay-nestjs`](https://www.npmjs.com/package/@eng-abdelrahman-mostafa/egypay-nestjs) | NestJS: dynamic module, injectable services, raw-body webhook controller, admin guard, CLI ([README](https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/node/packages/egypay-nestjs)) |
 
 ## Support
 
@@ -110,7 +110,7 @@ through pg), run its migrations, mount its routes and start a payment:
 ```ts
 import http from 'node:http';
 import knex from 'knex';
-import { Package, PaymentSucceeded, dispatcherFunc, egp, newCheckoutRequest } from 'egypay';
+import { Package, PaymentSucceeded, dispatcherFunc, egp, newCheckoutRequest } from '@eng-abdelrahman-mostafa/egypay';
 
 const db = knex({ client: 'pg', connection: process.env.DATABASE_URL });
 
@@ -130,8 +130,8 @@ const started = await egypay.egypay.payments().checkout('paymob', request);
 res.json(started.frontend()); // a redirect URL, a form or a client secret
 ```
 
-With AdonisJS or NestJS, use [`egypay-adonis`](https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/node/packages/egypay-adonis)
-or [`egypay-nestjs`](https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/node/packages/egypay-nestjs)
+With AdonisJS or NestJS, use [`@eng-abdelrahman-mostafa/egypay-adonis`](https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/node/packages/egypay-adonis)
+or [`@eng-abdelrahman-mostafa/egypay-nestjs`](https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/node/packages/egypay-nestjs)
 instead of `Package`: they register the same routes, commands and events the framework's way.
 
 The gateway reports the result to `/egypay/webhooks/paymob` (or the single callback URL
@@ -172,7 +172,7 @@ refused connection, an open circuit, a gateway that can't take the amount or met
 have acted stops the route.
 
 ```ts
-import { routing } from 'egypay';
+import { routing } from '@eng-abdelrahman-mostafa/egypay';
 
 const route = routing.newRoute('paymob', 'kashier', 'fawry');
 const started = await payments.checkoutRouted(request, route);
@@ -255,7 +255,7 @@ is an in-memory one) and it stores each tenant's payments with the tenant's id, 
 (`/egypay/webhooks/paymob/{tenant}`) and reads each tenant's credentials from its own data:
 
 ```ts
-import { StaticTenants, withTenant } from 'egypay';
+import { StaticTenants, withTenant } from '@eng-abdelrahman-mostafa/egypay';
 
 const egypay = new Package({ knex: db, tenancy: myTenants });
 await egypay.egypay.payments().checkout('paymob', request, withTenant({}, 'acme')); // acme's account, acme's rows
@@ -276,7 +276,7 @@ overridden by a tenant.
 
 ## Testing
 
-`egypay/testing` gives you a fresh migrated database per engine, the fake gateway and signed webhooks
+`@eng-abdelrahman-mostafa/egypay/testing` gives you a fresh migrated database per engine, the fake gateway and signed webhooks
 (the same harness egypay's own scenarios run on); `egypay.fake('paymob')` swaps a configured gateway for the
 fake. Provider HTTP goes through a `Transport` you can replace per call (`withTransport(ctx, transport)`).
 
@@ -289,8 +289,8 @@ CLIs.
 
 ## Versioning
 
-Releases are tagged `node/vX.Y.Z` in the main repository and published to npm as `egypay`,
-`egypay-adonis` and `egypay-nestjs` with the same version. `SPEC_VERSION` is the specification version the
+Releases are tagged `node/vX.Y.Z` in the main repository and published to npm as `@eng-abdelrahman-mostafa/egypay`,
+`@eng-abdelrahman-mostafa/egypay-adonis` and `@eng-abdelrahman-mostafa/egypay-nestjs` with the same version. `SPEC_VERSION` is the specification version the
 package implements. Node.js 22.12 or later (the AdonisJS adapter needs Node.js 24, as AdonisJS 7 does).
 
 ## License

@@ -1,6 +1,6 @@
 {
-  "name": "egypay",
-  "version": "0.1.0",
+  "name": "@eng-abdelrahman-mostafa/egypay",
+  "version": "0.1.1",
   "description": "Egyptian and international payment gateways for Node.js: Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs, XPay, MyFatoorah, Stripe and PayPal behind one interface, with webhooks that fail closed and settle exactly once.",
   "keywords": [
     "payments",

@@ -1,7 +1,7 @@
 /** egypay's events and logs in Nest: the options' callback, @nestjs/event-emitter and Nest's Logger. */
 import { Logger as NestLogger } from '@nestjs/common';
 import type { ModuleRef } from '@nestjs/core';
-import type { Ctx, EgypayEvent, EventDispatcher, Logger } from 'egypay';
+import type { Ctx, EgypayEvent, EventDispatcher, Logger } from '@eng-abdelrahman-mostafa/egypay';
 import type { EgypayModuleOptions } from './options.js';
 
 /** The event name an egypay event is emitted under (`egypay.PaymentSucceeded`…). */

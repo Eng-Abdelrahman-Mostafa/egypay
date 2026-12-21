@@ -4,7 +4,7 @@
  */
 import type { ApplicationService } from '@adonisjs/core/types';
 import knexFactory, { type Knex } from 'knex';
-import { Database, Egypay } from 'egypay';
+import { Database, Egypay } from '@eng-abdelrahman-mostafa/egypay';
 import { type EmitterLike, type LoggerLike, emitterDispatcher, loggerBridge } from '../bridge.js';
 import { type DatabaseOption, type EgypayConfig, current, resolveConfig, setResolved } from '../define_config.js';
 import { admittedActor, bodyparserEncodings, registerEgypayRoutes } from '../routes.js';

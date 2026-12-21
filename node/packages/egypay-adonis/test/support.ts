@@ -4,7 +4,7 @@ import { createServer, type Server } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { Ignitor } from '@adonisjs/core';
 import type { ApplicationService } from '@adonisjs/core/types';
-import * as testing from 'egypay/testing';
+import * as testing from '@eng-abdelrahman-mostafa/egypay/testing';
 
 /** A running application. */
 export interface Running {

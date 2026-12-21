@@ -1,7 +1,7 @@
 /** Joining a Lucid transaction. */
 import type { Knex } from 'knex';
-import type { Egypay } from 'egypay';
-import { errConfig } from 'egypay';
+import type { Egypay } from '@eng-abdelrahman-mostafa/egypay';
+import { errConfig } from '@eng-abdelrahman-mostafa/egypay';
 
 /** What egypay needs of a Lucid transaction client. */
 export interface LucidTransactionLike {

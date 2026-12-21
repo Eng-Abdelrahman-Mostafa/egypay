@@ -14,7 +14,7 @@ import {
   withAdminActor,
   adminActor,
   withTenant,
-} from 'egypay';
+} from '@eng-abdelrahman-mostafa/egypay';
 import { EGYPAY_KNEX, EGYPAY_OPTIONS, type EgypayModuleOptions } from './options.js';
 import { errorResponse } from './http.js';
 

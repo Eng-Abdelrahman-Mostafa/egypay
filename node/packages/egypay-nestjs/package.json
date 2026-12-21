@@ -1,6 +1,6 @@
 {
-  "name": "egypay-nestjs",
-  "version": "0.1.0",
+  "name": "@eng-abdelrahman-mostafa/egypay-nestjs",
+  "version": "0.1.1",
   "description": "NestJS module for egypay: Egyptian and international payment gateways, webhooks on the raw body, events through @nestjs/event-emitter and the console commands.",
   "keywords": [
     "nestjs",
@@ -53,7 +53,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "egypay": "^0.1.0"
+    "@eng-abdelrahman-mostafa/egypay": "^0.1.1"
   },
   "peerDependencies": {
     "@nestjs/common": "^11.0.0 || ^12.0.0",

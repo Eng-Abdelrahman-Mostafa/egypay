@@ -28,4 +28,4 @@ export {
   PaymentVoided,
   WebhookReceived,
   WebhookRejected,
-} from 'egypay';
+} from '@eng-abdelrahman-mostafa/egypay';

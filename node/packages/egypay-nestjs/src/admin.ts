@@ -1,7 +1,7 @@
 /** The guard of the routing admin routes and the gate that lets its actor through egypay. */
 import { type CanActivate, type ExecutionContext, ForbiddenException, Inject, Injectable, NotFoundException, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { type AdminGate, type AdminRequest, Egypay } from 'egypay';
+import { type AdminGate, type AdminRequest, Egypay } from '@eng-abdelrahman-mostafa/egypay';
 import { EGYPAY_OPTIONS, type EgypayModuleOptions } from './options.js';
 import { actorOf } from './service.js';
 import type { NestRequest } from './http.js';

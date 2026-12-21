@@ -36,4 +36,4 @@ export * as drivers from './drivers/index.js';
 export const SPEC_VERSION = '1.0.1';
 
 /** This package's version. */
-export const VERSION = '0.1.0';
+export const VERSION = '0.1.1';
