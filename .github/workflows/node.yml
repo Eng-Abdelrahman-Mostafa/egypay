@@ -30,6 +30,8 @@ jobs:
           cache: npm
           cache-dependency-path: node/package-lock.json
       - run: npm ci
+      - name: The npm README is node/README.md
+        run: cmp README.md packages/egypay/README.md
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build

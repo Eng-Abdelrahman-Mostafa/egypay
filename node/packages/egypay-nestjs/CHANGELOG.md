@@ -2,7 +2,7 @@
 
 All notable changes to the npm package `egypay-nestjs`. The package follows Semantic Versioning.
 
-## 0.1.0 — unreleased
+## 0.1.0
 
 First release, on `egypay` 0.1.0, for NestJS 11 and 12.
 

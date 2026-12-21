@@ -2,7 +2,7 @@
 
 All notable changes to the npm package `egypay-adonis`. The package follows Semantic Versioning.
 
-## 0.1.0 — unreleased
+## 0.1.0
 
 First release, for AdonisJS 7 (`@adonisjs/core` 7, Node.js 24 or later) and `egypay` 0.1.
 
