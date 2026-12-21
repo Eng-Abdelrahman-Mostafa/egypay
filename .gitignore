@@ -12,3 +12,10 @@ Cargo.lock.bak
 __pycache__/
 /php/.phpunit.cache/
 /go/conformance-report/
+/node/**/node_modules/
+/node/node_modules/
+/node/**/dist/
+/node/conformance-report.json
+/node/conformance-report/
+/node/.conformance/
+/node/**/*.tgz

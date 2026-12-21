@@ -1,0 +1,19 @@
+{
+  "name": "egypay-node-workspace",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/egypay",
+    "packages/egypay-adonis",
+    "packages/egypay-nestjs"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "test": "npm test --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}
