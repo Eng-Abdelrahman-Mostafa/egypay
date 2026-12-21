@@ -22,8 +22,9 @@ export interface CurrencyFacts {
   method_currencies: Record<string, string[]>;
 }
 
+/** Currency facts listing these currencies (none: not stated, `currencies` null). */
 export function currencyFacts(...currencies: string[]): CurrencyFacts {
-  return { currencies, minimums: {}, granularity: {}, method_currencies: {} };
+  return { currencies: currencies.length === 0 ? null : currencies, minimums: {}, granularity: {}, method_currencies: {} };
 }
 
 /** What a driver can do. */
