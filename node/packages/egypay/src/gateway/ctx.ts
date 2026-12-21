@@ -1,3 +1,4 @@
+import type { Database } from '../db/database.js';
 import type { Transport } from './http.js';
 
 /**
@@ -15,6 +16,8 @@ export interface Ctx {
   readonly noRetryWaits?: boolean;
   /** Cancels provider calls. */
   readonly signal?: AbortSignal;
+  /** The database egypay's tables live in for this call (the owner's, under tenancy). */
+  readonly db?: Database;
 }
 
 export const background: Ctx = Object.freeze({});
@@ -37,6 +40,11 @@ export function withClock(ctx: Ctx, clock: () => Date): Ctx {
 export function withTime(ctx: Ctx, at: Date): Ctx {
   const frozen = new Date(at.getTime());
   return withClock(ctx, () => new Date(frozen.getTime()));
+}
+
+/** ctx with the database egypay's queries run on. */
+export function withDatabase(ctx: Ctx, db: Database | undefined): Ctx {
+  return { ...ctx, db };
 }
 
 export function withHttpTimeout(ctx: Ctx, ms: number): Ctx {
