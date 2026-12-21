@@ -2,7 +2,23 @@
   "name": "egypay",
   "version": "0.1.0",
   "description": "Egyptian and international payment gateways for Node.js: Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs, XPay, MyFatoorah, Stripe and PayPal behind one interface, with webhooks that fail closed and settle exactly once.",
-  "keywords": ["payments", "egypt", "paymob", "fawry", "kashier", "geidea", "paysky", "opay", "fawaterak", "paytabs", "xpay", "myfatoorah", "stripe", "paypal", "webhooks"],
+  "keywords": [
+    "payments",
+    "egypt",
+    "paymob",
+    "fawry",
+    "kashier",
+    "geidea",
+    "paysky",
+    "opay",
+    "fawaterak",
+    "paytabs",
+    "xpay",
+    "myfatoorah",
+    "stripe",
+    "paypal",
+    "webhooks"
+  ],
   "license": "MIT",
   "author": "Abdelrahman Mostafa",
   "homepage": "https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/node",
@@ -23,6 +39,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
     },
     "./package.json": "./package.json"
   },
@@ -52,9 +72,15 @@
     "pg": "^8.13.0"
   },
   "peerDependenciesMeta": {
-    "better-sqlite3": { "optional": true },
-    "mysql2": { "optional": true },
-    "pg": { "optional": true }
+    "better-sqlite3": {
+      "optional": true
+    },
+    "mysql2": {
+      "optional": true
+    },
+    "pg": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.12",
