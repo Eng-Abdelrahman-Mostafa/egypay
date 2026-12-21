@@ -61,6 +61,16 @@ export class EnvSettings implements Provider {
   }
 }
 
+/** Settings read from the process environment on every lookup. */
+export function newEnvSettings(): EnvSettings {
+  return new EnvSettings();
+}
+
+/** Settings read from vars instead of the process environment (tests, dotenv maps). */
+export function envSettingsFrom(vars: Record<string, string> | Map<string, string>): EnvSettings {
+  return new EnvSettings(vars);
+}
+
 /**
  * A tenant's values from its own record: the egypay data the TenantResolver returns for it.
  * Central lookups, and groups other than egypay's, get nothing. It is the provider an
@@ -84,6 +94,11 @@ export class TenantDataSettings implements Provider {
     for (const [name, value] of Object.entries(data)) values.set(name, { value, locked: false });
     return values;
   }
+}
+
+/** Tenant data read through e's TenantResolver. */
+export function newTenantDataSettings(e: Egypay): TenantDataSettings {
+  return new TenantDataSettings(e);
 }
 
 /** A provider's answers cached per owner and group for a TTL (60 seconds unless set). */
@@ -119,4 +134,9 @@ export class CachedSettings implements Provider {
     this.#entries.set(key, { at: Date.now(), values: new Map(values) });
     return values;
   }
+}
+
+/** inner's answers cached for 60 seconds. */
+export function newCachedSettings(inner: Provider): CachedSettings {
+  return new CachedSettings(inner);
 }

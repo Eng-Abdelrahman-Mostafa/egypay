@@ -7,7 +7,8 @@ import { newCheckoutRequest } from '../../src/gateway/checkout.js';
 import type { DriverConfig } from '../../src/gateway/config.js';
 import { withTransport } from '../../src/gateway/ctx.js';
 import { type IncomingRequest, newRefundRequest, type RefundRequest } from '../../src/gateway/gateway.js';
-import { egp } from '../../src/gateway/money.js';
+import { type Money, egp } from '../../src/gateway/money.js';
+import { Cipher, type Crypt, generateKey, newCrypt } from '../../src/settings/crypt.js';
 import * as store from '../../src/store/store.js';
 import type { PaymentTransaction } from '../../src/store/store.js';
 import { code, config, engines, env, type Harness } from '../../src/testing/egypaytest.js';
@@ -182,4 +183,51 @@ export function providerWith(driver: string, first: [string, string][], edit: ((
     p.respond(pattern, body);
   }
   return p;
+}
+
+/** Give the harness's manager a fresh application key for card tokens and payout destinations. */
+export function withAppKey(h: Harness): Crypt {
+  const crypt = newCrypt(generateKey(Cipher.AES256CBC));
+  h.egypay.setEncrypter(crypt);
+  return crypt;
+}
+
+/** How many tasks the race scenarios run at once. */
+export const raceTasks = 16;
+
+/**
+ * Deliver request to driver raceTasks times at once, one task in four running an inquiry instead;
+ * every delivery must answer 200.
+ */
+export async function raceWebhooks(h: Harness, driver: string, request: IncomingRequest, reference: string): Promise<void> {
+  const statuses: number[] = new Array(raceTasks).fill(0);
+  await parallel(raceTasks, async (i) => {
+    if (i % 4 === 3) {
+      // An inquiry racing the webhooks may fail on a transient lock; the webhooks must still
+      // settle exactly once.
+      try {
+        await h.payments().sync(reference, h.context);
+      } catch {
+        // ignored
+      }
+      statuses[i] = 200;
+      return;
+    }
+    statuses[i] = (await h.payments().handleWebhook(driver, request, h.context)).status;
+  });
+  statuses.forEach((status, i) => expect(status, `${driver}: delivery ${i} (all: ${statuses.join(',')})`).toBe(200));
+}
+
+/** Check reference is paid with one transition to paid and one status_changed row. */
+export async function paidOnce(h: Harness, reference: string): Promise<PaymentTransaction> {
+  const payment = await find(h, reference);
+  expect(payment.status).toBe('paid');
+  expect(await paidTransitions(h, payment.id)).toBe(1);
+  expect(await statusChangedRows(h, payment.id)).toBe(1);
+  return payment;
+}
+
+/** minor cents of USD. */
+export function usd(minor: number | bigint): Money {
+  return { minor: BigInt(minor), currency: 'USD' };
 }
