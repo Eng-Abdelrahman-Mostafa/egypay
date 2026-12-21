@@ -1,0 +1,20 @@
+{
+  "id": 192036470,
+  "pending": true,
+  "amount_cents": 10000,
+  "success": false,
+  "source_data": {
+    "type": "wallet",
+    "sub_type": "WALLET",
+    "pan": "01010101010"
+  },
+  "redirect_url": "https://accept.paymob.com/api/acceptance/wallet/checkout?token=fixture",
+  "iframe_redirection_url": null,
+  "data": {
+    "bill_reference": 9876543,
+    "message": "Transaction has been initiated",
+    "txn_response_code": "200"
+  },
+  "order": 217503754,
+  "currency": "EGP"
+}

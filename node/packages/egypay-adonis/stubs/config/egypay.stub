@@ -1,0 +1,30 @@
+{{{
+  exports({ to: app.configPath('egypay.ts') })
+}}}
+import { defineConfig } from 'egypay-adonis'
+
+/**
+ * egypay reads its gateways from the EGYPAY_* environment variables
+ * (EGYPAY_DEFAULT, EGYPAY_MODE, EGYPAY_PAYMOB_API_KEY…).
+ */
+const egypayConfig = defineConfig({
+  /**
+   * Where egypay's tables live: Lucid's default connection when Lucid is
+   * installed. Name another one with { connection: 'pg' }. Run
+   * "node ace egypay:migrate" to create the tables.
+   */
+  database: {},
+
+  /**
+   * egypay's routes under /egypay (webhooks, the callback URL, returns, status).
+   * The routing admin routes (EGYPAY_ROUTING_ADMIN_ROUTES=true) answer 403
+   * unless authorize names the actor.
+   */
+  routes: {
+    admin: {
+      authorize: () => null,
+    },
+  },
+})
+
+export default egypayConfig

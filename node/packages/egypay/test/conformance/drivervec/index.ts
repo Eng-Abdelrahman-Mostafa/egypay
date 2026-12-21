@@ -1,0 +1,12 @@
+import './fawaterak.js';
+import './fawry.js';
+import './geidea.js';
+import './kashier.js';
+import './myfatoorah.js';
+import './opay.js';
+import './paymob.js';
+import './paypal.js';
+import './paysky.js';
+import './paytabs.js';
+import './stripe.js';
+import './xpay.js';

@@ -1,0 +1,91 @@
+{
+  "name": "egypay-adonis",
+  "version": "0.1.0",
+  "description": "AdonisJS integration for egypay: a service provider, config, the webhook and callback routes, Ace commands and events.",
+  "keywords": [
+    "payments",
+    "egypt",
+    "adonisjs",
+    "adonis",
+    "paymob",
+    "fawry",
+    "kashier",
+    "webhooks"
+  ],
+  "license": "MIT",
+  "author": "Abdelrahman Mostafa",
+  "homepage": "https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/node/packages/egypay-adonis",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eng-Abdelrahman-Mostafa/egypay.git",
+    "directory": "node/packages/egypay-adonis"
+  },
+  "bugs": "https://github.com/Eng-Abdelrahman-Mostafa/egypay/issues",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./egypay_provider": {
+      "types": "./dist/providers/egypay_provider.d.ts",
+      "default": "./dist/providers/egypay_provider.js"
+    },
+    "./services/main": {
+      "types": "./dist/services/main.d.ts",
+      "default": "./dist/services/main.js"
+    },
+    "./commands": {
+      "types": "./dist/commands/main.d.ts",
+      "default": "./dist/commands/main.js"
+    },
+    "./types": {
+      "types": "./dist/types.d.ts",
+      "default": "./dist/types.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "stubs",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md",
+    "!**/._*"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "egypay": "^0.1.0",
+    "knex": "^3.1.0"
+  },
+  "peerDependencies": {
+    "@adonisjs/core": "^7.0.0",
+    "@adonisjs/lucid": "^22.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@adonisjs/lucid": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@adonisjs/assembler": "^8.6.2",
+    "@adonisjs/core": "^7.7.2",
+    "@adonisjs/lucid": "^22.5.1",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/luxon": "^3.7.6",
+    "@types/node": "^24.19.5",
+    "better-sqlite3": "^12.11.1",
+    "luxon": "^3.7.2",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

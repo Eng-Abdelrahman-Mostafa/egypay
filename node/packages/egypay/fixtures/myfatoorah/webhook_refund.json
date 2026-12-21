@@ -1,0 +1,36 @@
+{
+  "Event": {
+    "Code": 2,
+    "Name": "REFUND_STATUS_CHANGED",
+    "CountryIsoCode": "EGY",
+    "CreationDate": "2026-10-29T21:06:20.4000000Z",
+    "Reference": "WH-128044"
+  },
+  "Data": {
+    "Refund": {
+      "Id": "309963",
+      "Reference": "2026002050",
+      "Status": "REFUNDED",
+      "InvoiceId": "7323799",
+      "CreationDate": "2026-10-29T21:06:19.247Z",
+      "RefundDate": "2026-10-29T21:06:20.2019805Z",
+      "RRN": "513306098825",
+      "Comment": "",
+      "VendorComment": ""
+    },
+    "Amount": {
+      "BaseCurrency": "EGP",
+      "ValueInBaseCurrency": "25",
+      "Distribution": {"Vendor": "25", "Suppliers": []}
+    },
+    "ReferencedInvoice": {
+      "Id": "7323798",
+      "Reference": "2026008310",
+      "ExternalIdentifier": "pay_fixture",
+      "PaymentMethod": "VISA/MASTER",
+      "BaseCurrency": "EGP",
+      "ValueInBaseCurrency": "100",
+      "RemainingValueInBaseCurrency": "75"
+    }
+  }
+}
