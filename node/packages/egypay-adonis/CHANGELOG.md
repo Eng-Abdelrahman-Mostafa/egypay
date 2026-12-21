@@ -1,14 +1,19 @@
 # Changelog
 
-All notable changes to the npm package `egypay-adonis`. The package follows Semantic Versioning.
+All notable changes to the npm package `@eng-abdelrahman-mostafa/egypay-adonis`. The package follows Semantic Versioning.
+
+## 0.1.1
+
+Published as `@eng-abdelrahman-mostafa/egypay-adonis`, on `@eng-abdelrahman-mostafa/egypay` 0.1.1 (the unscoped names were refused by npm).
+Update `adonisrc.ts` to `() => import('@eng-abdelrahman-mostafa/egypay-adonis/commands')` and imports to the scoped name. No code changes.
 
 ## 0.1.0
 
 First release, for AdonisJS 7 (`@adonisjs/core` 7, Node.js 24 or later) and `egypay` 0.1.
 
-- `egypay-adonis/egypay_provider` registers the `Egypay` manager as a singleton (container binding
-  `egypay`, class `Egypay`) and `egypay-adonis/services/main` exports it.
-- `defineConfig` for `config/egypay.ts`; `node ace configure egypay-adonis` writes it and registers the
+- `@eng-abdelrahman-mostafa/egypay-adonis/egypay_provider` registers the `Egypay` manager as a singleton (container binding
+  `egypay`, class `Egypay`) and `@eng-abdelrahman-mostafa/egypay-adonis/services/main` exports it.
+- `defineConfig` for `config/egypay.ts`; `node ace configure @eng-abdelrahman-mostafa/egypay-adonis` writes it and registers the
   provider and the commands.
 - egypay's tables on a Lucid connection (`db.connection(name).getWriteClient()`; Lucid is an optional
   peer) or on a Knex of their own; `withinLucidTransaction` joins a Lucid transaction.

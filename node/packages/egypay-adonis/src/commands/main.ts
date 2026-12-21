@@ -1,5 +1,5 @@
 /**
- * egypay's Ace commands (`commands: [() => import('egypay-adonis/commands')]` in adonisrc.ts):
+ * egypay's Ace commands (`commands: [() => import('@eng-abdelrahman-mostafa/egypay-adonis/commands')]` in adonisrc.ts):
  * one Ace command per egypay console command (egypay:drivers, egypay:reconcile,
  * egypay:webhooks:retry, egypay:outbox and any the core registers later), with the same flags,
  * plus egypay:migrate.
@@ -17,7 +17,7 @@ import {
   defaultConfig,
   errInvalidRequest,
   migrations,
-} from 'egypay';
+} from '@eng-abdelrahman-mostafa/egypay';
 import '../types.js';
 
 type AceCommand = typeof BaseCommand;

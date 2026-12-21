@@ -1,6 +1,6 @@
 {
-  "name": "egypay-adonis",
-  "version": "0.1.0",
+  "name": "@eng-abdelrahman-mostafa/egypay-adonis",
+  "version": "0.1.1",
   "description": "AdonisJS integration for egypay: a service provider, config, the webhook and callback routes, Ace commands and events.",
   "keywords": [
     "payments",
@@ -64,7 +64,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "egypay": "^0.1.0",
+    "@eng-abdelrahman-mostafa/egypay": "^0.1.1",
     "knex": "^3.1.0"
   },
   "peerDependencies": {

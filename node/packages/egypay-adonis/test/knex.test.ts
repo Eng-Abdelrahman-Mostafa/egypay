@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, it } from 'vitest';
-import { newCheckoutRequest } from 'egypay';
+import { newCheckoutRequest } from '@eng-abdelrahman-mostafa/egypay';
 import { defineConfig } from '../src/index.js';
 import '../src/types.js';
 import { ace, baseConfig, boot } from './support.js';

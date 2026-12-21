@@ -15,7 +15,7 @@ import {
   type TenantResolver,
   fromEnv,
   osEnv,
-} from 'egypay';
+} from '@eng-abdelrahman-mostafa/egypay';
 
 /** The token of the resolved {@link EgypayModuleOptions}. */
 export const EGYPAY_OPTIONS = Symbol.for('egypay-nestjs.options');

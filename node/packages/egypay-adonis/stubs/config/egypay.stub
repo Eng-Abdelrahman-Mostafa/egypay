@@ -1,7 +1,7 @@
 {{{
   exports({ to: app.configPath('egypay.ts') })
 }}}
-import { defineConfig } from 'egypay-adonis'
+import { defineConfig } from '@eng-abdelrahman-mostafa/egypay-adonis'
 
 /**
  * egypay reads its gateways from the EGYPAY_* environment variables

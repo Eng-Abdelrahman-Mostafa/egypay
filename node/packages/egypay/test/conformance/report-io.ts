@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { dirname, join } from 'node:path';
 import { REPO } from './vectors.js';
 
-export const IMPL_VERSION = '0.1.0';
+export const IMPL_VERSION = '0.1.1';
 export const FRAGMENTS = process.env.EGYPAY_FRAGMENTS ?? join(REPO, 'node', '.conformance');
 
 interface Fragment {

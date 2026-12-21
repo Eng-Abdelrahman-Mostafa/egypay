@@ -1,6 +1,6 @@
 # egypay-nestjs
 
-NestJS module for [egypay](https://www.npmjs.com/package/egypay): Egyptian and international payment
+NestJS module for [egypay](https://www.npmjs.com/package/@eng-abdelrahman-mostafa/egypay): Egyptian and international payment
 gateways behind one interface. It provides the manager and the payment service through DI, mounts
 egypay's webhook, callback, return and status routes on the raw request body, guards the opt-in
 routing admin routes, re-emits egypay's events through `@nestjs/event-emitter`, and runs the console
@@ -12,7 +12,7 @@ applications).
 ## Install
 
 ```sh
-npm install egypay egypay-nestjs knex better-sqlite3   # or pg / mysql2
+npm install @eng-abdelrahman-mostafa/egypay @eng-abdelrahman-mostafa/egypay-nestjs knex better-sqlite3   # or pg / mysql2
 npm install @nestjs/event-emitter                       # optional: events as Nest events
 ```
 
@@ -22,7 +22,7 @@ npm install @nestjs/event-emitter                       # optional: events as Ne
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import knex from 'knex';
-import { EgypayModule } from 'egypay-nestjs';
+import { EgypayModule } from '@eng-abdelrahman-mostafa/egypay-nestjs';
 
 @Module({
   imports: [
@@ -73,8 +73,8 @@ EgypayModule.forRootAsync({
 
 ```ts
 import { Inject, Injectable } from '@nestjs/common';
-import { type Payments, newCheckoutRequest } from 'egypay';
-import { EgypayService, InjectPayments } from 'egypay-nestjs';
+import { type Payments, newCheckoutRequest } from '@eng-abdelrahman-mostafa/egypay';
+import { EgypayService, InjectPayments } from '@eng-abdelrahman-mostafa/egypay-nestjs';
 
 @Injectable()
 export class CheckoutService {
@@ -186,7 +186,7 @@ runs the command and exits with its code. Commands: `egypay:drivers`, `egypay:re
 `egypay:migrate`. From your own entry point (or nest-commander):
 
 ```ts
-import { runEgypayCommand } from 'egypay-nestjs';
+import { runEgypayCommand } from '@eng-abdelrahman-mostafa/egypay-nestjs';
 
 const app = await NestFactory.createApplicationContext(AppModule);
 process.exitCode = await runEgypayCommand(app, process.argv.slice(2));
@@ -212,10 +212,10 @@ take `--tenant`, `--central` and `--all-tenants`.
 
 ## Testing
 
-`egypay/testing` has the fake driver configuration and test databases:
+`@eng-abdelrahman-mostafa/egypay/testing` has the fake driver configuration and test databases:
 
 ```ts
-import { config, testdb } from 'egypay/testing';
+import { config, testdb } from '@eng-abdelrahman-mostafa/egypay/testing';
 
 const db = await testdb.freshDatabase('sqlite');
 const app = await NestFactory.create(

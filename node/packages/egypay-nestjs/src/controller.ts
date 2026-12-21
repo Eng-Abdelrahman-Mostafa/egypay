@@ -4,7 +4,7 @@
  * handed to the core's serve() with its exact body bytes.
  */
 import { All, Controller, Get, Inject, Post, Put, Req, Res, type Type, UseGuards } from '@nestjs/common';
-import { background } from 'egypay';
+import { background } from '@eng-abdelrahman-mostafa/egypay';
 import { ADMIN_ACTOR, AdminAction, EgypayAdminGuard } from './admin.js';
 import { RAW_BODY_MISSING, type NestRequest, type NestResponse, egypayUrl, errorResponse, queryOf, rawBodyOf, writeResponse } from './http.js';
 import { EgypayService, withActor } from './service.js';

@@ -1,7 +1,14 @@
 # Changelog
 
-All notable changes to the npm package `egypay`. Releases are tagged `node/vX.Y.Z` together with
-`egypay-adonis` and `egypay-nestjs`; the packages follow Semantic Versioning.
+All notable changes to the npm package `@eng-abdelrahman-mostafa/egypay`. Releases are tagged `node/vX.Y.Z` together with
+`@eng-abdelrahman-mostafa/egypay-adonis` and `@eng-abdelrahman-mostafa/egypay-nestjs`; the packages follow Semantic Versioning.
+
+## 0.1.1
+
+The first version on npm. npm refused the unscoped name `egypay` (too close to an existing package), so the
+packages are published under the `@eng-abdelrahman-mostafa` scope: `@eng-abdelrahman-mostafa/egypay`, `@eng-abdelrahman-mostafa/egypay-adonis` and
+`@eng-abdelrahman-mostafa/egypay-nestjs`. Import from the scoped names (`import { … } from '@eng-abdelrahman-mostafa/egypay'`,
+`'@eng-abdelrahman-mostafa/egypay/testing'`). No code changes; 0.1.0 was tagged but never published.
 
 ## 0.1.0
 
@@ -23,4 +30,4 @@ exemptions, on SQLite, MySQL and PostgreSQL, on Node.js 22 and 24.
 - Tenancy (central or per-tenant storage, collecting on behalf of a tenant), credentials from the
   spatie/laravel-settings table (Laravel `Crypt` and PHP serialization).
 - Migrations that create exactly the shared schema on SQLite, MySQL and PostgreSQL, recorded in a
-  Laravel-shaped `migrations` table; `egypay/testing` test helpers.
+  Laravel-shaped `migrations` table; `@eng-abdelrahman-mostafa/egypay/testing` test helpers.

@@ -3,7 +3,7 @@
  * provider signed, the path rebuilt under egypay's prefix and the query as it was sent.
  */
 import type { IncomingMessage } from 'node:http';
-import { type HttpResponse, maxBody } from 'egypay';
+import { type HttpResponse, maxBody } from '@eng-abdelrahman-mostafa/egypay';
 
 /** The message a request without its raw body is refused with. */
 export const RAW_BODY_MISSING =

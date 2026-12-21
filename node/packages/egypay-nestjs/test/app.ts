@@ -2,8 +2,8 @@
 import { Body, Controller, Inject, Injectable, Module, Post, Req, type Type } from '@nestjs/common';
 import { EventEmitterModule, OnEvent } from '@nestjs/event-emitter';
 import type { Knex } from 'knex';
-import { type EgypayEvent, type Payments, StaticTenants, newCheckoutRequest } from 'egypay';
-import * as testing from 'egypay/testing';
+import { type EgypayEvent, type Payments, StaticTenants, newCheckoutRequest } from '@eng-abdelrahman-mostafa/egypay';
+import * as testing from '@eng-abdelrahman-mostafa/egypay/testing';
 import { EgypayModule, EgypayService, InjectPayments, type AdminPermission } from '../src/index.js';
 
 /** What a test app recorded. */

@@ -1,5 +1,5 @@
 import router from '@adonisjs/core/services/router';
-import { newCheckoutRequest } from 'egypay';
+import { newCheckoutRequest } from '@eng-abdelrahman-mostafa/egypay';
 import egypay from '../../../src/services/main.js';
 import { registerEgypayRoutes } from '../../../src/index.js';
 

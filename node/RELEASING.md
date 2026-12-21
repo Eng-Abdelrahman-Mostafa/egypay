@@ -4,11 +4,11 @@ Three packages are published together, with the same version:
 
 | Package | Directory |
 |---|---|
-| [`egypay`](https://www.npmjs.com/package/egypay) | `packages/egypay` |
-| [`egypay-adonis`](https://www.npmjs.com/package/egypay-adonis) | `packages/egypay-adonis` |
-| [`egypay-nestjs`](https://www.npmjs.com/package/egypay-nestjs) | `packages/egypay-nestjs` |
+| [`@eng-abdelrahman-mostafa/egypay`](https://www.npmjs.com/package/@eng-abdelrahman-mostafa/egypay) | `packages/egypay` |
+| [`@eng-abdelrahman-mostafa/egypay-adonis`](https://www.npmjs.com/package/@eng-abdelrahman-mostafa/egypay-adonis) | `packages/egypay-adonis` |
+| [`@eng-abdelrahman-mostafa/egypay-nestjs`](https://www.npmjs.com/package/@eng-abdelrahman-mostafa/egypay-nestjs) | `packages/egypay-nestjs` |
 
-The adapters depend on `egypay` with a caret range, so `egypay` is always published first.
+The adapters depend on `@eng-abdelrahman-mostafa/egypay` with a caret range, so it is always published first.
 
 ## One-time setup
 
@@ -27,7 +27,7 @@ Without either, the release workflow skips with a notice instead of failing.
 
 ## Releasing a version through CI
 
-1. Bump `version` in the three `packages/*/package.json` files (and the adapters' `egypay`
+1. Bump `version` in the three `packages/*/package.json` files (and the adapters' `@eng-abdelrahman-mostafa/egypay`
    dependency range when the minor changes), update `packages/*/CHANGELOG.md`, then run
    `npm install` in `node/` so `package-lock.json` follows.
 2. Merge to `main` with the Node workflow green.
@@ -43,7 +43,7 @@ From a clean checkout of the tag:
 cd node
 npm ci
 npm run build
-npm test --workspace egypay
+npm test --workspace packages/egypay
 npm login                                   # once, as the owning npm account
 npm publish --workspace packages/egypay --access public
 npm publish --workspace packages/egypay-adonis --access public

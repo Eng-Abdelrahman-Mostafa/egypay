@@ -1,6 +1,11 @@
 # Changelog
 
-All notable changes to the npm package `egypay-nestjs`. The package follows Semantic Versioning.
+All notable changes to the npm package `@eng-abdelrahman-mostafa/egypay-nestjs`. The package follows Semantic Versioning.
+
+## 0.1.1
+
+Published as `@eng-abdelrahman-mostafa/egypay-nestjs`, on `@eng-abdelrahman-mostafa/egypay` 0.1.1 (the unscoped names were refused by npm).
+Import from the scoped name. No code changes.
 
 ## 0.1.0
 
@@ -18,4 +23,4 @@ First release, on `egypay` 0.1.0, for NestJS 11 and 12.
   `egypay.<EventName>` through `emitAsync` (a failing listener leaves the event in the outbox).
 - Database through a Knex instance or factory, `migrate: true` and `egypay:migrate`; tenancy, a
   request tenant resolver and credentials resolvers; Nest's `Logger`.
-- The `egypay-nestjs` binary and `runEgypayCommand(app, argv)` for egypay's console commands.
+- The `@eng-abdelrahman-mostafa/egypay-nestjs` binary and `runEgypayCommand(app, argv)` for egypay's console commands.

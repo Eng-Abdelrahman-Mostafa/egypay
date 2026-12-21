@@ -7,12 +7,12 @@ application's emitter. Requires Node.js 24 or later and `@adonisjs/core` 7.
 ## Install
 
 ```sh
-npm i egypay-adonis
-node ace configure egypay-adonis
+npm i @eng-abdelrahman-mostafa/egypay-adonis
+node ace configure @eng-abdelrahman-mostafa/egypay-adonis
 ```
 
-`configure` writes `config/egypay.ts`, adds `egypay-adonis/egypay_provider` to the providers and
-`egypay-adonis/commands` to the commands in `adonisrc.ts`, and sets `EGYPAY_DEFAULT` and `EGYPAY_MODE` in
+`configure` writes `config/egypay.ts`, adds `@eng-abdelrahman-mostafa/egypay-adonis/egypay_provider` to the providers and
+`@eng-abdelrahman-mostafa/egypay-adonis/commands` to the commands in `adonisrc.ts`, and sets `EGYPAY_DEFAULT` and `EGYPAY_MODE` in
 `.env`. Then create egypay's tables:
 
 ```sh
@@ -26,7 +26,7 @@ The gateways come from the `EGYPAY_*` environment variables, as in every egypay 
 egypay plugs into the application:
 
 ```ts
-import { defineConfig } from 'egypay-adonis'
+import { defineConfig } from '@eng-abdelrahman-mostafa/egypay-adonis'
 
 export default defineConfig({
   // Lucid's default connection when @adonisjs/lucid is installed; or { connection: 'pg' },
@@ -46,8 +46,8 @@ export default defineConfig({
 Use the manager anywhere:
 
 ```ts
-import egypay from 'egypay-adonis/services/main'
-import { newCheckoutRequest } from 'egypay'
+import egypay from '@eng-abdelrahman-mostafa/egypay-adonis/services/main'
+import { newCheckoutRequest } from '@eng-abdelrahman-mostafa/egypay'
 
 const started = await egypay.payments().checkout('', newCheckoutRequest({ minor: 15000n, currency: 'EGP' }))
 return started.frontend()
@@ -59,7 +59,7 @@ To join a Lucid transaction (egypay's writes commit or roll back with yours; pro
 inside it):
 
 ```ts
-import { withinLucidTransaction } from 'egypay-adonis'
+import { withinLucidTransaction } from '@eng-abdelrahman-mostafa/egypay-adonis'
 
 await db.transaction(async (trx) => {
   await Order.create({ reference, status: 'paid' }, { client: trx })
@@ -85,7 +85,7 @@ providers still use `APP_URL` and `EGYPAY_PREFIX`, so mount elsewhere only behin
 
 ```ts
 import router from '@adonisjs/core/services/router'
-import { registerEgypayRoutes } from 'egypay-adonis'
+import { registerEgypayRoutes } from '@eng-abdelrahman-mostafa/egypay-adonis'
 
 registerEgypayRoutes(router, { middleware: [throttle], admin: { authorize: (ctx) => … } })
 ```
@@ -130,7 +130,7 @@ Each egypay event is emitted under its class:
 
 ```ts
 import emitter from '@adonisjs/core/services/emitter'
-import { PaymentSucceeded } from 'egypay-adonis'
+import { PaymentSucceeded } from '@eng-abdelrahman-mostafa/egypay-adonis'
 
 emitter.on(PaymentSucceeded, async ({ payment }) => {
   await Order.query().where('reference', payment.reference).update({ paid: true })
@@ -163,7 +163,7 @@ gateway configs are resolved; `queue` (a `JobDispatcher`) moves webhook processi
 
 ## Testing
 
-Use egypay's test helpers (`egypay/testing`) with the fake driver: set `EGYPAY_DEFAULT=fake` and
+Use egypay's test helpers (`@eng-abdelrahman-mostafa/egypay/testing`) with the fake driver: set `EGYPAY_DEFAULT=fake` and
 `EGYPAY_FAKE_SECRET`, sign webhook bodies with `signature.hmacSha256Hex(secret, bytes)` in the
 `x-egypay-fake-signature` header and post them to `/egypay/webhooks/fake` or `/egypay/callback`. This
 package's own tests boot a real AdonisJS application with Ignitor on SQLite through Lucid and do exactly

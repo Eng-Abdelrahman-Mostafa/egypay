@@ -1,5 +1,5 @@
 /** egypay's events and logs into the application's emitter and logger. */
-import type { EgypayEvent, EventDispatcher, Logger } from 'egypay';
+import type { EgypayEvent, EventDispatcher, Logger } from '@eng-abdelrahman-mostafa/egypay';
 
 /** What egypay needs of the Adonis emitter. */
 export interface EmitterLike {

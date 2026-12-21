@@ -1,4 +1,4 @@
-/** `node ace configure egypay-adonis` on a fresh application directory. */
+/** `node ace configure @eng-abdelrahman-mostafa/egypay-adonis` on a fresh application directory. */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -32,10 +32,10 @@ it('writes config/egypay.ts and registers the provider and the commands', async 
   await configure(command);
 
   const config = readFileSync(join(root, 'config/egypay.ts'), 'utf8');
-  expect(config).toContain("import { defineConfig } from 'egypay-adonis'");
+  expect(config).toContain("import { defineConfig } from '@eng-abdelrahman-mostafa/egypay-adonis'");
   expect(config).not.toContain('exports(');
   const rc = readFileSync(join(root, 'adonisrc.ts'), 'utf8');
-  expect(rc).toContain("import('egypay-adonis/egypay_provider')");
-  expect(rc).toContain("import('egypay-adonis/commands')");
+  expect(rc).toContain("import('@eng-abdelrahman-mostafa/egypay-adonis/egypay_provider')");
+  expect(rc).toContain("import('@eng-abdelrahman-mostafa/egypay-adonis/commands')");
   expect(readFileSync(join(root, '.env'), 'utf8')).toContain('EGYPAY_DEFAULT=paymob');
 });

@@ -2,8 +2,8 @@ import type { AddressInfo } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Egypay, Payments, signature, store } from 'egypay';
-import { env as testEnv, testdb } from 'egypay/testing';
+import { Egypay, Payments, signature, store } from '@eng-abdelrahman-mostafa/egypay';
+import { env as testEnv, testdb } from '@eng-abdelrahman-mostafa/egypay/testing';
 import { RAW_BODY_MISSING, runEgypayCommand } from '../src/index.js';
 import { type Recorded, TENANT, TENANT_SECRET, asyncAppModule, newRecorded, rootAppModule } from './app.js';
 

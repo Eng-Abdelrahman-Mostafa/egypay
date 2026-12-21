@@ -59,7 +59,7 @@ jobs:
       - if: steps.token.outputs.skip == 'false'
         run: npm run build
       - if: steps.token.outputs.skip == 'false'
-        run: npm test --workspace egypay
+        run: npm test --workspace packages/egypay
       - name: Publish (core first, then the adapters)
         if: steps.token.outputs.skip == 'false'
         run: |
