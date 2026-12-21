@@ -1,5 +1,6 @@
-// Remaining port: the default rules sources SettingsRules and DatabaseRules (rules-sources.ts)
-// are not listed by rulesSources() until they are ported.
+// Remaining port (rules/admin helper): rulesSources() lists the egypay.routing_rules setting
+// (SettingsRules) and, with EGYPAY_ROUTING_RULES_TABLE, the table (DatabaseRules) once
+// rules-sources.ts has them.
 /** The manager's routing state: fees, exchange rates, rule sources, settings providers and the admin gate. */
 import { readFileSync } from 'node:fs';
 import type { Config, Env, RoutingConfig } from './config.js';
@@ -26,6 +27,18 @@ export interface AdminRequest {
 /** A header's value ('' when absent). */
 export function adminHeader(r: AdminRequest, name: string): string {
   return r.headers.get(name.toLowerCase()) ?? '';
+}
+
+/** Request headers by lower-cased name (the first value of each). */
+export function headerMap(headers: Record<string, string | string[] | undefined> | Map<string, string> | undefined): Map<string, string> {
+  const out = new Map<string, string>();
+  if (headers === undefined) return out;
+  const entries = headers instanceof Map ? [...headers.entries()] : Object.entries(headers);
+  for (const [name, value] of entries) {
+    const first = Array.isArray(value) ? value[0] : value;
+    if (first !== undefined) out.set(name.toLowerCase(), first);
+  }
+  return out;
 }
 
 /** Admits a routing admin request: the actor's name, or null to answer 403. */

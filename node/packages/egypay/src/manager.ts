@@ -416,6 +416,13 @@ export class Egypay {
     this.extrasState().payouts.set(g.name(), g);
     return this;
   }
+
+  /** The payout driver named driver. */
+  payoutGateway(driver: string): PayoutGateway {
+    const g = this.extrasState().payouts.get(driver);
+    if (g === undefined) throw errUnknownDriver(driver);
+    return g;
+  }
 }
 
 /** A manager for config. */
@@ -478,6 +485,11 @@ export class Driver {
     if (anyTransaction()) {
       throw errFramework(`egypay refused to call provider \`${this.driverConfig.name}\` inside a database transaction`);
     }
+  }
+
+  /** @internal Refuse a provider call made inside a database transaction (payouts). */
+  outside(): void {
+    this.#outside();
   }
 
   async #recorded<T>(ctx: Ctx, call: () => Promise<T>): Promise<T> {

@@ -3,7 +3,8 @@
  * marks and reconciliation, kept in step with the providers.
  */
 import { createHash } from 'node:crypto';
-import { keepCard, withProviderCustomer } from './cards.js';
+import { type SavedCard, chargeSavedCard, deleteSavedCard, keepCard, savedCards, withProviderCustomer } from './cards.js';
+import { Payouts } from './payouts.js';
 import { type Checkout, type CheckoutRequest, type Action, checkoutFrontend, primaryMethod, randomToken, validateCheckoutRequest } from './gateway/checkout.js';
 import type { AmountPolicy } from './gateway/config.js';
 import { type Ctx, background } from './gateway/ctx.js';
@@ -34,11 +35,15 @@ import { type Method, methodJson } from './gateway/method.js';
 import { type Money, moneyDecimal } from './gateway/money.js';
 import { CENTRAL_OWNER, type Owner } from './gateway/scope.js';
 import { type Status, canTransition, isPaid } from './gateway/status.js';
+import * as intents from './intents.js';
 import { intentAllowsCompletion, intentReview } from './intents.js';
 import { type Driver, type Egypay, availability } from './manager.js';
 import { OutboxRows, deliver, deliverOutbox } from './outbox.js';
 import type { RoutedColumns } from './routed.js';
+import * as routed from './routed.js';
 import { fillRouted } from './routed.js';
+import type { Decision, MergedRules, RoutingContext } from './routing/index.js';
+import type { Route } from './routing/routing.js';
 import type { SkippedGateway } from './routing/routing.js';
 import { type Scope, ScopeCurrent, ownerOf, withTenant } from './scope.js';
 import type { PaymentIntent } from './store/intents.js';
@@ -262,6 +267,29 @@ export class Payments {
   /** The return URL of a gateway for the service's owner. */
   returnUrl(provider: string, ctx: Ctx = background): string {
     return this.#url('return', provider, this.owner(ctx));
+  }
+
+  /** The payout service for this scope. */
+  payouts(): Payouts {
+    return new Payouts(this);
+  }
+
+  /** The active cards saved for customer in this scope, newest first. */
+  savedCards(customer: string, ctx: Ctx = background): Promise<SavedCard[]> {
+    return savedCards(this, customer, ctx);
+  }
+
+  /** Forget a saved card (the token is erased). */
+  deleteSavedCard(id: bigint, ctx: Ctx = background): Promise<void> {
+    return deleteSavedCard(this, id, ctx);
+  }
+
+  /**
+   * Charge saved card cardId; the request's customer id must be the card's customer. It runs on
+   * the gateway that saved the card and is stored like any checkout.
+   */
+  chargeSavedCard(cardId: bigint, request: CheckoutRequest, ctx: Ctx = background): Promise<StartedPayment> {
+    return chargeSavedCard(this, cardId, request, ctx);
   }
 
   /** A gateway with owner's credentials (and owner's egypay settings). */
@@ -803,6 +831,73 @@ export class Payments {
    */
   deliverOutbox(olderThanMs: number, limit: number, ctx: Ctx = background): Promise<{ tried: number; delivered: number }> {
     return deliverOutbox(this, ctx, olderThanMs, limit);
+  }
+
+  // Intents (intents.ts) and the rules-routed checkout (routed.ts).
+
+  /** Create an intent for request (an idempotency key returns the same intent). */
+  createIntent(request: CheckoutRequest, ctx: Ctx = background): Promise<PaymentIntent> {
+    return intents.createIntent(this, request, ctx);
+  }
+
+  /** An intent of this scope by reference (null when there is none). */
+  intent(reference: string, ctx: Ctx = background): Promise<PaymentIntent | null> {
+    return intents.findScopeIntent(this, reference, ctx);
+  }
+
+  /** The attempts of an intent, oldest first. */
+  attempts(intentReference: string, ctx: Ctx = background): Promise<PaymentTransaction[]> {
+    return intents.attempts(this, intentReference, ctx);
+  }
+
+  /** Cancel an open intent. */
+  cancelIntent(intentReference: string, ctx: Ctx = background): Promise<PaymentIntent> {
+    return intents.cancelIntent(this, intentReference, ctx);
+  }
+
+  /** Collect request through route's gateways (null: the configured route, or the routing rules). */
+  checkoutRouted(request: CheckoutRequest, route: Route | null = null, ctx: Ctx = background): Promise<StartedPayment> {
+    return intents.checkoutRouted(this, request, route, ctx);
+  }
+
+  /** Collect request with the routing rules and an explicit routing context. */
+  checkoutRoutedWith(request: CheckoutRequest, context: RoutingContext | null, ctx: Ctx = background): Promise<StartedPayment> {
+    return intents.checkoutRoutedWith(this, request, context, ctx);
+  }
+
+  /** Every gateway × method that could take an intent now, for a picker. */
+  options(intentReference: string, ctx: Ctx = background): Promise<intents.GatewayOption[]> {
+    return intents.options(this, intentReference, ctx);
+  }
+
+  /** Run the customer's choice for an intent. */
+  execute(intentReference: string, selection: intents.Selection, ctx: Ctx = background): Promise<StartedPayment> {
+    return intents.execute(this, intentReference, selection, ctx);
+  }
+
+  /** Refund an amount in the intent's (base) currency. */
+  refundInBase(reference: string, baseAmount: Money, request: RefundRequest, ctx: Ctx = background): Promise<PaymentRefund> {
+    return intents.refundInBase(this, reference, baseAmount, request, ctx);
+  }
+
+  /** The merged routing rules of this scope. */
+  routingRules(ctx: Ctx = background): Promise<MergedRules> {
+    return routed.routingRules(this, ctx);
+  }
+
+  /** The routing decision of an intent with today's facts (null when the scope has no rules). */
+  decision(intentReference: string, ctx: Ctx = background): Promise<Decision | null> {
+    return routed.decision(this, intentReference, ctx);
+  }
+
+  /** Take an intent's routing decision again with the current rules. */
+  refreshDecision(intentReference: string, context: RoutingContext | null = null, ctx: Ctx = background): Promise<Decision | null> {
+    return routed.refreshDecision(this, intentReference, context, ctx);
+  }
+
+  /** Evaluate the scope's rules for a routing context without storing anything. */
+  simulate(context: RoutingContext, ctx: Ctx = background): Promise<Decision> {
+    return routed.simulate(this, context, ctx);
   }
 }
 

@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { paidWebhook } from '../../src/drivers/fake.js';
 import { egp } from '../../src/gateway/money.js';
 import { allMigrations, migrate, type Migration } from '../../src/migrations/index.js';
+import { newSelection } from '../../src/intents.js';
+import { parseRuleSet } from '../../src/routing/rules_json.js';
+import { newStaticRules } from '../../src/rules-sources.js';
 import { tenantScope } from '../../src/scope.js';
 import * as store from '../../src/store/store.js';
 import { newHarness } from '../../src/testing/egypaytest.js';
@@ -67,6 +70,38 @@ async function insertOldPayment(knex: Knex, ownerColumn: string, tenant: string,
   return id;
 }
 
+/**
+ * CheckoutRequest::new(100000 EGP) with customer country DE and an empty reference, serialized as
+ * the reference implementation stores an intent's request template.
+ */
+const oldIntentRequest =
+  '{"reference":"","amount":{"minor":100000,"currency":"EGP"},"description":null,' +
+  '"customer":{"id":null,"first_name":"","last_name":"","email":"","phone":"","city":null,"street":null,"country":"DE"},' +
+  '"items":[],"methods":[],"return_url":null,"webhook_url":null,"language":"ar","expires_in":null,' +
+  '"metadata":{},"options":{},"idempotency_key":null,"on_behalf_of":null}';
+
+const oldIntentCustomer = '{"id":null,"first_name":"","last_name":"","email":"","phone":"","city":null,"street":null,"country":"DE"}';
+
+/** Store an open intent as 0.2 wrote it (no routing decision). */
+async function insertOldIntent(knex: Knex, reference: string): Promise<bigint> {
+  const now = new Date();
+  await knex(store.Intents).insert({
+    tenant_id: '',
+    reference,
+    amount_minor: 100000,
+    currency: 'EGP',
+    status: 'open',
+    customer: oldIntentCustomer,
+    items: '[]',
+    metadata: '{}',
+    options: oldIntentRequest,
+    beneficiary_id: '',
+    created_at: now,
+    updated_at: now,
+  });
+  return idOf(knex, store.Intents, reference);
+}
+
 describe('upgrade scenarios', () => {
   it('S-UPG-001 a 0.1 database upgrades with its payments', { timeout: TIMEOUT }, async () => {
     scenario('S-UPG-001');
@@ -115,9 +150,41 @@ describe('upgrade scenarios', () => {
     });
   });
 
-  // Needs the intents service (Payments.intent/decision/options/execute and routing.parseRuleSet),
-  // which is ported with intents.go.
-  it.skip('S-UPG-002 a 0.2 database upgrades with its open intents', () => {
+  it('S-UPG-002 a 0.2 database upgrades with its open intents', { timeout: TIMEOUT }, async () => {
     scenario('S-UPG-002');
+    await releaseDatabases('2026_12_19', async (knex) => {
+      const id = await insertOldIntent(knex, 'pi_old_open');
+      await insertOldPayment(knex, 'tenant_id', '', 'pay_old_02', 'pending');
+
+      // Upgrade: the harness runs the current migrations; only the 0.3 ones are pending.
+      const h = await newHarness(knex);
+      const payments = h.payments();
+      let intent = await payments.intent('pi_old_open', h.context);
+      expect(intent).not.toBeNull();
+      expect(intent!.id).toBe(id);
+      expect(intent!.rulesHash).toBeNull();
+      const old = await find(h, 'pay_old_02');
+      expect(old.baseAmount).toBeNull();
+      expect(old.routingRule).toBeNull();
+
+      // With no rules, the old intent routes exactly as before.
+      expect(await payments.decision('pi_old_open', h.context)).toBeNull();
+      for (const option of await payments.options('pi_old_open', h.context)) {
+        expect(option.role).toBeUndefined();
+        expect(option.rate).toBeUndefined();
+      }
+
+      // With rules, it is decided the next time it is used (its stored snapshot was NULL).
+      const rules = parseRuleSet(`{ "version": "1", "rules": [
+        { "id": "abroad", "kind": "route",
+          "when": { "all": [ { "attr": "customer.country", "op": "ne", "value": "EG" } ] },
+          "then": { "gateways": [ { "gateway": "fake" } ] } } ] }`);
+      h.egypay.setRulesSources(newStaticRules().central(rules));
+      const started = await payments.execute('pi_old_open', newSelection('fake'), h.context);
+      expect(started.payment.routingRule).toBe('abroad');
+      intent = await payments.intent('pi_old_open', h.context);
+      expect(intent!.country).toBe('DE');
+      expect(intent!.rulesHash).not.toBeNull();
+    });
   });
 });
