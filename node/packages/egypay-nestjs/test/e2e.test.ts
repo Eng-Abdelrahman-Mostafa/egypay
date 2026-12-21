@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Egypay, type HttpRequest, Payments, registerRoutingAdmin, signature, store } from 'egypay';
+import { Egypay, Payments, signature, store } from 'egypay';
 import { env as testEnv, testdb } from 'egypay/testing';
 import { RAW_BODY_MISSING, runEgypayCommand } from '../src/index.js';
 import { type Recorded, TENANT, TENANT_SECRET, asyncAppModule, newRecorded, rootAppModule } from './app.js';
@@ -173,29 +173,16 @@ describe('egypay-nestjs in a Nest application (rawBody: true, forRootAsync)', ()
     expect(refusedTenant.status).toBe(403);
     expect(b.recorded.admin.at(-1)).toEqual({ action: 'simulate', tenant: 't1', method: 'POST' });
 
-    // Admitted: the request reaches egypay's routes, which answer it as the core does.
+    // Admitted: egypay's routing admin routes answer for the actor the guard admitted.
     const admitted = await fetch(`${b.url}/egypay/routing/rules`, { headers: { 'x-admin': 'yes' } });
-    expect(admitted.status).not.toBe(403);
-    const e = b.app.get(Egypay);
-    const direct = await e.serve({ method: 'GET', url: '/egypay/routing/rules' });
-    if (direct.status === 404) expect(admitted.status).toBe(404);
+    expect(admitted.status).toBe(200);
+    expect(admitted.headers.get('content-type')).toContain('application/json');
+    await admitted.json();
 
-    // egypay's own gate sees the actor the guard admitted (and nobody without it).
-    let seen: string | null | undefined;
-    registerRoutingAdmin(async (manager: Egypay, request: HttpRequest, args: string[], ctx) => {
-      const gate = manager.routingAdminGate();
-      seen = gate === null ? null : await gate({ method: request.method, action: args.join('.'), tenant: '', headers: new Map() }, ctx);
-      return { status: seen === null ? 403 : 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ actor: seen }) };
-    });
-    try {
-      const through = await fetch(`${b.url}/egypay/routing/rules`, { headers: { 'x-admin': 'yes' } });
-      expect(through.status).toBe(200);
-      expect(await through.json()).toEqual({ actor: 'alice' });
-      const bypass = await e.serve({ method: 'GET', url: '/egypay/routing/rules' });
-      expect(bypass.status).toBe(403);
-    } finally {
-      registerRoutingAdmin(null);
-    }
+    // Without the guard (straight to the core, no actor) egypay's gate refuses.
+    const e = b.app.get(Egypay);
+    const bypass = await e.serve({ method: 'GET', url: '/egypay/routing/rules' });
+    expect(bypass.status).toBe(403);
   });
 
   it('leaves an event a listener failed in the outbox, and egypay:outbox delivers it', async () => {

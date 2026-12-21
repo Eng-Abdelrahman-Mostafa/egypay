@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ApplicationService } from '@adonisjs/core/types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { type Egypay, registerRoutingAdmin, respondJson, jsonError, signature } from 'egypay';
+import { type Egypay, signature } from 'egypay';
 import * as testing from 'egypay/testing';
 import { withinLucidTransaction } from '../src/index.js';
 import '../src/types.js';
@@ -64,7 +64,6 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  registerRoutingAdmin(null);
   await running?.stop();
   rmSync(root, { recursive: true, force: true });
 });
@@ -135,23 +134,17 @@ describe('egypay-adonis in an AdonisJS application', () => {
   });
 
   it('guards the routing admin routes with the authorize hook', async () => {
-    // Until the core serves the routing admin routes itself, answer them with a stand-in that
-    // reports what the core's admin gate admitted.
-    const probe = await egypay.serve({ method: 'GET', url: '/egypay/routing/rules' });
-    if (probe.status === 404) {
-      registerRoutingAdmin(async (e, request, _args, ctx) => {
-        const gate = e.routingAdminGate();
-        const actor = gate === null ? null : await gate({ method: request.method, action: 'rules.list', tenant: '', headers: new Map() }, ctx);
-        return actor === null ? jsonError(403, 'forbidden') : respondJson(200, JSON.stringify({ actor, rules: [] }));
-      });
-    }
     const refused = await fetch(`${base}/egypay/routing/rules`);
     expect(refused.status).toBe(403);
     const wrong = await fetch(`${base}/egypay/routing/rules`, { headers: { 'x-admin-token': 'guess' } });
     expect(wrong.status).toBe(403);
     const admitted = await fetch(`${base}/egypay/routing/rules`, { headers: { 'x-admin-token': 'let-me-in' } });
     expect(admitted.status).toBe(200);
-    if (probe.status === 404) expect(((await admitted.json()) as { actor: string }).actor).toBe('admin@shop.test');
+    expect(admitted.headers.get('content-type')).toContain('application/json');
+    await admitted.json();
+    // Straight to the core without the hook's actor, egypay's own gate refuses.
+    const bypass = await egypay.serve({ method: 'GET', url: '/egypay/routing/rules' });
+    expect(bypass.status).toBe(403);
   });
 
   it('joins a Lucid transaction and rolls back with it', async () => {
@@ -180,5 +173,12 @@ describe('egypay-adonis in an AdonisJS application', () => {
     expect(reconcile.logs).toMatch(/central: \d+ checked/);
     const retry = await ace('egypay:webhooks:retry');
     expect(retry.exitCode).toBe(0);
+    const validate = await ace('egypay:routing:validate');
+    expect(validate.exitCode).toBe(0);
+    expect(validate.logs).toContain('ok');
+    const simulate = await ace('egypay:routing:simulate', ['--amount', '1000', '--currency', 'EGP', '--country', 'EG']);
+    expect(simulate.logs).toContain('central');
+    const exported = await ace('egypay:routing:export');
+    expect(exported.exitCode).toBe(0);
   });
 });

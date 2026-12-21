@@ -239,9 +239,13 @@ Every setting has an environment variable (read from `process.env`, or the `env`
 Secrets are redacted wherever they could be printed, and every raw payload is redacted before it is stored
 or logged.
 
-Database notes: egypay reads `BIGINT` columns losslessly whatever the driver returns, and stores UTC
-timestamps as text. With mysql2 keep the default `timezone` (`local`) or set `dateStrings: true`; egypay
-refuses another time zone, which would shift every timestamp it reads back. On SQLite, use one Knex
+Database notes: egypay reads `BIGINT` columns as `bigint` from whatever the driver returns (a `bigint`, a
+string or a number). pg returns them as strings, so it is lossless out of the box. With better-sqlite3 and
+mysql2, values beyond 2^53 survive only if the driver keeps them intact: set `connection.options.safeIntegers: true` on
+better-sqlite3, and `supportBigNumbers: true, bigNumberStrings: true` on mysql2. That
+matters only for amounts above 90 trillion minor units. egypay stores UTC timestamps as text. With mysql2,
+keep the default `timezone` (`local`) or set `dateStrings: true`; egypay refuses any other time zone,
+which would shift every timestamp it reads back. On SQLite, use one Knex
 instance per database file (better-sqlite3 serializes writers).
 
 ## Tenancy and settings

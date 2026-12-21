@@ -63,6 +63,9 @@ function flagsOf(instance: BaseCommand, specs: FlagSpec[]): Flags {
       case 'list':
         flags.set(spec.name, Array.isArray(value) ? value.map(String) : []);
         break;
+      case 'string':
+        flags.set(spec.name, value === undefined ? (spec.default ?? '') : String(value));
+        break;
       default: {
         if (value === undefined) {
           flags.set(spec.name, spec.default ?? 0);
@@ -96,7 +99,7 @@ function aceCommand(core: Command): AceCommand {
     }
   }
   for (const spec of specs) {
-    const type = spec.kind === 'bool' ? 'boolean' : spec.kind === 'list' ? 'array' : 'number';
+    const type = spec.kind === 'bool' ? 'boolean' : spec.kind === 'list' ? 'array' : spec.kind === 'string' ? 'string' : 'number';
     EgypayCommand.defineFlag(property(spec.name), {
       type,
       flagName: spec.name,

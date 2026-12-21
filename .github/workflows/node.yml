@@ -32,9 +32,10 @@ jobs:
       - run: npm ci
       - name: The npm README is node/README.md
         run: cmp README.md packages/egypay/README.md
+      # The adapters type-check against the core's built declarations.
+      - run: npm run build
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm run build
       - name: Pack every package
         run: npm pack --workspaces --dry-run
 
