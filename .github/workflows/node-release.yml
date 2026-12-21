@@ -1,0 +1,74 @@
+name: Node release
+
+# Publishes egypay, egypay-adonis and egypay-nestjs to npm when a `node/vX.Y.Z` tag is pushed.
+# Needs the NPM_TOKEN repository secret (an npm automation token with publish rights), or npm
+# trusted publishing configured for this workflow. Without a token the job skips with a notice
+# instead of failing. See node/RELEASING.md.
+
+on:
+  push:
+    tags: ["node/v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+defaults:
+  run:
+    working-directory: node
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - name: Check for an npm token
+        id: token
+        working-directory: .
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::notice title=Node release skipped::The NPM_TOKEN secret is not set, so nothing was published. Add it (or configure npm trusted publishing) and re-run this workflow; see node/RELEASING.md."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.skip == 'false'
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.skip == 'false'
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+          cache-dependency-path: node/package-lock.json
+      - name: Check the tag matches every package version
+        if: steps.token.outputs.skip == 'false' && startsWith(github.ref, 'refs/tags/node/v')
+        run: |
+          tag="${GITHUB_REF#refs/tags/node/v}"
+          for pkg in egypay egypay-adonis egypay-nestjs; do
+            version=$(node -p "require('./packages/$pkg/package.json').version")
+            if [ "$version" != "$tag" ]; then
+              echo "::error::packages/$pkg is $version, the tag is $tag"
+              exit 1
+            fi
+          done
+      - if: steps.token.outputs.skip == 'false'
+        run: npm ci
+      - if: steps.token.outputs.skip == 'false'
+        run: npm run build
+      - if: steps.token.outputs.skip == 'false'
+        run: npm test --workspace egypay
+      - name: Publish (core first, then the adapters)
+        if: steps.token.outputs.skip == 'false'
+        run: |
+          for pkg in egypay egypay-adonis egypay-nestjs; do
+            name=$(node -p "require('./packages/$pkg/package.json').name")
+            version=$(node -p "require('./packages/$pkg/package.json').version")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already published"
+              continue
+            fi
+            npm publish --workspace "packages/$pkg" --provenance --access public
+          done
