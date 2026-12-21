@@ -1,8 +1,7 @@
-// Remaining port: the routing commands of commands.go (egypay:routing:simulate,
-// egypay:routing:validate, egypay:routing:export) plug in through registerCommand.
 /**
- * egypay's console commands: egypay:drivers, egypay:reconcile, egypay:webhooks:retry and
- * egypay:outbox. The scoped ones take --tenant ID (repeatable), --central and --all-tenants.
+ * egypay's console commands: egypay:drivers, egypay:reconcile, egypay:webhooks:retry,
+ * egypay:outbox and the routing commands (routing-admin.ts). The scoped ones take --tenant ID
+ * (repeatable), --central and --all-tenants.
  */
 import { configDriverNames } from './config.js';
 import { type Ctx, background } from './gateway/ctx.js';
@@ -52,12 +51,12 @@ export class BufferConsole implements Console {
 /** A flag definition: a value flag takes the next argument (or `--name=value`). */
 export interface FlagSpec {
   name: string;
-  kind: 'bool' | 'uint' | 'int' | 'list';
-  default?: number;
+  kind: 'bool' | 'uint' | 'int' | 'list' | 'string';
+  default?: number | string;
 }
 
 /** Parsed flags. */
-export type Flags = Map<string, number | boolean | string[]>;
+export type Flags = Map<string, number | boolean | string | string[]>;
 
 /** A console command. */
 export interface Command {
@@ -75,6 +74,7 @@ export function parseFlags(specs: FlagSpec[], args: string[]): Flags {
   for (const spec of specs) {
     if (spec.kind === 'bool') flags.set(spec.name, false);
     else if (spec.kind === 'list') flags.set(spec.name, []);
+    else if (spec.kind === 'string') flags.set(spec.name, spec.default ?? '');
     else flags.set(spec.name, spec.default ?? 0);
   }
   for (let i = 0; i < args.length; i++) {
@@ -99,6 +99,8 @@ export function parseFlags(specs: FlagSpec[], args: string[]): Flags {
     }
     if (spec.kind === 'list') {
       (flags.get(name) as string[]).push(value);
+    } else if (spec.kind === 'string') {
+      flags.set(name, value);
     } else {
       const ok = spec.kind === 'uint' ? /^\d+$/.test(value) : /^-?\d+$/.test(value);
       if (!ok) throw errInvalidRequest(`invalid value "${value}" for flag -${name}`);
@@ -108,7 +110,8 @@ export function parseFlags(specs: FlagSpec[], args: string[]): Flags {
   return flags;
 }
 
-const scopeFlags: FlagSpec[] = [
+/** The --tenant (repeatable), --all-tenants and --central flags of a scoped command. */
+export const scopeFlags: FlagSpec[] = [
   { name: 'tenant', kind: 'list' },
   { name: 'all-tenants', kind: 'bool' },
   { name: 'central', kind: 'bool' },
@@ -135,11 +138,13 @@ export async function scopeKeys(e: Egypay, ctx: Ctx, flags: Flags): Promise<stri
   return keys;
 }
 
-function scopeLabel(key: string): string {
+/** @internal "central" or "tenant <key>". */
+export function scopeLabel(key: string): string {
   return key === '' ? 'central' : 'tenant ' + key;
 }
 
-function enter(e: Egypay, ctx: Ctx, key: string): [Ctx, Payments] {
+/** @internal The context and payment service of one owner (Go's Egypay.in). */
+export function inOwner(e: Egypay, ctx: Ctx, key: string): [Ctx, Payments] {
   return [withTenant(ctx, key), e.payments().scope(key === CENTRAL_OWNER ? ScopeCentral : tenantScope(key))];
 }
 
@@ -207,7 +212,7 @@ class ReconcileCommand implements Command {
     if (minutes === 0) minutes = this.e.config().reconcileAfter;
     let failures = 0;
     for (const key of keys) {
-      const [octx, payments] = enter(this.e, ctx, key);
+      const [octx, payments] = inOwner(this.e, ctx, key);
       let report;
       try {
         report = await payments.reconcile(clampMinutes(minutes), flags.get('limit') as number, octx);
@@ -245,7 +250,7 @@ class RetryWebhooksCommand implements Command {
     const keys = await scopeKeys(this.e, ctx, flags);
     let failures = 0;
     for (const key of keys) {
-      const [octx, payments] = enter(this.e, ctx, key);
+      const [octx, payments] = inOwner(this.e, ctx, key);
       let result;
       try {
         result = await payments.retryWebhooks(
@@ -282,7 +287,7 @@ class DeliverOutboxCommand implements Command {
     const keys = await scopeKeys(this.e, ctx, flags);
     let failures = 0;
     for (const key of keys) {
-      const [octx, payments] = enter(this.e, ctx, key);
+      const [octx, payments] = inOwner(this.e, ctx, key);
       let result;
       try {
         result = await payments.deliverOutbox(clampMinutes(flags.get('older-than') as number), flags.get('limit') as number, octx);

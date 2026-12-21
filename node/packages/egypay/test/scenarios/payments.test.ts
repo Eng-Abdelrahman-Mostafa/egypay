@@ -3,12 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { AmountMismatch, PaymentRefunded, PaymentStatusChanged, PaymentSucceeded } from '../../src/events.js';
 import { actionLink, newCheckoutRequest } from '../../src/gateway/checkout.js';
 import { EgypayError, errProvider, errTimedOut } from '../../src/gateway/errors.js';
-import { newRefundRequest, type RefundRequest } from '../../src/gateway/gateway.js';
+import { newRefundRequest } from '../../src/gateway/gateway.js';
 import { JsonNumber } from '../../src/gateway/json.js';
 import { egp } from '../../src/gateway/money.js';
 import * as store from '../../src/store/store.js';
-import type { PaymentTransaction } from '../../src/store/store.js';
-import { code, engines, type Harness, rejection } from '../../src/testing/egypaytest.js';
+import { engines, rejection } from '../../src/testing/egypaytest.js';
 import { scenario } from '../conformance/report.js';
 
 import { TIMEOUT, expectCode, find, paidPayment, refundOf } from './helpers.js';

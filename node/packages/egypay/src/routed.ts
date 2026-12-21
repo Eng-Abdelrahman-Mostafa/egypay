@@ -176,8 +176,8 @@ function scopeName(owner: Owner): string {
   return owner === CENTRAL_OWNER ? 'central' : 'tenant';
 }
 
-/** The routing rule layers for owner from every source: the central ones, and for a tenant its own. */
-async function ruleLayers(p: Payments, ctx: Ctx, owner: Owner): Promise<RuleLayer[]> {
+/** @internal The routing rule layers for owner from every source: the central ones, and for a tenant its own. */
+export async function ruleLayers(p: Payments, ctx: Ctx, owner: Owner): Promise<RuleLayer[]> {
   const sources = p.e.rulesSources();
   const owners: Owner[] = [CENTRAL_OWNER];
   if (owner !== CENTRAL_OWNER) owners.push(owner);
@@ -236,7 +236,7 @@ export async function gatewayFacts(p: Payments, ctx: Ctx, owner: Owner): Promise
     const caps = driver.capabilities();
     const allowed = dc.methods() ?? [];
     const configured = dc.currencies() ?? [];
-    let currencies: string[] | null = null;
+    let currencies: string[] | null;
     if (caps.currencies.currencies === null && configured.length === 0) {
       currencies = null;
     } else if (caps.currencies.currencies === null) {

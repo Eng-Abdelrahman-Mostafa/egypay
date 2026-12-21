@@ -20,7 +20,7 @@
 /**
  * The gateways a routed checkout tries, primary first.
  *
- *   const route = newRoute('paymob').then('kashier').then('fawry');
+ *   const route = newRoute('paymob').thenTry('kashier').thenTry('fawry');
  *   route.gateways(); // ['paymob', 'kashier', 'fawry']
  */
 export class Route {
@@ -31,8 +31,11 @@ export class Route {
     return new Route([]);
   }
 
-  /** Adds a fallback (ignored when empty or already on the route). */
-  then(gatewayName: string): Route {
+  /**
+   * Adds a fallback (ignored when empty or already on the route). Go's Route.Then: named thenTry
+   * so a Route is not a thenable (awaiting one would never settle).
+   */
+  thenTry(gatewayName: string): Route {
     if (gatewayName === '' || this.list.includes(gatewayName)) return this;
     return new Route([...this.list, gatewayName]);
   }
@@ -51,7 +54,7 @@ export class Route {
 /** A route through gateways, in order (duplicates and empty names dropped). */
 export function newRoute(...gateways: string[]): Route {
   let r = Route.empty();
-  for (const g of gateways) r = r.then(g);
+  for (const g of gateways) r = r.thenTry(g);
   return r;
 }
 

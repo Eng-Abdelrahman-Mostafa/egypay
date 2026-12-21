@@ -1,6 +1,6 @@
 /** Port of go/scenarios_webhooks_test.go. */
 import { describe, expect, it } from 'vitest';
-import { type Config, fromEnv, mapEnv } from '../../src/config.js';
+import { fromEnv, mapEnv } from '../../src/config.js';
 import { paidWebhook, testSecret, webhook } from '../../src/drivers/fake.js';
 import { AmountMismatch, PaymentNeedsReview, PaymentRefunded, PaymentSucceeded, WebhookReceived, WebhookRejected } from '../../src/events.js';
 import { newCheckoutRequest } from '../../src/gateway/checkout.js';
@@ -9,7 +9,7 @@ import { encodeJson } from '../../src/gateway/json.js';
 import { egp } from '../../src/gateway/money.js';
 import { Egypay, noopLogger } from '../../src/manager.js';
 import * as store from '../../src/store/store.js';
-import { engines, env } from '../../src/testing/egypaytest.js';
+import { engines } from '../../src/testing/egypaytest.js';
 import { scenario } from '../conformance/report.js';
 
 import { TIMEOUT, expectCode, expectStatus, find, mergeEnv, refundOf, routingArea, routingEnv } from './helpers.js';

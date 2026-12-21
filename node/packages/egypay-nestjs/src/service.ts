@@ -11,22 +11,21 @@ import {
   background,
   migrations,
   runCommand,
+  withAdminActor,
+  adminActor,
   withTenant,
 } from 'egypay';
 import { EGYPAY_KNEX, EGYPAY_OPTIONS, type EgypayModuleOptions } from './options.js';
 import { errorResponse } from './http.js';
 
-const actorKey: unique symbol = Symbol.for('egypay-nestjs.actor');
-
-/** ctx carrying the routing admin actor the guard admitted. */
+/** ctx carrying the routing admin actor the guard admitted (egypay's withAdminActor). */
 export function withActor(ctx: Ctx, actor: string): Ctx {
-  return { ...ctx, [actorKey]: actor } as Ctx;
+  return withAdminActor(ctx, actor);
 }
 
 /** The routing admin actor ctx carries (null when none). */
 export function actorOf(ctx: Ctx): string | null {
-  const actor = (ctx as Ctx & { [actorKey]?: unknown })[actorKey];
-  return typeof actor === 'string' && actor !== '' ? actor : null;
+  return adminActor(ctx);
 }
 
 /** egypay in a Nest application. */

@@ -6,21 +6,16 @@
 import type { IncomingMessage } from 'node:http';
 import type { HttpContext, Router } from '@adonisjs/core/http';
 import type { MiddlewareFn, ParsedNamedMiddleware } from '@adonisjs/core/types/http';
-import { type AdminRequest, type Ctx, type Egypay, type HttpResponse, background, maxBody, withTenant } from 'egypay';
+import { type AdminRequest, type Ctx, type Egypay, type HttpResponse, background, maxBody, withTenant, withAdminActor, adminActor } from 'egypay';
 import { type AdminAuthorizer, type RouteOptions, current } from './define_config.js';
-
-const actorKey: unique symbol = Symbol.for('egypay.adonis.actor');
-
-type ActorCtx = Ctx & { readonly [actorKey]?: string };
 
 /** @internal The routing admin actor the adapter admitted for ctx (null when none). */
 export function admittedActor(ctx: Ctx): string | null {
-  const actor = (ctx as ActorCtx)[actorKey];
-  return typeof actor === 'string' && actor !== '' ? actor : null;
+  return adminActor(ctx);
 }
 
 function withActor(ctx: Ctx, actor: string): Ctx {
-  return { ...ctx, [actorKey]: actor } as ActorCtx;
+  return withAdminActor(ctx, actor);
 }
 
 /** The Buffer encoding the bodyparser decoded a body of bodyType with (utf8 unless configured otherwise). */

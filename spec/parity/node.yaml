@@ -1,0 +1,9 @@
+# The Node.js implementation: Node.js 22+, TypeScript (node/), the npm packages egypay, egypay-adonis and
+# egypay-nestjs. Its runner (vitest) writes node/conformance-report.json (or, in CI, one fragment per Node
+# version and database engine under node/conformance-report/).
+#
+# The Node.js port passes every core, extended and platform id, so it has no exemptions.
+implementation: node
+version: 0.1.0
+implements: 1.0.1
+exemptions: []

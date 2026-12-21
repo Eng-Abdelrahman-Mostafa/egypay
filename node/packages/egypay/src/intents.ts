@@ -346,12 +346,12 @@ async function routedCheckout(
     const started = await checkoutByRules(p, ctx, owner, intent, request, routingContext);
     if (started !== null) return started;
   }
-  const chosen = route !== null && !route.isEmpty() ? route.gateways() : await settingsRoute(p, ctx, owner);
+  const chosen = route !== null && !route.isEmpty() ? route : await settingsRoute(p, ctx, owner);
   const template = intentTemplate(intent);
   template.methods = [...request.methods];
   const skipped: SkippedGateway[] = [];
   let lastError: unknown = null;
-  for (const name of chosen) {
+  for (const name of chosen.gateways()) {
     const attempt = cloneRequest(template);
     attempt.reference = newReference();
     const reference = attempt.reference;
@@ -376,16 +376,13 @@ export async function skippedGateway(p: Payments, ctx: Ctx, owner: Owner, name: 
   return { gateway: name, reason: messageOf(cause), reference: stored !== null ? reference : null };
 }
 
-/**
- * @internal The gateways of the owner's route setting, else EGYPAY_ROUTE, else the default gateway
- * (names, not a Route: a Route has a then method, so a promise of one never settles).
- */
-export async function settingsRoute(p: Payments, ctx: Ctx, owner: Owner): Promise<string[]> {
+/** @internal The owner's route setting, else EGYPAY_ROUTE, else the default gateway. */
+export async function settingsRoute(p: Payments, ctx: Ctx, owner: Owner): Promise<Route> {
   const s = await p.e.ownerSettings(owner, ctx);
-  if (s !== null) return s.routeOrder().gateways();
+  if (s !== null) return s.routeOrder();
   const config = p.e.config();
-  if (config.routing.route.length === 0) return newRoute(config.default).gateways();
-  return newRoute(...config.routing.route).gateways();
+  if (config.routing.route.length === 0) return newRoute(config.default);
+  return newRoute(...config.routing.route);
 }
 
 function check(fn: () => void): EgypayError | null {

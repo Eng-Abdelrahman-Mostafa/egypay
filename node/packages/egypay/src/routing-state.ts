@@ -1,6 +1,3 @@
-// Remaining port (rules/admin helper): rulesSources() lists the egypay.routing_rules setting
-// (SettingsRules) and, with EGYPAY_ROUTING_RULES_TABLE, the table (DatabaseRules) once
-// rules-sources.ts has them.
 /** The manager's routing state: fees, exchange rates, rule sources, settings providers and the admin gate. */
 import { readFileSync } from 'node:fs';
 import type { Config, Env, RoutingConfig } from './config.js';
@@ -10,7 +7,7 @@ import { Schedule, newSchedule } from './fees/index.js';
 import type { Ctx } from './gateway/ctx.js';
 import type { Provider as SettingsProvider } from './settings/credentials.js';
 import { parseRuleSet } from './routing/rules_json.js';
-import { type RulesSource, configRulesFrom } from './rules-sources.js';
+import { DatabaseRules, type RulesSource, SettingsRules, configRulesFrom } from './rules-sources.js';
 
 /** What the routing admin gate sees of a request. */
 export interface AdminRequest {
@@ -41,6 +38,22 @@ export function headerMap(headers: Record<string, string | string[] | undefined>
   return out;
 }
 
+const adminActorKey: unique symbol = Symbol.for('egypay.routing.adminActor');
+
+/**
+ * ctx carrying the routing admin actor a framework already authorized (its user's name): the
+ * admin routes admit a request whose ctx carries one without asking the gate.
+ */
+export function withAdminActor(ctx: Ctx, actor: string): Ctx {
+  return { ...ctx, [adminActorKey]: actor } as Ctx;
+}
+
+/** The routing admin actor ctx carries (null when none). */
+export function adminActor(ctx: Ctx): string | null {
+  const actor = (ctx as Ctx & { readonly [adminActorKey]?: unknown })[adminActorKey];
+  return typeof actor === 'string' && actor !== '' ? actor : null;
+}
+
 /** Admits a routing admin request: the actor's name, or null to answer 403. */
 export type AdminGate = (request: AdminRequest, ctx: Ctx) => Promise<string | null> | string | null;
 
@@ -68,17 +81,22 @@ export class RoutingState {
 export interface RulesSourcesHost {
   routing: RoutingState;
   config(): Config;
+  settingsProviders(): SettingsProvider[];
+  bind(ctx: Ctx): Ctx;
 }
 
 /**
  * Where routing rules come from: the sources set with setRulesSources, else the configured
- * rules (EGYPAY_ROUTING_RULES).
+ * rules (EGYPAY_ROUTING_RULES), the egypay.routing_rules setting, and the payment_routing_rules
+ * table when EGYPAY_ROUTING_RULES_TABLE is on.
  */
 export function rulesSources(e: RulesSourcesHost): RulesSource[] {
   if (e.routing.explicit) return [...e.routing.sources];
   const out: RulesSource[] = [];
   const config = e.config().routing;
   if (config.rules !== null || config.rulesError !== '') out.push(configRulesFrom(config));
+  out.push(new SettingsRules(e));
+  if (config.rulesTable) out.push(new DatabaseRules());
   return out;
 }
 

@@ -19,6 +19,7 @@ export { Selection, newSelection, type GatewayOption } from './intents.js';
 export * from './cards.js';
 export * from './payouts.js';
 export * from './routes.js';
+export * from './routing-admin.js';
 export * from './commands.js';
 export * from './package.js';
 export * as store from './store/store.js';

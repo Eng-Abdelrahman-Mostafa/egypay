@@ -39,10 +39,11 @@ import * as intents from './intents.js';
 import { intentAllowsCompletion, intentReview } from './intents.js';
 import { type Driver, type Egypay, availability } from './manager.js';
 import { OutboxRows, deliver, deliverOutbox } from './outbox.js';
+import * as admin from './routing-admin.js';
 import type { RoutedColumns } from './routed.js';
 import * as routed from './routed.js';
 import { fillRouted } from './routed.js';
-import type { Decision, MergedRules, RoutingContext } from './routing/index.js';
+import type { Decision, MergedRules, Report, RoutingContext, RuleEntry, RuleSet } from './routing/index.js';
 import type { Route } from './routing/routing.js';
 import type { SkippedGateway } from './routing/routing.js';
 import { type Scope, ScopeCurrent, ownerOf, withTenant } from './scope.js';
@@ -898,6 +899,38 @@ export class Payments {
   /** Evaluate the scope's rules for a routing context without storing anything. */
   simulate(context: RoutingContext, ctx: Ctx = background): Promise<Decision> {
     return routed.simulate(this, context, ctx);
+  }
+
+  /**
+   * Validate the scope's merged routing rules against its live gateways; what merging the layers
+   * ignored (a tenant rule naming a locked central rule) is added to the warnings.
+   */
+  validateRoutingRules(ctx: Ctx = background): Promise<Report> {
+    return admin.validateRoutingRules(this, ctx);
+  }
+
+  /** Validate a rule set document against the scope's live gateways. */
+  validateRuleSet(document: unknown, ctx: Ctx = background): Promise<Report> {
+    return admin.validateRuleSet(this, document, ctx);
+  }
+
+  /**
+   * Validate a rule and, when it has no errors, store it in the payment_routing_rules table for
+   * this scope (at position, null: its place or last), recording who changed it. The report is
+   * returned either way.
+   */
+  putRoutingRule(entry: RuleEntry, position: bigint | null = null, updatedBy: string | null = null, ctx: Ctx = background): Promise<Report> {
+    return admin.putRoutingRule(this, entry, position, updatedBy, ctx);
+  }
+
+  /** Remove a stored rule of this scope; false when there was none. */
+  deleteRoutingRule(id: string, ctx: Ctx = background): Promise<boolean> {
+    return admin.deleteRoutingRule(this, id, ctx);
+  }
+
+  /** The rule set that routes exactly as the current (0.2) route does. */
+  exportRoutingRules(ctx: Ctx = background): Promise<RuleSet> {
+    return admin.exportRoutingRules(this, ctx);
   }
 }
 

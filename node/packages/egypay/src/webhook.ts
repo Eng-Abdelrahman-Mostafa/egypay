@@ -139,7 +139,7 @@ export async function handleAnyWebhook(p: Payments, ctx: Ctx, request: IncomingR
   const found: Array<{ name: string; ack: WebhookAck; event: WebhookEvent }> = [];
   for (const name of candidates) {
     // The header pre-filter only skips work; acceptance still needs a verified signature.
-    let claims = false;
+    let claims: boolean;
     try {
       const driver = await p.driverFor(owner, name, ctx);
       claims = driver.claimsWebhook(request);

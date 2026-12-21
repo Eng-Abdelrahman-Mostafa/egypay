@@ -1,5 +1,3 @@
-// Remaining port: the routing admin routes (routing_admin.go) plug in through
-// registerRoutingAdmin; until then /{prefix}/routing/* answers 404.
 /**
  * egypay's HTTP routes under /{prefix}: webhooks, the shared callback, the return page and (when
  * enabled) the status lookup. They take the raw body: webhooks need the exact bytes the provider
@@ -148,10 +146,10 @@ export async function serve(e: Egypay, r: HttpRequest, ctx: Ctx = background): P
 }
 
 /**
- * Resolve the URL's tenant segment: none is the central application; a tenant needs tenancy and
- * a known tenant (404 otherwise).
+ * @internal Resolve the URL's tenant segment: none is the central application; a tenant needs
+ * tenancy and a known tenant (404 otherwise).
  */
-async function enter(e: Egypay, ctx: Ctx, tenant: string): Promise<[Ctx, Payments] | HttpResponse> {
+export async function enter(e: Egypay, ctx: Ctx, tenant: string): Promise<[Ctx, Payments] | HttpResponse> {
   if (tenant === '') return [withTenant(ctx, ''), e.payments().scope(ScopeCentral)];
   const tenants = e.tenancy();
   if (tenants === null) return jsonError(404, 'unknown tenant');

@@ -314,7 +314,7 @@ export class Payouts {
     const crypt = p.egypay().encrypter();
 
     const conflict = (existing: Payout): Payout => {
-      let same: string | null = null;
+      let same: string | null;
       try {
         same = crypt.decryptString(existing.destination);
       } catch {
