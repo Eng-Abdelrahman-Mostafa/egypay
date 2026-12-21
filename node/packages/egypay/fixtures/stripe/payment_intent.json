@@ -1,0 +1,14 @@
+{
+  "id": "pi_test_charge",
+  "object": "payment_intent",
+  "status": "succeeded",
+  "amount": 2073,
+  "amount_received": 2073,
+  "currency": "usd",
+  "customer": "cus_test_fixture",
+  "payment_method": "pm_test_fixture",
+  "metadata": {
+    "egypay_reference": "pay_charge",
+    "egypay_flow": "off_session"
+  }
+}

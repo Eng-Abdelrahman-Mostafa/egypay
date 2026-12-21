@@ -30,6 +30,11 @@ TARGETS = [
     ("spec/data", "php/resources/data", "php/src"),
     ("spec/fixtures", "go/internal/spec/fixtures", "go/internal/spec"),
     ("spec/data", "go/internal/spec/data", "go/internal/spec"),
+    ("LICENSE", "node/packages/egypay/LICENSE", "node/packages/egypay/package.json"),
+    ("LICENSE", "node/packages/egypay-adonis/LICENSE", "node/packages/egypay-adonis/package.json"),
+    ("LICENSE", "node/packages/egypay-nestjs/LICENSE", "node/packages/egypay-nestjs/package.json"),
+    ("spec/fixtures", "node/packages/egypay/fixtures", "node/packages/egypay/package.json"),
+    ("spec/data", "node/packages/egypay/data", "node/packages/egypay/package.json"),
 ]
 
 MANIFEST = "SYNCED.sha256"

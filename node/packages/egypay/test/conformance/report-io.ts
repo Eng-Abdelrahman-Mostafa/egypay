@@ -25,7 +25,7 @@ export function writeReport(specVersion: string): string {
   const scenarios = new Set<string>();
   const failed: { id: string; message: string }[] = [];
   let ops: string[] | undefined;
-  let files: string[] = [];
+  let files: string[];
   try {
     files = readdirSync(FRAGMENTS).filter((f) => f.endsWith('.json') && !f.startsWith('._'));
   } catch {

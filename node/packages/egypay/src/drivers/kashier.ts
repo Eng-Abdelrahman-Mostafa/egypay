@@ -673,7 +673,7 @@ export class KashierGateway extends BaseGateway {
     const merchantId = config.require('merchant_id');
     if (request.return_url === null) throw errInvalidRequest('Kashier needs a return URL (merchantRedirect)');
     let seconds = 3600;
-    if (request.expires_in !== null && request.expires_in <= 9223372036854775807) {
+    if (request.expires_in !== null && BigInt(Math.trunc(request.expires_in)) <= 9223372036854775807n) {
       seconds = Math.trunc(request.expires_in);
     }
     const nowMs = now(ctx).getTime();

@@ -84,7 +84,7 @@ export function sentJson(r: OutgoingRequest): JsonObject {
   if (r.body && r.body.length > 0) {
     const ct = typeof headers['content-type'] === 'string' ? headers['content-type'] : '';
     let json: unknown;
-    let isJson = false;
+    let isJson: boolean;
     try {
       json = decodeJson(r.body);
       isJson = true;

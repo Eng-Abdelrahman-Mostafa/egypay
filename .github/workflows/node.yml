@@ -1,0 +1,126 @@
+name: Node
+
+on:
+  push:
+    branches: [main]
+    tags: ["node/v*"]
+    paths:
+      - "node/**"
+      - "spec/**"
+      - ".github/workflows/node.yml"
+  pull_request:
+    paths:
+      - "node/**"
+      - "spec/**"
+      - ".github/workflows/node.yml"
+
+defaults:
+  run:
+    working-directory: node
+
+jobs:
+  # Types, lint, the build and the publishable tarballs.
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: node/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - name: Pack every package
+        run: npm pack --workspaces --dry-run
+
+  # Every test, the conformance vectors and the scenarios, once per Node version and database
+  # engine. Each run writes its conformance report fragment; SQLite always runs, the server
+  # engines run their schema snapshots and the store-touching scenarios.
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+        engine: [sqlite, mysql, postgres]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: node/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Select the engine
+        run: |
+          if [ "${{ matrix.engine }}" = mysql ]; then
+            echo "EGYPAY_TEST_MYSQL_URL=mysql://root:root@127.0.0.1:3306/mysql" >> "$GITHUB_ENV"
+          fi
+          if [ "${{ matrix.engine }}" = postgres ]; then
+            echo "EGYPAY_TEST_POSTGRES_URL=postgres://postgres:postgres@127.0.0.1:5432/postgres" >> "$GITHUB_ENV"
+          fi
+      - name: Core tests and conformance
+        run: npm test --workspace egypay
+        env:
+          EGYPAY_REPORT: ${{ github.workspace }}/node/conformance-report/node${{ matrix.node }}-${{ matrix.engine }}.json
+      - name: NestJS adapter (checkout and signed webhook end to end)
+        run: npm test --workspace egypay-nestjs
+      - name: AdonisJS adapter (checkout and signed webhook end to end; AdonisJS 7 needs Node 24)
+        if: matrix.node == 24
+        run: npm test --workspace egypay-adonis
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: node-conformance-node${{ matrix.node }}-${{ matrix.engine }}
+          path: node/conformance-report/node${{ matrix.node }}-${{ matrix.engine }}.json
+
+  # Parity: every conformance id is passed by the Node port (in one of the runs) or exempted in
+  # spec/parity/node.yaml, and the committed snapshot matches what CI proved.
+  parity:
+    needs: test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml jsonschema
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: node-conformance-*
+          path: node/conformance-report
+          merge-multiple: true
+      - run: python3 spec/tools/parity/parity.py check node --report node=node/conformance-report
+      - run: python3 spec/tools/parity/parity.py render --report node=node/conformance-report --check

@@ -155,7 +155,7 @@ registerHandlers({
   'config.env_name': (_ctx, c) => ({ env: envName(str(c.input, 'name')) }),
   'config.parse': (_ctx, c) => {
     const value = str(c.input, 'value');
-    let parsed: string | null = null;
+    let parsed: string | null;
     switch (str(c.input, 'kind')) {
       case 'mode':
         try {

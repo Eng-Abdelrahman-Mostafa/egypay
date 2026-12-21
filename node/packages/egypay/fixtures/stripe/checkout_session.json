@@ -1,0 +1,14 @@
+{
+  "id": "cs_test_fixture",
+  "object": "checkout.session",
+  "mode": "payment",
+  "status": "open",
+  "payment_status": "unpaid",
+  "amount_total": 2073,
+  "currency": "usd",
+  "client_reference_id": "pay_fixture",
+  "metadata": { "egypay_reference": "pay_fixture" },
+  "payment_intent": null,
+  "url": "https://checkout.stripe.com/c/pay/cs_test_fixture",
+  "expires_at": 1797674400
+}

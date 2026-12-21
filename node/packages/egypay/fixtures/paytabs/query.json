@@ -1,0 +1,38 @@
+{
+  "tran_ref": "TST2105900091714",
+  "cart_id": "pay_fixture",
+  "cart_description": "Order pay_fixture",
+  "cart_currency": "EGP",
+  "cart_amount": "100.00",
+  "tran_currency": "EGP",
+  "tran_total": "100.00",
+  "tran_type": "Sale",
+  "tran_class": "ECom",
+  "customer_details": {
+    "name": "Test Customer",
+    "email": "customer@example.com",
+    "phone": "01234567891",
+    "street1": "NA",
+    "city": "Cairo",
+    "state": "C",
+    "country": "EG"
+  },
+  "payment_result": {
+    "response_status": "A",
+    "response_code": "G96376",
+    "response_message": "Authorised",
+    "transaction_time": "2024-02-21T05:16:48Z"
+  },
+  "payment_info": {
+    "payment_method": "Visa",
+    "card_type": "Credit",
+    "card_scheme": "Visa",
+    "payment_description": "4111 11## #### 1111",
+    "expiryMonth": 12,
+    "expiryYear": 2030
+  },
+  "serviceId": 2,
+  "profileId": 12345,
+  "merchantId": 67890,
+  "trace": "PMNT0403.65D58A10.0001A2B3"
+}
