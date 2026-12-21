@@ -84,6 +84,22 @@ export class Database {
   constructor(knex: Knex, engine?: Engine) {
     this.knex = knex;
     this.engine = engine ?? engineOf(knex);
+    if (this.engine === 'mysql') {
+      const connection = (knex.client as { config?: { connection?: unknown } }).config?.connection;
+      const options = (typeof connection === 'object' && connection !== null ? connection : {}) as {
+        timezone?: unknown;
+        dateStrings?: unknown;
+      };
+      const zone = options.timezone;
+      if (zone !== undefined && zone !== 'local' && options.dateStrings !== true) {
+        // egypay stores UTC wall-clock timestamps; a driver that reads them in another zone
+        // would shift every time it reads back.
+        throw new EgypayError({
+          code: 'config',
+          message: 'egypay needs mysql2 with `dateStrings: true` (or the default `timezone: "local"`)',
+        });
+      }
+    }
   }
 
   /** The connection queries run on now: the current transaction on this database, or the pool. */
