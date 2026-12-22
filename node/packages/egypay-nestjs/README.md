@@ -1,5 +1,8 @@
 # egypay-nestjs
 
+[![npm](https://img.shields.io/npm/v/@eng-abdelrahman-mostafa/egypay-nestjs.svg)](https://www.npmjs.com/package/@eng-abdelrahman-mostafa/egypay-nestjs)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/blob/main/LICENSE)
+
 NestJS module for [egypay](https://www.npmjs.com/package/@eng-abdelrahman-mostafa/egypay): Egyptian and international payment
 gateways behind one interface. It provides the manager and the payment service through DI, mounts
 egypay's webhook, callback, return and status routes on the raw request body, guards the opt-in

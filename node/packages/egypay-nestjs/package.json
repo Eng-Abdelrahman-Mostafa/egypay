@@ -37,7 +37,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "egypay-nestjs": "./dist/bin.js"
+    "egypay-nestjs": "dist/bin.js"
   },
   "files": [
     "dist",

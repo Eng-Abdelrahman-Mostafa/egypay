@@ -4,6 +4,6 @@
 #
 # The Node.js port passes every core, extended and platform id, so it has no exemptions.
 implementation: node
-version: 0.1.0
+version: 0.1.1
 implements: 1.0.1
 exemptions: []
