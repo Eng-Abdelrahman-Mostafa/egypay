@@ -1,5 +1,5 @@
 {
- "impl_version": "0.1.0",
+ "impl_version": "0.1.1",
  "spec": "1.0.1",
  "operations": [
   "circuit.sequence",

@@ -13,7 +13,7 @@ as `todo`); N/A not applicable to that implementation (`extended` or `platform` 
 | Implementation | Version | Implements spec | Core | Extended | Total |
 |---|---|---|---|---|---|
 | go | 0.2.1 | 1.0.1 | 456/456 | 554/554 | 100.0% |
-| node | 0.1.0 | 1.0.1 | 456/456 | 554/554 | 100.0% |
+| node | 0.1.1 | 1.0.1 | 456/456 | 554/554 | 100.0% |
 | php | 0.2.1 | 1.0.1 | 456/456 | 554/554 | 100.0% |
 | rust | 0.3.2 | 1.0.1 | 456/456 | 554/554 | 100.0% |
 

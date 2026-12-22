@@ -1,6 +1,9 @@
 # egypay for AdonisJS
 
-AdonisJS 7 integration for [egypay](../egypay): a service provider with the `Egypay` manager in the
+[![npm](https://img.shields.io/npm/v/@eng-abdelrahman-mostafa/egypay-adonis.svg)](https://www.npmjs.com/package/@eng-abdelrahman-mostafa/egypay-adonis)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/blob/main/LICENSE)
+
+AdonisJS 7 integration for [egypay](https://www.npmjs.com/package/@eng-abdelrahman-mostafa/egypay): a service provider with the `Egypay` manager in the
 container, `config/egypay.ts`, the webhook and callback routes, Ace commands and egypay's events on the
 application's emitter. Requires Node.js 24 or later and `@adonisjs/core` 7.
 
