@@ -15,8 +15,8 @@ public static class EgypayEndpoints
     /// <c>EGYPAY_PREFIX</c>, default <c>egypay</c>): webhooks, the shared callback, the return page and
     /// the status lookup, each reading the request's raw body (webhook signatures cover the exact
     /// bytes). The routing admin routes (<c>/{prefix}/routing/…</c>) are mapped too and require the
-    /// <see cref="EgypayOptions.AdminPolicy"/> authorization policy; they answer 404 unless
-    /// <c>EGYPAY_ROUTING_ADMIN_ROUTES</c> is on. Every route answers 404 while
+    /// <see cref="EgypayOptions.AdminPolicy"/> authorization policy (so the application needs
+    /// authentication); they are mapped only when <c>EGYPAY_ROUTING_ADMIN_ROUTES</c> is on. Every route answers 404 while
     /// <c>EGYPAY_ROUTES</c> is off.
     /// </summary>
     public static RouteGroupBuilder MapEgypay(this IEndpointRouteBuilder endpoints)
@@ -29,7 +29,11 @@ public static class EgypayEndpoints
         group.MapMethods("/callback/{tenant?}", Any, Serve).WithName("egypay.callback").DisableAntiforgery();
         group.MapMethods("/return/{driver}/{tenant?}", Any, Serve).WithName("egypay.return").DisableAntiforgery();
         group.MapGet("/transactions/{reference}/{tenant?}", Serve).WithName("egypay.status");
-        group.MapMethods("/routing/{**rest}", Any, ServeAdmin).WithName("egypay.routing").RequireAuthorization(options.AdminPolicy).DisableAntiforgery();
+        if (manager.Config.Routing.AdminRoutes)
+        {
+            // Opt-in: mapped (and authorized) only when the routing admin routes are on.
+            group.MapMethods("/routing/{**rest}", Any, ServeAdmin).WithName("egypay.routing").RequireAuthorization(options.AdminPolicy).DisableAntiforgery();
+        }
         return group;
     }
 

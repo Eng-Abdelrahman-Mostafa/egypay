@@ -172,7 +172,7 @@ Amounts are `Money` values: integer minor units as a `long` and an ISO currency
 | `app.MapEgypay()` | minimal-API routes under `/{EGYPAY_PREFIX}` reading the raw request body; returns the route group for further conventions |
 | `IEgypayEventHandler<TEvent>` / `IEgypayEventHandler` | event handlers resolved from DI in a scope per event, after the transaction commits (no MediatR) |
 | `EgypayOptions.TenantOf` | the tenant a request runs as (header, host, claim…); `EgypayContext.CtxAsync()` carries it |
-| `EgypayOptions.AdminPolicy` | the authorization policy of the routing admin routes (`EgypayRoutingAdmin`, which denies everyone until you define it) |
+| `EgypayOptions.AdminPolicy` | the authorization policy of the routing admin routes, mapped only with `EGYPAY_ROUTING_ADMIN_ROUTES=true` (`EgypayRoutingAdmin`, which denies everyone until you define it; the app needs authentication) |
 | `EgypayOutboxWorker` | a hosted service that runs `egypay:outbox` and `egypay:webhooks:retry` every `OutboxInterval` (all tenants with tenancy) |
 | `AddHealthChecks().AddEgypay()` | healthy when the database answers and no migration is pending |
 | `EgypayCli.RunAsync(services, args)` | runs `egypay:*` commands, plus `egypay:migrate`, inside your app |

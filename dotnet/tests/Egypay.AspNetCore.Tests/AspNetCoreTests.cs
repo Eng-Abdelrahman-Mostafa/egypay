@@ -212,6 +212,21 @@ public sealed class AspNetCoreTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task WithoutAdminRoutesNoAuthenticationIsNeeded()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Logging.ClearProviders();
+        builder.Services.AddEgypay(o => o.Config = EgypayTest.Config());
+        await using var app = builder.Build();
+        app.MapEgypay();
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        using var admin = await app.GetTestClient().GetAsync("/egypay/routing/rules", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, admin.StatusCode);
+        await app.StopAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
     public async Task TheHealthCheckReportsTheDatabase()
     {
         var health = await _app!.Services.GetRequiredService<HealthCheckService>().CheckHealthAsync(TestContext.Current.CancellationToken);
