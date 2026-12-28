@@ -10,8 +10,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
 
 /**
- * The driver registry. Every built-in driver class ({@code <Name>Gateway} in this package) exposes
- * {@code public static Map<String, Supplier<Gateway>> constructors()}.
+ * The driver registry: the built-in drivers (each {@code <Name>Gateway} class in this package lists
+ * its names in {@code constructors()}) plus any registered at runtime.
  */
 public final class Drivers {
   private Drivers() {}
@@ -35,37 +35,23 @@ public final class Drivers {
               "paypal",
               "fake"));
 
-  private static final String[] CLASSES = {
-    "Paymob",
-    "Fawry",
-    "Kashier",
-    "Geidea",
-    "Paysky",
-    "Opay",
-    "Fawaterak",
-    "Paytabs",
-    "Xpay",
-    "Myfatoorah",
-    "Stripe",
-    "Paypal",
-    "Fake"
-  };
-
   private static final Map<String, Supplier<Gateway>> REGISTRY = load();
 
-  @SuppressWarnings("unchecked")
   private static Map<String, Supplier<Gateway>> load() {
     Map<String, Supplier<Gateway>> out = new LinkedHashMap<>();
-    for (String c : CLASSES) {
-      try {
-        Class<?> k = Class.forName(Drivers.class.getPackageName() + "." + c + "Gateway");
-        out.putAll((Map<String, Supplier<Gateway>>) k.getMethod("constructors").invoke(null));
-      } catch (ClassNotFoundException e) {
-        // not built in
-      } catch (ReflectiveOperationException e) {
-        throw new IllegalStateException("cannot load the " + c + " driver", e);
-      }
-    }
+    out.putAll(PaymobGateway.constructors());
+    out.putAll(FawryGateway.constructors());
+    out.putAll(KashierGateway.constructors());
+    out.putAll(GeideaGateway.constructors());
+    out.putAll(PayskyGateway.constructors());
+    out.putAll(OpayGateway.constructors());
+    out.putAll(FawaterakGateway.constructors());
+    out.putAll(PaytabsGateway.constructors());
+    out.putAll(XpayGateway.constructors());
+    out.putAll(MyfatoorahGateway.constructors());
+    out.putAll(StripeGateway.constructors());
+    out.putAll(PaypalGateway.constructors());
+    out.putAll(FakeGateway.constructors());
     return java.util.Collections.synchronizedMap(out);
   }
 

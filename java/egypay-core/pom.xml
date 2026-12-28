@@ -68,6 +68,15 @@
         </includes>
         <targetPath>META-INF</targetPath>
       </resource>
+      <!-- The recorded provider responses the testing helpers answer with (FakeProvider). -->
+      <resource>
+        <directory>../../spec/fixtures</directory>
+        <excludes>
+          <exclude>README.md</exclude>
+          <exclude>laravel-crypt.json</exclude>
+        </excludes>
+        <targetPath>io/github/engabdelrahmanmostafa/egypay/fixtures</targetPath>
+      </resource>
     </resources>
     <plugins>
       <plugin>
