@@ -1,6 +1,7 @@
 using Egypay.Db;
 using Egypay.Events;
 using Egypay.Migrations;
+using Egypay.Settings;
 using Egypay.Tenancy;
 using Egypay.Webhooks;
 using Microsoft.AspNetCore.Authorization;
@@ -23,7 +24,7 @@ public static class EgypayServiceCollectionExtensions
     /// policy (denying every request until the application configures it). Settings come from the
     /// <c>Egypay</c> configuration section and <c>EGYPAY_*</c> environment variables.
     /// Register <see cref="ITenantResolver"/>, <see cref="IJobDispatcher"/> or
-    /// <see cref="ICredentialsResolver"/> in DI to enable them.
+    /// <see cref="ICredentialsResolver"/> or <see cref="ISettingsProvider"/>s in DI to enable them.
     /// </summary>
     public static IServiceCollection AddEgypay(this IServiceCollection services, Action<EgypayOptions>? configure = null)
     {
@@ -85,6 +86,10 @@ public static class EgypayServiceCollectionExtensions
         if (sp.GetService<IOwnerSettings>() is { } settings)
         {
             manager.SetOwnerSettings(settings);
+        }
+        if (sp.GetServices<ISettingsProvider>().ToArray() is { Length: > 0 } providers)
+        {
+            manager.SetSettingsProviders(providers);
         }
         options.Configure?.Invoke(sp, manager);
         return manager;
