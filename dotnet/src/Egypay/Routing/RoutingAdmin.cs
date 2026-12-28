@@ -268,7 +268,7 @@ public static class RoutingAdmin
         {
             return Json.Decode(body);
         }
-        catch (System.Text.Json.JsonException error)
+        catch (Exception error) when (error is System.Text.Json.JsonException or ArgumentException or InvalidOperationException)
         {
             throw Errors.InvalidRequest($"the body is not JSON: {error.Message}");
         }
@@ -515,7 +515,7 @@ public sealed class ValidateRoutingCommand(EgypayManager manager) : ICommand
             {
                 report = await payments.ValidateRoutingRulesAsync(octx);
             }
-            catch (EgypayException error)
+            catch (Exception error) when (error is not OperationCanceledException)
             {
                 output.Error($"{EgypayCommands.ScopeLabel(key)}: {error.Message}");
                 failures++;
