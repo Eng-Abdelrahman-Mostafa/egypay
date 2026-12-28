@@ -38,6 +38,10 @@ TARGETS = [
     ("LICENSE", "java/LICENSE", "java/pom.xml"),
     ("spec/fixtures", "java/egypay-core/src/main/resources/io/github/engabdelrahmanmostafa/egypay/fixtures", "java/pom.xml"),
     ("spec/data", "java/egypay-core/src/main/resources/io/github/engabdelrahmanmostafa/egypay/data", "java/pom.xml"),
+    ("LICENSE", "dotnet/src/Egypay/LICENSE", "dotnet/src/Egypay/Egypay.csproj"),
+    ("LICENSE", "dotnet/src/Egypay.AspNetCore/LICENSE", "dotnet/src/Egypay.AspNetCore/Egypay.AspNetCore.csproj"),
+    ("spec/fixtures", "dotnet/src/Egypay/fixtures", "dotnet/src/Egypay/Egypay.csproj"),
+    ("spec/data", "dotnet/src/Egypay/data", "dotnet/src/Egypay/Egypay.csproj"),
 ]
 
 MANIFEST = "SYNCED.sha256"

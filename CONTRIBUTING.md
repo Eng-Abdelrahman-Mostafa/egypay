@@ -1,7 +1,7 @@
 # Contributing
 
 egypay is one specification ([`spec/`](spec/)) and one implementation per language
-([`rust/`](rust/), [`php/`](php/), [`go/`](go/), [`node/`](node/)), in this repository. Issues and pull requests for every
+([`rust/`](rust/), [`php/`](php/), [`go/`](go/), [`node/`](node/), [`java/`](java/), [`dotnet/`](dotnet/)), in this repository. Issues and pull requests for every
 language go here; the PHP mirror [`egypay-php`](https://github.com/Eng-Abdelrahman-Mostafa/egypay-php) is
 read-only.
 
@@ -65,6 +65,7 @@ implements:
 | Go | the tag | `egypay.SpecVersion` | `go/vX.Y.Z` (the Go toolchain's convention for a module in a subdirectory) |
 | Node.js | `node/packages/*/package.json` (the three packages share one version) | `package.json` `egypay.spec`, `SPEC_VERSION` | `node/vX.Y.Z` (published to npm, see [node/RELEASING.md](node/RELEASING.md)) |
 | Java | `java/pom.xml` (every module shares one version) | `egypay.spec` POM property, `Egypay.SPEC_VERSION` | `java/vX.Y.Z` (published to Maven Central, see [java/RELEASING.md](java/RELEASING.md)) |
+| .NET | `dotnet/Directory.Build.props` `Version` (both packages share one version) | `EgypayInfo.SpecVersion` | `dotnet/vX.Y.Z` (published to NuGet, see [dotnet/RELEASING.md](dotnet/RELEASING.md)) |
 
 The spec's major version changes when an implementation that passed it could fail the new one (a
 changed expectation, a new core id); a minor version adds extended ids or vectors for behaviour that was
@@ -72,9 +73,9 @@ already specified; a patch fixes a vector's notes or provenance.
 
 ## Pull requests
 
-- CI runs only the workflows a change touches: `rust/**` → Rust, `php/**` → PHP, `go/**` → Go, `node/**` → Node; `spec/**`
+- CI runs only the workflows a change touches: `rust/**` → Rust, `php/**` → PHP, `go/**` → Go, `node/**` → Node, `java/**` → Java, `dotnet/**` → .NET; `spec/**`
   runs every language, because a spec change is checked against all of them.
-- Run the language's formatter and linter (Rust: `cargo fmt`, `cargo clippy --all-targets --all-features`; Node: `npm run lint` and `npm run typecheck` in `node/`).
+- Run the language's formatter and linter (Rust: `cargo fmt`, `cargo clippy --all-targets --all-features`; Node: `npm run lint` and `npm run typecheck` in `node/`; Java: `./mvnw spotless:apply` in `java/`; .NET: `dotnet format` in `dotnet/`).
 - Keep `CHANGELOG.md` of the language you change up to date.
 
 ## Security

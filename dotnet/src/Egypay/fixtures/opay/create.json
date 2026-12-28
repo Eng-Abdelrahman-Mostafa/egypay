@@ -1,0 +1,18 @@
+{
+  "code": "00000",
+  "message": "SUCCESSFUL",
+  "data": {
+    "reference": "pay_fixture",
+    "orderNo": "211004140885521681",
+    "cashierUrl": "https://sandboxcashier.opaycheckout.com/apiCashier/redirect/payment/checkoutHome?orderToken=TOKEN.fixture",
+    "intentStatus": "INITIAL",
+    "amount": {
+      "total": 10000,
+      "currency": "EGP"
+    },
+    "vat": {
+      "total": 0,
+      "currency": "EGP"
+    }
+  }
+}

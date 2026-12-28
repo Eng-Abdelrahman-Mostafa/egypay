@@ -1,0 +1,48 @@
+{
+  "IsSuccess": true,
+  "Message": "Initiated Successfully!",
+  "ValidationErrors": null,
+  "Data": {
+    "PaymentMethods": [
+      {
+        "PaymentMethodId": 11,
+        "PaymentMethodAr": "أبل الدفع",
+        "PaymentMethodEn": "Apple Pay",
+        "PaymentMethodCode": "ap",
+        "IsDirectPayment": false,
+        "ServiceCharge": 0.03,
+        "TotalAmount": 100,
+        "CurrencyIso": "EGP",
+        "ImageUrl": "https://demo.myfatoorah.com/imgs/payment-methods/ap.png",
+        "IsEmbeddedSupported": true,
+        "PaymentCurrencyIso": "EGP"
+      },
+      {
+        "PaymentMethodId": 2,
+        "PaymentMethodAr": "فيزا / ماستر",
+        "PaymentMethodEn": "VISA/MASTER",
+        "PaymentMethodCode": "vm",
+        "IsDirectPayment": false,
+        "ServiceCharge": 2.5,
+        "TotalAmount": 102.5,
+        "CurrencyIso": "EGP",
+        "ImageUrl": "https://demo.myfatoorah.com/imgs/payment-methods/vm.png",
+        "IsEmbeddedSupported": true,
+        "PaymentCurrencyIso": "EGP"
+      },
+      {
+        "PaymentMethodId": 6,
+        "PaymentMethodAr": "مدى",
+        "PaymentMethodEn": "MADA",
+        "PaymentMethodCode": "md",
+        "IsDirectPayment": false,
+        "ServiceCharge": 0.5,
+        "TotalAmount": 100,
+        "CurrencyIso": "EGP",
+        "ImageUrl": "https://demo.myfatoorah.com/imgs/payment-methods/md.png",
+        "IsEmbeddedSupported": true,
+        "PaymentCurrencyIso": "EGP"
+      }
+    ]
+  }
+}

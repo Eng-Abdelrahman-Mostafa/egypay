@@ -1,0 +1,9 @@
+bin/
+obj/
+artifacts/
+conformance-report.json
+conformance-report/
+.conformance/
+*.nupkg
+*.snupkg
+TestResults/

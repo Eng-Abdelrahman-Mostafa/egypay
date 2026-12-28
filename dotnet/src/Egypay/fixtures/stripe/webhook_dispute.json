@@ -1,0 +1,20 @@
+{
+  "id": "evt_test_fixture_dispute",
+  "object": "event",
+  "api_version": "2026-12-16.endive",
+  "created": 1797674400,
+  "type": "charge.dispute.created",
+  "livemode": false,
+  "data": {
+    "object": {
+      "id": "dp_test_fixture",
+      "object": "dispute",
+      "amount": 2073,
+      "currency": "usd",
+      "charge": "ch_test_fixture",
+      "payment_intent": "pi_test_fixture",
+      "reason": "fraudulent",
+      "status": "needs_response"
+    }
+  }
+}
