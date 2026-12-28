@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Egypay/Egypay.csproj" />
+    <Project Path="src/Egypay.AspNetCore/Egypay.AspNetCore.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Egypay.Tests/Egypay.Tests.csproj" />
+    <Project Path="tests/Egypay.AspNetCore.Tests/Egypay.AspNetCore.Tests.csproj" />
   </Folder>
 </Solution>
