@@ -211,6 +211,26 @@ class DatabaseTest {
     }
   }
 
+  @ParameterizedTest
+  @EnumSource(Engine.class)
+  void jsonValuesFitJsonAndTextColumns(Engine engine) {
+    assumeTrue(TestDatabases.configured(engine));
+    try (FreshDatabase fresh = probe(engine)) {
+      Database db = fresh.database();
+      io.github.engabdelrahmanmostafa.egypay.migrations.Migrations.migrate(
+          db, io.github.engabdelrahmanmostafa.egypay.migrations.Migrations.settingsTableMigrations());
+      io.github.engabdelrahmanmostafa.egypay.json.Json payload =
+          io.github.engabdelrahmanmostafa.egypay.json.Json.obj("enabled", true, "n", 2);
+      db.insert("settings", row("group", "egypay", "name", "x", "locked", false, "payload", payload));
+      db.insert("probe", row("n", 1L, "label", payload));
+      assertEquals(
+          payload,
+          io.github.engabdelrahmanmostafa.egypay.json.JsonCodec.decode(
+              db.table("settings").first().text("payload")));
+      assertEquals("{\"enabled\":true,\"n\":2}", db.table("probe").first().text("label"));
+    }
+  }
+
   @Test
   void failuresAreClassified() {
     assertEquals(Failure.DEADLOCK, Database.failureOf(new SQLException("x", "40P01")));

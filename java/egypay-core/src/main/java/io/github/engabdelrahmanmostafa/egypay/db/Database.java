@@ -679,7 +679,12 @@ public final class Database {
   public void bind(PreparedStatement ps, Object... params) throws SQLException {
     for (int i = 0; i < params.length; i++) {
       Object v = value(params[i]);
-      if (v == null) {
+      if (engine == Engine.POSTGRES
+          && params[i] instanceof io.github.engabdelrahmanmostafa.egypay.json.Json
+          && v != null) {
+        // JSON text of unspecified type, so PostgreSQL takes it for json and text columns alike.
+        ps.setObject(i + 1, v, Types.OTHER);
+      } else if (v == null) {
         ps.setNull(i + 1, Types.NULL);
       } else if (v instanceof String s) {
         ps.setString(i + 1, s);
@@ -703,7 +708,8 @@ public final class Database {
 
   /**
    * One value as the engine stores it: an instant as UTC wall-clock text (a zone-less
-   * LocalDateTime on PostgreSQL), a boolean as 1/0 except on PostgreSQL, a Json value as its text.
+   * LocalDateTime on PostgreSQL), a boolean as 1/0 except on PostgreSQL, a Json value as its text
+   * (write json columns with Json values: PostgreSQL refuses a plain string there).
    */
   public Object value(Object value) {
     if (value == null) {
