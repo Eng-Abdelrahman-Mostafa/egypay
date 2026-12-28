@@ -15,7 +15,7 @@ namespace Egypay;
 /// breaker, the event dispatcher and (optionally) the database egypay's tables live in. Build
 /// payments with <see cref="Payments"/>.
 /// </summary>
-public sealed class EgypayManager
+public sealed partial class EgypayManager
 {
     private readonly ConcurrentDictionary<string, IGateway> _gateways = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, IGateway> _fakes = new(StringComparer.Ordinal);
@@ -34,6 +34,7 @@ public sealed class EgypayManager
     public EgypayManager(EgypayConfig? config = null)
     {
         Config = config ?? EgypayConfig.Defaults();
+        _settings = new ProviderOwnerSettings(this);
         _circuits = new Breaker((uint)Math.Clamp(Config.Routing.CircuitThreshold, 0, uint.MaxValue), TimeSpan.FromSeconds(Config.Routing.CircuitCooldown));
         foreach (var g in DriverRegistry.BuiltIn())
         {
@@ -134,7 +135,10 @@ public sealed class EgypayManager
         return this;
     }
 
-    /// <summary>Where owners' egypay settings come from (null: none).</summary>
+    /// <summary>
+    /// Where owners' egypay settings come from (null: none). By default they come from the
+    /// settings providers (see <see cref="SetSettingsProviders"/>).
+    /// </summary>
     public EgypayManager SetOwnerSettings(IOwnerSettings? settings)
     {
         _settings = settings;
