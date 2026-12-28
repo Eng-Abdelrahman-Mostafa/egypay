@@ -44,6 +44,11 @@ public enum Rounding implements Wire {
     return null;
   }
 
+  /** Whether text is a rounding mode's exact wire name. */
+  public static boolean isRounding(String text) {
+    return of(text) != null;
+  }
+
   /** Parse a wire name (surrounding whitespace ignored); an unknown name is a config error. */
   public static Rounding parse(String text) {
     String t = Fx.trimSpace(text);
