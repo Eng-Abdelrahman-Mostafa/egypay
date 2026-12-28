@@ -1,4 +1,4 @@
-using Egypay.Gateway;
+using Egypay.Routing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -76,29 +76,19 @@ public static class EgypayEndpoints
         await WriteAsync(http.Response, result);
     }
 
+    private static List<string> RoutingSegments(HttpContext http) =>
+        (http.Request.RouteValues["rest"] as string ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries).ToList();
+
     private static async Task ServeAdmin(HttpContext http)
     {
         var egypay = http.RequestServices.GetRequiredService<EgypayContext>();
         var request = await ToEgypayRequestAsync(http.Request);
         var ctx = await egypay.CtxAsync();
+        // The authorization policy admitted the user: egypay's own gate is not asked again.
         var actor = http.User.Identity?.Name is { Length: > 0 } name ? name : "admin";
-        var result = await egypay.Manager.ServeAsync(request, RoutingAdminActor.With(ctx, actor));
+        var result = egypay.Manager.Config.Routes
+            ? await RoutingAdmin.ServeAsync(egypay.Manager, request, RoutingSegments(http), ctx, actor)
+            : Http.Routes.JsonError(404, "not found");
         await WriteAsync(http.Response, result);
     }
-}
-
-/// <summary>The actor the authorization policy admitted to the routing admin routes, carried on the context.</summary>
-public static class RoutingAdminActor
-{
-    private static readonly AsyncLocal<string?> Current = new();
-
-    /// <summary>The context with the admitted actor (the routing admin's gate reads it with <see cref="Of"/>).</summary>
-    public static Ctx With(Ctx ctx, string actor)
-    {
-        Current.Value = actor;
-        return ctx;
-    }
-
-    /// <summary>The actor admitted for the current request, or null.</summary>
-    public static string? Of(Ctx ctx) => Current.Value;
 }

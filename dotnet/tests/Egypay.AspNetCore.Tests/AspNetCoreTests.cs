@@ -51,7 +51,9 @@ public sealed class AspNetCoreTests : IAsyncLifetime
 
     private EgypayManager Manager => _app!.Services.GetRequiredService<EgypayManager>();
 
-    public async ValueTask InitializeAsync()
+    public ValueTask InitializeAsync() => StartAsync(definePolicy: false);
+
+    private async ValueTask StartAsync(bool definePolicy)
     {
         Directory.CreateDirectory(_dir);
         var builder = WebApplication.CreateBuilder();
@@ -75,6 +77,10 @@ public sealed class AspNetCoreTests : IAsyncLifetime
         builder.Services.AddScoped<IEgypayEventHandler<PaymentSucceeded>, Received>();
         builder.Services.AddScoped<IEgypayEventHandler, Received>();
         builder.Services.AddHealthChecks().AddEgypay();
+        if (definePolicy)
+        {
+            builder.Services.AddAuthorizationBuilder().AddPolicy(EgypayDefaults.AdminPolicy, p => p.RequireAuthenticatedUser());
+        }
         builder.Services.AddAuthentication("Test").AddScheme<AuthenticationSchemeOptions, HeaderAuth>("Test", null);
         _app = builder.Build();
         _app.UseAuthentication();
@@ -183,6 +189,26 @@ public sealed class AspNetCoreTests : IAsyncLifetime
         using var signedIn = await Client.SendAsync(request, TestContext.Current.CancellationToken);
         // The default policy denies everyone until the application defines it.
         Assert.Equal(HttpStatusCode.Forbidden, signedIn.StatusCode);
+    }
+
+    [Fact]
+    public async Task ADefinedPolicyAdmitsTheUserToTheRoutingAdmin()
+    {
+        await _app!.StopAsync(TestContext.Current.CancellationToken);
+        await _app.DisposeAsync();
+        await StartAsync(definePolicy: true);
+        using var anonymous = await Client.GetAsync("/egypay/routing/rules", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/egypay/routing/rules");
+        request.Headers.Add("X-User", "ops");
+        using var admitted = await Client.SendAsync(request, TestContext.Current.CancellationToken);
+        var text = await admitted.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.True(admitted.StatusCode == HttpStatusCode.OK, admitted.StatusCode + " " + text);
+        using var put = new HttpRequestMessage(HttpMethod.Put, "/egypay/routing/rules/r1") { Content = new StringContent("{\"rules\":[]}", Encoding.UTF8, "application/json") };
+        put.Headers.Add("X-User", "ops");
+        using var stored = await Client.SendAsync(put, TestContext.Current.CancellationToken);
+        Assert.NotEqual(HttpStatusCode.Forbidden, stored.StatusCode);
+        Assert.NotEqual(HttpStatusCode.NotFound, stored.StatusCode);
     }
 
     [Fact]

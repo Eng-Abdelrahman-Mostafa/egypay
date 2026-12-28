@@ -203,12 +203,21 @@ commits (they never happen if it rolls back).
 
 ## Routing, failover and the payment picker
 
-Routed checkouts try gateways in order and fail over only when the previous one surely did nothing (a
-refused connection, an open circuit, a gateway that can't take the amount or method); a gateway that may
-have acted stops the route. For a two-step checkout, an intent stores the order, its options list the
-gateways and methods that can take it (with totals, surcharges and converted amounts), and executing a
-selection starts the customer's choice. Several attempts of one intent never pay it twice: a second paid
-attempt is flagged for review.
+`CheckoutRoutedAsync` tries gateways in order and fails over only when the previous one surely did nothing
+(a refused connection, an open circuit, a gateway that can't take the amount or method); a gateway that may
+have acted stops the route.
+
+```csharp
+using Egypay.Routing;
+
+var started = await payments.CheckoutRoutedAsync(request, Route.Of("paymob", "kashier", "fawry"));
+```
+
+Without a route, the scope's routing rules decide, then the owner's settings, `EGYPAY_ROUTE` and the
+default gateway. For a two-step checkout, `CreateIntentAsync` stores the order, `OptionsAsync` lists the
+gateways and methods that can take it (with totals, surcharges and converted amounts), and
+`ExecuteAsync(intent, new Selection("kashier"))` starts the customer's choice. Several attempts of one
+intent never pay it twice: a second paid attempt is flagged for review.
 
 ## Routing rules and multi-currency
 
@@ -217,7 +226,9 @@ country, method, customer and time. They come from `EGYPAY_ROUTING_RULES` (or `_
 `payment_routing_rules` table (`EGYPAY_ROUTING_RULES_TABLE=true`) and each owner's settings, merged central
 first. `egypay:routing:validate`, `egypay:routing:simulate` and `egypay:routing:export` work on them, and
 `EGYPAY_ROUTING_ADMIN_ROUTES=true` turns on the JSON admin routes, which `MapEgypay` protects with the
-admin authorization policy.
+admin authorization policy (without ASP.NET Core, install a gate with `manager.SetRoutingAdminGate`; with
+none, every request is refused). Rules sources implement `IRulesSource` (`StaticRules`, `ConfigRules`,
+`SettingsRules`, `DatabaseRules`) and are set with `manager.SetRulesSources`.
 
 A payment in another currency is converted with a locked rate (`EGYPAY_FX_RATES=USD:EGP=48.25`, or your
 own `IRateSource`), stored with both amounts, and refunded proportionally.
@@ -225,9 +236,12 @@ own `IRateSource`), stored with both amounts, and refunded proportionally.
 ## Saved cards and payouts
 
 With the `save_card` option, a gateway that charges saved cards (Kashier, Stripe and PayPal) keeps the card
-once the payment succeeds; the token is encrypted with `APP_KEY`. A card is only ever charged on its own
-gateway for its own customer. Payouts send money out, idempotent by key, and never resend a payout whose
-outcome is unknown: syncing asks the gateway instead.
+once the payment succeeds; the token is encrypted with `APP_KEY` (or `manager.SetEncrypter`).
+`SavedCardsAsync(customer)`, `ChargeSavedCardAsync(id, request)` and `DeleteSavedCardAsync(id)` use them; a
+card is only ever charged on its own gateway for its own customer.
+
+`payments.Payouts().SendAsync(gateway, new PayoutRequest(amount, method, destination, key))` sends money out, idempotent by key, and never
+resends a payout whose outcome is unknown: `SyncAsync` asks the gateway instead.
 
 ## Configuration
 
@@ -274,8 +288,13 @@ into the tenant's scope and announced there.
 
 Credentials (and the routing order) can also come from the `settings` table that
 [spatie/laravel-settings](https://github.com/spatie/laravel-settings) writes, so a PHP admin panel and a .NET
-service share one configuration, decrypting Laravel-encrypted values with `APP_KEY` and PHP-serialized
-ones. A central value marked locked can't be overridden by a tenant.
+service share one configuration: `DatabaseSettings` reads the rows, decrypting Laravel-encrypted values
+with `APP_KEY` and PHP-serialized ones, and `SettingsCredentials(provider)` turns them into each owner's
+gateway credentials. `EnvSettings` reads `EGYPAY__<NAME>` (central), `EGYPAY__LOCKED__<NAME>` and
+`EGYPAY__TENANT_<ID>__<NAME>` variables, `CachedSettings(provider)` caches any provider, and with tenancy and
+no provider registered each tenant's own egypay data is used. Register providers with
+`manager.SetSettingsProviders(...)` (or as `ISettingsProvider` services in DI). A central value marked
+locked can't be overridden by a tenant.
 
 ## Testing
 
