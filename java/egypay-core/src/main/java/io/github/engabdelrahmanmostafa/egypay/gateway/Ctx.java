@@ -111,6 +111,7 @@ public final class Ctx {
     return new Ctx(transport, clock, httpTimeout, noRetryWaits, db, Map.copyOf(next));
   }
 
+  /** The current time for this call. */
   public Instant now() {
     if (clock != null) {
       return clock.get();
