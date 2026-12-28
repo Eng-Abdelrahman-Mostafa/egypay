@@ -16,6 +16,7 @@ Rust service and a Laravel app can share one database.
 [![Rust](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/rust.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/rust.yml)
 [![Go](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/go.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/go.yml)
 [![Node](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/node.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/node.yml)
+[![.NET](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/dotnet.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/dotnet.yml)
 [![Spec](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/spec.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/spec.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -27,6 +28,7 @@ Rust service and a Laravel app can share one database.
 | [PHP](php/) | Laravel 12 / 13, PHP 8.3+ | `composer require eng-abdelrahman-mostafa/egypay` | ✓ |
 | [Go](go/) | [Laravel Go](https://go.laravel.com) 0.4, Go 1.27 | `go get github.com/eng-abdelrahman-mostafa/egypay/go` | ✓ [pkg.go.dev](https://pkg.go.dev/github.com/eng-abdelrahman-mostafa/egypay/go) |
 | [Node.js](node/) | framework-free, plus [AdonisJS 7](node/packages/egypay-adonis) and [NestJS](node/packages/egypay-nestjs) adapters; Node.js 22+ | `npm install @eng-abdelrahman-mostafa/egypay` | ✓ [npm](https://www.npmjs.com/package/@eng-abdelrahman-mostafa/egypay) |
+| [.NET](dotnet/) | framework-free, plus an [ASP.NET Core](dotnet/src/Egypay.AspNetCore) integration; .NET 10+ (SQLite, MySQL, PostgreSQL; SQL Server not supported yet) | `dotnet add package Egypay.AspNetCore` | ✓ (not yet on NuGet) |
 
 How far each one is: [spec/parity/PARITY.md](spec/parity/PARITY.md).
 

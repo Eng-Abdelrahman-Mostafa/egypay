@@ -1,0 +1,9 @@
+# The .NET implementation: .NET 10 (dotnet/), the NuGet packages Egypay and Egypay.AspNetCore. Its runner
+# (xUnit, tests/Egypay.Tests) writes one report fragment per runtime and database engine under
+# dotnet/conformance-report/.
+#
+# The .NET port passes every core, extended and platform id, so it has no exemptions.
+implementation: dotnet
+version: 0.1.0
+implements: 1.0.1
+exemptions: []

@@ -1,0 +1,41 @@
+{
+  "response": {
+    "apiOperation": "PAY",
+    "operation": "pay",
+    "currency": "EGP",
+    "result": "SUCCESS",
+    "status": "CAPTURED",
+    "authenticationStatus": "AUTHENTICATION_NOT_IN_EFFECT",
+    "amount": 100,
+    "merchantCurrency": "EGP",
+    "totalAuthorizedAmount": 100,
+    "totalCapturedAmount": 100,
+    "totalRefundedAmount": 0,
+    "authentication": {},
+    "paymentMethod": {
+      "type": "CARD",
+      "card": {
+        "cardBrand": "Mastercard",
+        "storedOnFile": "TO_BE_STORED",
+        "number": "512345******2346",
+        "nameOnCard": "John Doe",
+        "expiry": {"month": "12", "year": "25"},
+        "cardToken": "00000000-0000-4000-8000-000000000007"
+      }
+    },
+    "customer": {"reference": "01000000000"},
+    "merchantId": "MID-XXXXX-XXX",
+    "order": {"amount": 100, "currency": "EGP"},
+    "method": "card",
+    "orderId": "00000000-0000-4000-8000-000000000008",
+    "merchantOrderId": "1697457648576",
+    "orderReference": "TEST-ORD-XXXXXXXXX",
+    "interactionSource": "MOTO",
+    "transactionId": "TX-XXXXXXXXXX",
+    "transactionResponseCode": "00",
+    "transactionResponseMessage": {"en": "Approved", "ar": "تمت الموافقة"}
+  },
+  "messages": {"en": "Approved", "ar": "تمت الموافقة"},
+  "status": "SUCCESS",
+  "showCaptcha": false
+}

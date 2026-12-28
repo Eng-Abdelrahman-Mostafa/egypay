@@ -64,6 +64,7 @@ implements:
 | PHP | the tag | `composer.json` `extra.egypay.spec`, `Egypay::SPEC_VERSION` | `php/vX.Y.Z` (published to the mirror as `vX.Y.Z`) |
 | Go | the tag | `egypay.SpecVersion` | `go/vX.Y.Z` (the Go toolchain's convention for a module in a subdirectory) |
 | Node.js | `node/packages/*/package.json` (the three packages share one version) | `package.json` `egypay.spec`, `SPEC_VERSION` | `node/vX.Y.Z` (published to npm, see [node/RELEASING.md](node/RELEASING.md)) |
+| .NET | `dotnet/Directory.Build.props` `Version` (both packages share one version) | `EgypayInfo.SpecVersion` | `dotnet/vX.Y.Z` (published to NuGet, see [dotnet/RELEASING.md](dotnet/RELEASING.md)) |
 
 The spec's major version changes when an implementation that passed it could fail the new one (a
 changed expectation, a new core id); a minor version adds extended ids or vectors for behaviour that was
@@ -71,7 +72,7 @@ already specified; a patch fixes a vector's notes or provenance.
 
 ## Pull requests
 
-- CI runs only the workflows a change touches: `rust/**` → Rust, `php/**` → PHP, `go/**` → Go, `node/**` → Node; `spec/**`
+- CI runs only the workflows a change touches: `rust/**` → Rust, `php/**` → PHP, `go/**` → Go, `node/**` → Node, `dotnet/**` → .NET; `spec/**`
   runs every language, because a spec change is checked against all of them.
 - Run the language's formatter and linter (Rust: `cargo fmt`, `cargo clippy --all-targets --all-features`; Node: `npm run lint` and `npm run typecheck` in `node/`).
 - Keep `CHANGELOG.md` of the language you change up to date.
