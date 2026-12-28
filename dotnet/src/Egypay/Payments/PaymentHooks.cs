@@ -39,20 +39,16 @@ public sealed class CorePaymentHooks : IPaymentHooks
 
     public Task WithProviderCustomerAsync(Ctx ctx, string tenantId, string provider, CheckoutRequest request) => Task.CompletedTask;
 
-    public void FillRouted(object? routed, NewTransaction transaction, long? intentId)
-    {
-        if (intentId is { } id)
-        {
-            transaction.IntentId = id;
-        }
-    }
+    public void FillRouted(object? routed, NewTransaction transaction, long? intentId) =>
+        Intents.IntentFlows.FillRouted(routed, transaction, intentId);
 
     public Task KeepCardAsync(PaymentService payments, Ctx ctx, Update update, Applied result) => Task.CompletedTask;
 
     public Task LookUpCardAsync(PaymentService payments, Ctx ctx, string owner, WebhookEvent e, Driver driver, Applied result) => Task.CompletedTask;
 
-    public Task<bool> IntentAllowsCompletionAsync(Ctx ctx, PaymentTransaction payment) => Task.FromResult(true);
+    public Task<bool> IntentAllowsCompletionAsync(Ctx ctx, PaymentTransaction payment) =>
+        Intents.IntentFlows.AllowsCompletionAsync(ctx, payment);
 
     public Task<string> IntentReviewAsync(Ctx ctx, PaymentTransaction current, Update update, bool transition, PaymentStatus target, string review) =>
-        Task.FromResult(review);
+        Intents.IntentFlows.ReviewAsync(ctx, current, update, transition, target, review);
 }

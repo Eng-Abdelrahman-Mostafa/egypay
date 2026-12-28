@@ -19,6 +19,12 @@ public sealed class StartedPayment(PaymentTransaction payment, Checkout checkout
     /// <summary>The intent the payment is an attempt of (routed checkouts and the picker; set by that slice).</summary>
     public long? IntentId { get; } = intentId;
 
+    /// <summary>The intent the payment is an attempt of (routed checkouts and the picker).</summary>
+    public PaymentIntent? Intent { get; init; }
+
+    /// <summary>The gateways a routed checkout passed over before this one, in order.</summary>
+    public IReadOnlyList<Egypay.Routing.SkippedGateway> Skipped { get; init; } = [];
+
     /// <summary>What a frontend needs to continue the checkout.</summary>
     public JsonObject Frontend() => Checkout.Frontend();
 

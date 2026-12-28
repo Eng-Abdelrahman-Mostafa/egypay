@@ -12,7 +12,7 @@ namespace Egypay.Payments;
 /// voids, captures, cancellations, manual marks, reconciliation, webhooks and the outbox. It works
 /// on one scope's records (the current owner by default).
 /// </summary>
-public sealed class PaymentService(EgypayManager manager, Scope? scope = null)
+public sealed partial class PaymentService(EgypayManager manager, Scope? scope = null)
 {
     /// <summary>The manager.</summary>
     public EgypayManager Manager { get; } = manager;
