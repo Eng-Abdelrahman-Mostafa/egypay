@@ -381,3 +381,91 @@ def test_memory_database_is_shared_between_threads() -> None:
         assert to_big_int(db.scalar("SELECT COUNT(*) FROM t")) == 1
     finally:
         db.close()
+
+
+def test_update_counts_matched_rows(fresh: FreshDatabase) -> None:
+    db = fresh.database
+    db.insert("items", {"k": "same", "n": 5})
+    assert db.update("items", {"n": 5}, "k = ?", ["same"]) == 1
+
+
+def _app_connection(engine: Engine, url: str) -> object:
+    if engine == "postgres":
+        import psycopg
+
+        return psycopg.connect(url, autocommit=False)
+    import pymysql
+    from egypay.db import mysql_options
+
+    return pymysql.connect(**{**mysql_options(url), "autocommit": False})
+
+
+def test_external_non_autocommit_connection_is_the_applications(fresh: FreshDatabase) -> None:
+    """A connection outside autocommit (Django inside atomic()) belongs to the application even
+    before its first statement: egypay joins it and commits nothing."""
+    engine = fresh.database.engine
+    if engine == "sqlite":
+        pytest.skip("covered by the sqlite external tests")
+    app = _app_connection(engine, fresh.url)
+    db = Database.external(engine, lambda: app)
+    try:
+        db.transaction(lambda: db.insert("items", {"k": "joined", "j": '{"x": 1.10}'}))
+        if engine == "postgres":
+            assert db.scalar("SELECT j FROM items WHERE k = ?", ["joined"]) == '{"x": 1.10}'
+        with pytest.raises(EgypayError):
+            db.transaction(lambda: db.after_commit(lambda: None))
+        app.rollback()  # type: ignore[attr-defined]
+        assert _count(fresh.database) == 0
+    finally:
+        app.close()  # type: ignore[attr-defined]
+
+
+def test_django_atomic(tmp_path: Path) -> None:
+    pytest.importorskip("django")
+    import django
+    from django.conf import settings
+
+    if not settings.configured:
+        settings.configure(
+            DATABASES={
+                "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": str(tmp_path / "dj.sqlite")}
+            },
+            USE_TZ=True,
+        )
+        django.setup()
+    from django.db import connection, transaction
+
+    connection.ensure_connection()
+    with connection.cursor() as c:
+        c.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, k TEXT UNIQUE)")
+
+    def raw() -> object:
+        connection.ensure_connection()
+        return connection.connection
+
+    db = Database.external(
+        "sqlite", raw, on_commit=transaction.on_commit, in_transaction=lambda: connection.in_atomic_block
+    )
+    ran: list[str] = []
+
+    def keys() -> list[str]:
+        with connection.cursor() as c:
+            c.execute("SELECT k FROM items ORDER BY k")
+            return [r[0] for r in c.fetchall()]
+
+    # Rolled back by the application: nothing stays, no hook runs.
+    with pytest.raises(RuntimeError), transaction.atomic():
+        db.transaction(lambda: (db.insert("items", {"k": "a"}), db.after_commit(lambda: ran.append("a"))))
+        raise RuntimeError("app fails")
+    assert keys() == [] and ran == []
+
+    # Committed by the application: the hook runs after its commit.
+    with transaction.atomic():
+        db.transaction(lambda: (db.insert("items", {"k": "b"}), db.after_commit(lambda: ran.append("b"))))
+        assert ran == []
+    assert keys() == ["b"] and ran == ["b"]
+
+    # Outside atomic() egypay owns the transaction.
+    db.transaction(lambda: (db.insert("items", {"k": "c"}), db.after_commit(lambda: ran.append("c"))))
+    assert keys() == ["b", "c"] and ran == ["b", "c"]
+    connection.close()

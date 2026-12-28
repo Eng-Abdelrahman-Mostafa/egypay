@@ -345,8 +345,11 @@ def load_handlers() -> None:
                 continue
             try:
                 module = importlib.import_module(f"{base}.{package}.{info.name}")
-            except ImportError as error:
-                # A module whose subject isn't ported yet: its operations stay unhandled (skipped).
+            except ModuleNotFoundError as error:
+                # A module whose subject (an egypay module) isn't ported yet: its operations stay
+                # unhandled (skipped). Any other import failure is a bug and propagates.
+                if not (error.name or "").startswith("egypay"):
+                    raise
                 warnings.warn(f"conformance: {package}/{info.name} not loaded: {error}", stacklevel=1)
                 continue
             table = getattr(module, "HANDLERS", None)

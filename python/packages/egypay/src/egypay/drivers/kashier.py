@@ -698,7 +698,11 @@ class KashierGateway(BaseGateway):
         now_unix = now_ms // 1000
         if seconds > _MAX_UNIX - now_unix:
             raise err_invalid_request(f"the expiry of {seconds} seconds is out of range")
-        expire_at = _rfc3339(now_ms + seconds * 1000)
+        try:
+            expire_at = _rfc3339(now_ms + seconds * 1000)
+        except OverflowError:
+            # Before year 1 (a negative expiry): not a time Kashier can take.
+            raise err_invalid_request(f"the expiry of {seconds} seconds is out of range")
         customer: dict[str, Any] = {
             "email": request.customer.email,
             "reference": request.customer.id if request.customer.id is not None else request.reference,

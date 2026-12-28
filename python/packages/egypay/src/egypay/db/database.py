@@ -11,10 +11,11 @@ Two ways to own the connection:
 - **application-owned** (``Database.external(engine, connection, on_commit=...)``): the connection
   getter returns the application's DB-API connection for the current thread (Django:
   ``lambda: connections[alias].connection`` after ``ensure_connection()``). egypay never commits a
-  transaction it does not own: when the application already has a transaction open (detected on
-  the connection, or by the ``in_transaction`` callable you pass, e.g. Django's
-  ``connection.in_atomic_block``), egypay's transactions join it with savepoints, and after-commit
-  callbacks are handed to ``on_commit`` (Django: ``transaction.on_commit``).
+  transaction it does not own: when the application already has a transaction open (the
+  connection is not in autocommit mode or has a transaction open, or the ``in_transaction``
+  callable you pass says so, e.g. Django's ``connection.in_atomic_block``), egypay's transactions
+  join it with savepoints, and after-commit callbacks are handed to ``on_commit`` (Django:
+  ``transaction.on_commit``). Pass both callables with Django.
 
 Transactions are tracked in a context variable (:mod:`egypay.db.context`): code inside one sees
 it, provider calls inside one are refused, and a nested ``transaction()`` becomes a savepoint. A
@@ -361,6 +362,9 @@ class Session:
         text = convert_placeholders(sql, self.engine)
         args = tuple(_bind(self.engine, p) for p in params)
         cursor = self.raw.cursor()
+        if self.engine == "postgres" and not self.owned:
+            # The application's connection: keep json/jsonb as text on this cursor only.
+            _text_json(cursor)
         try:
             cursor.execute(text, args)
             rows: list[dict[str, Any]] = []
@@ -438,6 +442,20 @@ def _bind(engine: Engine, value: Any) -> Any:
     return value
 
 
+def _raw_autocommit(engine: Engine, raw: Any) -> bool:
+    """Whether the connection is in autocommit mode. A connection that isn't (Django inside
+    atomic(), or a connection the application drives itself) has its transactions owned by the
+    application, even before its first statement."""
+    if engine == "sqlite":
+        return getattr(raw, "isolation_level", None) is None
+    if engine == "postgres":
+        return bool(getattr(raw, "autocommit", True))
+    get = getattr(raw, "get_autocommit", None)
+    if callable(get):
+        return bool(get())
+    return bool(getattr(raw, "autocommit_mode", True))
+
+
 def _raw_in_transaction(engine: Engine, raw: Any) -> bool:
     if engine == "sqlite":
         return bool(getattr(raw, "in_transaction", False))
@@ -491,7 +509,8 @@ def configure_connection(engine: Engine, raw: Any, busy_timeout_ms: int = 5000) 
 
 
 def _text_json(raw: Any) -> None:
-    """Read PostgreSQL json/jsonb as text, so numbers keep their source text (JsonNumber)."""
+    """Read PostgreSQL json/jsonb as text, so numbers keep their source text (JsonNumber). raw is
+    a psycopg connection or cursor."""
     try:
         from psycopg.types.string import TextLoader
     except ImportError:  # not psycopg
@@ -515,6 +534,9 @@ def connect_sqlite(path: str, busy_timeout_ms: int = 5000) -> sqlite3.Connection
     return raw
 
 
+_FOUND_ROWS = 2  # CLIENT_FOUND_ROWS
+
+
 def mysql_options(url: str) -> dict[str, Any]:
     """PyMySQL connect() arguments from a ``mysql://user:pass@host:port/db`` URL."""
     u = urlsplit(url)
@@ -526,6 +548,8 @@ def mysql_options(url: str) -> dict[str, Any]:
         "password": unquote(u.password or ""),
         "charset": "utf8mb4",
         "autocommit": True,
+        # UPDATE counts the rows it matched, as on SQLite and PostgreSQL (and Node's mysql2).
+        "client_flag": _FOUND_ROWS,
     }
     if database:
         options["database"] = database
@@ -752,7 +776,7 @@ class Database:
     def _app_has_transaction(self, session: Session) -> bool:
         if self._app_in_transaction is not None and self._app_in_transaction():
             return True
-        return session.in_transaction()
+        return not _raw_autocommit(self.engine, session.raw) or session.in_transaction()
 
     def transaction(self, fn: Callable[[], T], *, write: bool = True) -> T:
         """Run fn in a transaction; queries made in fn join it.
@@ -868,7 +892,7 @@ class Database:
             register = on_commit if on_commit is not None else self._on_commit
             if register is not None:
                 register(lambda: _run_hooks(hooks))
-            elif not session.in_transaction():
+            elif _raw_autocommit(self.engine, session.raw) and not session.in_transaction():
                 _run_hooks(hooks)
             else:
                 raise err_config(

@@ -118,11 +118,11 @@ def _locked(db: Database, dialect: Dialect) -> Iterator[None]:
         try:
             yield
         finally:
-            try:
-                if release != "":
-                    holder.execute(release)
-            finally:
-                _quietly(holder.rollback)
+            # A failed release never hides the run's own error; the rollback ends the holder's
+            # transaction (and the advisory lock with it) and the connection closes afterwards.
+            if release != "":
+                _quietly(lambda: holder.execute(release))
+            _quietly(holder.rollback)
 
 
 @contextmanager
@@ -138,7 +138,7 @@ def _session_locked(session: Session, dialect: Dialect) -> Iterator[None]:
     try:
         yield
     finally:
-        session.execute(release)
+        _quietly(lambda: session.execute(release))
 
 
 def migrate(

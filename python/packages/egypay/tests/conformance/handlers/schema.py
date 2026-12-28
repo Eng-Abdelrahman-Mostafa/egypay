@@ -141,7 +141,13 @@ def read_schema(db: Database, engine: Engine, database: str) -> Snapshot:
                 "ORDER BY ORDINAL_POSITION",
             ):
                 columns.append(
-                    {"name": r[0], "type": r[1], "nullable": r[2] == "YES", "default": r[3], "extra": _val(r[4])}
+                    {
+                        "name": r[0],
+                        "type": r[1],
+                        "nullable": r[2] == "YES",
+                        "default": r[3],
+                        "extra": _val(r[4]),
+                    }
                 )
             for r in _rows(
                 db,
