@@ -34,7 +34,8 @@ public final class XpayVec {
                 Json.obj(
                     "payload",
                     new String(
-                        XpayGateway.signedPayload(str(input, "timestamp"), bytes(input.get("body"))),
+                        XpayGateway.signedPayload(
+                            str(input, "timestamp"), bytes(input.get("body"))),
                         StandardCharsets.UTF_8)),
             "parse_signature_header",
             input -> {
@@ -53,6 +54,7 @@ public final class XpayVec {
             input ->
                 Json.obj(
                     "status",
-                    XpayGateway.sessionStatus(str(input, "status"), str(input, "payment_status")))));
+                    XpayGateway.sessionStatus(
+                        str(input, "status"), str(input, "payment_status")))));
   }
 }

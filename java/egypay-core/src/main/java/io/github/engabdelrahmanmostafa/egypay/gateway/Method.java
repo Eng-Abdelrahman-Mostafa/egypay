@@ -94,7 +94,9 @@ public record Method(String type, String provider, String network, String value)
     return out;
   }
 
-  /** Parse a method's JSON form; IllegalArgumentException on an unknown type, provider or network. */
+  /**
+   * Parse a method's JSON form; IllegalArgumentException on an unknown type, provider or network.
+   */
   public static Method parse(Json value) {
     if (!(value instanceof Json.Obj o)) {
       throw new IllegalArgumentException("a payment method must be an object");
@@ -130,7 +132,9 @@ public record Method(String type, String provider, String network, String value)
     };
   }
 
-  /** Parse the stored string form ({@code wallet:vodafone_cash}, {@code card}); null when invalid. */
+  /**
+   * Parse the stored string form ({@code wallet:vodafone_cash}, {@code card}); null when invalid.
+   */
   public static Method parseString(String text) {
     int colon = text.indexOf(':');
     String kind = colon == -1 ? text : text.substring(0, colon);

@@ -20,8 +20,7 @@ public final class MyfatoorahVec {
         Map.of(
             "webhook_signature",
             input -> {
-              Long code =
-                  input.get("code") instanceof Json.Num n ? n.asLong().orElse(null) : null;
+              Long code = input.get("code") instanceof Json.Num n ? n.asLong().orElse(null) : null;
               if (code == null) {
                 throw new IllegalArgumentException("`input.code` must be an integer");
               }
@@ -47,7 +46,9 @@ public final class MyfatoorahVec {
                       null);
               Inquiry inquiry =
                   MyfatoorahGateway.invoiceInquiry(
-                      "myfatoorah", input.has("invoice") ? input.get("invoice") : Json.NULL, payment);
+                      "myfatoorah",
+                      input.has("invoice") ? input.get("invoice") : Json.NULL,
+                      payment);
               return Json.obj("status", inquiry.status(), "raw", inquiry.rawStatus());
             }));
   }

@@ -3,7 +3,10 @@ package io.github.engabdelrahmanmostafa.egypay.gateway;
 import io.github.engabdelrahmanmostafa.egypay.json.Json;
 import io.github.engabdelrahmanmostafa.egypay.json.JsonEncodable;
 
-/** The provider's view of a payment ({@code raw} is the provider's response, redacted). Mutable, with fluent setters. */
+/**
+ * The provider's view of a payment ({@code raw} is the provider's response, redacted). Mutable,
+ * with fluent setters.
+ */
 public final class Inquiry implements JsonEncodable {
   private Status status;
   private String rawStatus;

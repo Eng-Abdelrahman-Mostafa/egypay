@@ -12,14 +12,42 @@ public final class Redact {
 
   private static final Set<String> SENSITIVE =
       Set.of(
-          "authorization", "apikey", "secretkey", "secret", "hmac", "hmacsecret", "password",
-          "apipassword", "token", "authtoken", "paymenttoken", "clientsecret", "securekey",
-          "serverkey", "privatekey", "publickey", "cvv", "cvc", "cardnumber", "pan", "cardtoken",
-          "carddatatoken", "vendorkey", "providerkey", "signature", "securehash",
-          "messagesignature", "hashkey", "hash", "sha512", "xkashiersignature",
+          "authorization",
+          "apikey",
+          "secretkey",
+          "secret",
+          "hmac",
+          "hmacsecret",
+          "password",
+          "apipassword",
+          "token",
+          "authtoken",
+          "paymenttoken",
+          "clientsecret",
+          "securekey",
+          "serverkey",
+          "privatekey",
+          "publickey",
+          "cvv",
+          "cvc",
+          "cardnumber",
+          "pan",
+          "cardtoken",
+          "carddatatoken",
+          "vendorkey",
+          "providerkey",
+          "signature",
+          "securehash",
+          "messagesignature",
+          "hashkey",
+          "hash",
+          "sha512",
+          "xkashiersignature",
           "myfatoorahsignature");
 
-  /** Whether a key's value is always redacted (compared lower case without {@code _} and {@code -}). */
+  /**
+   * Whether a key's value is always redacted (compared lower case without {@code _} and {@code -}).
+   */
   public static boolean isSensitiveKey(String key) {
     StringBuilder sb = new StringBuilder(key.length());
     key.codePoints()

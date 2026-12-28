@@ -278,7 +278,8 @@ public final class CheckoutRequest implements JsonEncodable {
     if (!(value instanceof Json.Obj o)) {
       throw new IllegalArgumentException("a checkout request must be an object");
     }
-    String language = o.has("language") && !o.get("language").isNull() ? o.string("language") : "ar";
+    String language =
+        o.has("language") && !o.get("language").isNull() ? o.string("language") : "ar";
     if (!"ar".equals(language) && !"en".equals(language)) {
       throw new IllegalArgumentException("unknown language \"" + language + "\"");
     }

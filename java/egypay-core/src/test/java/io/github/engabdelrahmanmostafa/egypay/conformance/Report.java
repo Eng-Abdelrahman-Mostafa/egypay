@@ -25,7 +25,11 @@ public final class Report {
   public static final Path FRAGMENTS =
       System.getenv("EGYPAY_FRAGMENTS") != null
           ? Path.of(System.getenv("EGYPAY_FRAGMENTS"))
-          : Vectors.REPO.resolve("java").resolve("egypay-core").resolve("target").resolve("conformance");
+          : Vectors.REPO
+              .resolve("java")
+              .resolve("egypay-core")
+              .resolve("target")
+              .resolve("conformance");
 
   private static final TreeSet<String> PASSED = new TreeSet<>();
   private static final TreeSet<String> SCENARIOS = new TreeSet<>();
@@ -68,8 +72,7 @@ public final class Report {
   }
 
   private static void flush() {
-    Json.Obj frag =
-        Json.obj("passed", PASSED, "scenarios_passed", SCENARIOS, "failed", FAILED);
+    Json.Obj frag = Json.obj("passed", PASSED, "scenarios_passed", SCENARIOS, "failed", FAILED);
     if (operations != null) {
       frag.put("operations", operations);
     }
@@ -84,7 +87,10 @@ public final class Report {
   /** Merge the fragments into the report; returns its path. */
   public static Path write() {
     String env = System.getenv("EGYPAY_REPORT");
-    Path path = env != null && !env.isBlank() ? Path.of(env) : Vectors.REPO.resolve("java").resolve("conformance-report.json");
+    Path path =
+        env != null && !env.isBlank()
+            ? Path.of(env)
+            : Vectors.REPO.resolve("java").resolve("conformance-report.json");
     TreeSet<String> passed = new TreeSet<>();
     TreeSet<String> scenarios = new TreeSet<>();
     List<Json> failed = new ArrayList<>();
@@ -109,12 +115,18 @@ public final class Report {
     }
     Json.Obj report =
         Json.obj(
-            "impl", "java",
-            "impl_version", Egypay.VERSION,
-            "spec", specVersion(),
-            "passed", passed,
-            "failed", failed,
-            "scenarios_passed", scenarios);
+            "impl",
+            "java",
+            "impl_version",
+            Egypay.VERSION,
+            "spec",
+            specVersion(),
+            "passed",
+            passed,
+            "failed",
+            failed,
+            "scenarios_passed",
+            scenarios);
     if (ops != null) {
       report.put("operations", ops);
     }

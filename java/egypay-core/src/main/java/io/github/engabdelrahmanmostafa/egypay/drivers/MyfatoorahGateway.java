@@ -49,9 +49,9 @@ import java.util.function.Supplier;
  * MyFatoorah-Signature}.
  *
  * <p>Credentials: {@code api_key} and {@code webhook_secret}. Options: {@code country} (the live
- * host, default {@code EGY}) and {@code base_url}. The webhook signature does not cover the
- * amount, so a verified webhook only says which invoice to ask about and the payment settles from
- * the invoice inquiry. A refund is a request MyFatoorah's finance team reviews: it starts pending.
+ * host, default {@code EGY}) and {@code base_url}. The webhook signature does not cover the amount,
+ * so a verified webhook only says which invoice to ask about and the payment settles from the
+ * invoice inquiry. A refund is a request MyFatoorah's finance team reviews: it starts pending.
  */
 public final class MyfatoorahGateway extends BaseGateway {
   /** The webhook signature header. */
@@ -186,8 +186,8 @@ public final class MyfatoorahGateway extends BaseGateway {
   }
 
   /**
-   * The string a version 2 webhook is signed over: the event's fields in MyFatoorah's order,
-   * {@code Name=value} joined with {@code ,}. Null for an undocumented event code.
+   * The string a version 2 webhook is signed over: the event's fields in MyFatoorah's order, {@code
+   * Name=value} joined with {@code ,}. Null for an undocumented event code.
    */
   public static String webhookSignatureString(long code, Json data) {
     List<String> fields = signedFields(code);
@@ -202,7 +202,9 @@ public final class MyfatoorahGateway extends BaseGateway {
     return String.join(",", parts);
   }
 
-  /** The {@code MyFatoorah-Signature} of a version 2 webhook: base64(HMAC_SHA256(secret, string)). */
+  /**
+   * The {@code MyFatoorah-Signature} of a version 2 webhook: base64(HMAC_SHA256(secret, string)).
+   */
   public static String webhookSignature(String secret, long code, Json data) {
     String message = webhookSignatureString(code, data);
     if (message == null) {
@@ -364,8 +366,7 @@ public final class MyfatoorahGateway extends BaseGateway {
     String external = JsonText.text(invoice, "/ExternalIdentifier");
     if (external != null && !external.equals(payment.reference())) {
       throw EgypayException.decode(
-          driver,
-          "the invoice belongs to `" + external + "`, not `" + payment.reference() + "`");
+          driver, "the invoice belongs to `" + external + "`, not `" + payment.reference() + "`");
     }
     String rawStatus = JsonText.text(invoice, "/Status");
     if (rawStatus == null) {
@@ -474,7 +475,9 @@ public final class MyfatoorahGateway extends BaseGateway {
   /** The methods an {@code InitiatePayment} answer lists, with their service charges. */
   public static List<ProviderMethod> listedMethods(Json body, Money amount) {
     List<Json> methods =
-        JsonText.pointer(body, "/Data/PaymentMethods") instanceof Json.Arr a ? a.items() : List.of();
+        JsonText.pointer(body, "/Data/PaymentMethods") instanceof Json.Arr a
+            ? a.items()
+            : List.of();
     List<ProviderMethod> listed = new ArrayList<>();
     for (Json entry : methods) {
       String code = JsonText.text(entry, "/PaymentMethodCode");
@@ -733,7 +736,8 @@ public final class MyfatoorahGateway extends BaseGateway {
     if (!isInt(codeText)) {
       throw EgypayException.missingSignature(config.name());
     }
-    BigInteger codeBig = new BigInteger(codeText.startsWith("+") ? codeText.substring(1) : codeText);
+    BigInteger codeBig =
+        new BigInteger(codeText.startsWith("+") ? codeText.substring(1) : codeText);
     if (codeBig.compareTo(I64_MAX) > 0 || codeBig.compareTo(I64_MIN) < 0) {
       throw EgypayException.missingSignature(config.name());
     }
@@ -782,7 +786,8 @@ public final class MyfatoorahGateway extends BaseGateway {
       // Deposits, supplier KYC and recurring events are verified, then ignored.
       String c = Long.toString(code);
       event =
-          new WebhookEvent(config.name(), Status.PENDING, "event:" + c, "event:" + c + ":" + expected);
+          new WebhookEvent(
+              config.name(), Status.PENDING, "event:" + c, "event:" + c + ":" + expected);
     }
     event.raw(Redact.value(payload, config.secretValues()));
     return event;

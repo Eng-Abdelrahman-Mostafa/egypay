@@ -305,7 +305,11 @@ public final class XpayGateway extends BaseGateway {
   public Capabilities capabilities() {
     return new Capabilities(
         List.of(
-            Operation.CHECKOUT, Operation.INQUIRE, Operation.REFUND, Operation.VOID, Operation.WEBHOOK),
+            Operation.CHECKOUT,
+            Operation.INQUIRE,
+            Operation.REFUND,
+            Operation.VOID,
+            Operation.WEBHOOK),
         List.of("card", "fawry_reference", "bnpl", "apple_pay"),
         true,
         true,
@@ -439,11 +443,14 @@ public final class XpayGateway extends BaseGateway {
     String intent = payment.requireTransactionId(config.name());
     Json.Obj body =
         Json.obj(
-            "paymentIntentId", intent,
-            "amount", request.amount().minor(),
-            "reason", "requested_by_customer",
+            "paymentIntentId",
+            intent,
+            "amount",
+            request.amount().minor(),
+            "reason",
+            "requested_by_customer",
             "metadata",
-                Json.obj("reference", payment.reference(), "refund", request.refundReference()));
+            Json.obj("reference", payment.reference(), "refund", request.refundReference()));
     if (request.reason() != null) {
       body.put("description", truncate(request.reason(), 500));
     }

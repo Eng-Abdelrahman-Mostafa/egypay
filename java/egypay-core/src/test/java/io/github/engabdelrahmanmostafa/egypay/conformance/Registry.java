@@ -17,7 +17,10 @@ public final class Registry {
     Json run(Vectors.Case c) throws Exception;
   }
 
-  /** One {@code input.function} of a {@code signature.<driver>} or {@code status_map.<driver>} table. */
+  /**
+   * One {@code input.function} of a {@code signature.<driver>} or {@code status_map.<driver>}
+   * table.
+   */
   @FunctionalInterface
   public interface Func extends Function<Json.Obj, Json> {}
 

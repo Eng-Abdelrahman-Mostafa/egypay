@@ -84,7 +84,8 @@ public abstract class BaseGateway implements Gateway {
   public static ReturnOutcome defaultReturn(IncomingRequest request) {
     Map<String, String> fields = request.fields();
     String reference = null;
-    for (String key : List.of("reference", "merchantOrderId", "merchantRefNumber", "merchant_order_id")) {
+    for (String key :
+        List.of("reference", "merchantOrderId", "merchantRefNumber", "merchant_order_id")) {
       String v = fields.get(key);
       if (v != null) {
         if (!v.isEmpty()) {

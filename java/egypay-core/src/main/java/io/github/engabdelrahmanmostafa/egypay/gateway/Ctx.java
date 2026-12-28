@@ -6,10 +6,10 @@ import java.time.Instant;
 import java.util.function.Supplier;
 
 /**
- * Per-call context: the transport provider calls go through, the clock, the provider call
- * timeout, whether retries of read-only calls wait (tests skip the waits), and the database
- * egypay's tables live in for this call. Immutable; every field is optional and {@link
- * #BACKGROUND} is the production default.
+ * Per-call context: the transport provider calls go through, the clock, the provider call timeout,
+ * whether retries of read-only calls wait (tests skip the waits), and the database egypay's tables
+ * live in for this call. Immutable; every field is optional and {@link #BACKGROUND} is the
+ * production default.
  */
 public final class Ctx {
   /** The empty context. */

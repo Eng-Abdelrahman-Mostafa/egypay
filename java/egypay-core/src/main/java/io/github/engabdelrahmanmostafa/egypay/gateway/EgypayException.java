@@ -220,7 +220,8 @@ public final class EgypayException extends RuntimeException {
       case NOT_CONFIGURED ->
           "payment driver `" + b.driver + "` is not configured: `" + b.missing + "` is missing";
       case INVALID_REQUEST -> "invalid payment request: " + b.message;
-      case UNSUPPORTED -> "payment driver `" + b.driver + "` does not support `" + b.operation + "`";
+      case UNSUPPORTED ->
+          "payment driver `" + b.driver + "` does not support `" + b.operation + "`";
       case PROVIDER ->
           "payment provider `"
               + b.driver
@@ -334,7 +335,9 @@ public final class EgypayException extends RuntimeException {
     return code == Code.FX ? "fx:" + fxCode : code.wire();
   }
 
-  /** The provider may have acted: the attempt stays open and is inquired, never retried elsewhere. */
+  /**
+   * The provider may have acted: the attempt stays open and is inquired, never retried elsewhere.
+   */
   public boolean isAmbiguous() {
     return switch (code) {
       case HTTP -> connected || timeout;

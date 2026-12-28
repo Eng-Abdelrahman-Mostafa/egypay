@@ -59,7 +59,11 @@ public final class JsonCodec {
       }
       return out;
     } catch (IOException e) {
-      throw new JsonDecodeException(e instanceof com.fasterxml.jackson.core.JacksonException je ? je.getOriginalMessage() : e.getMessage(), e);
+      throw new JsonDecodeException(
+          e instanceof com.fasterxml.jackson.core.JacksonException je
+              ? je.getOriginalMessage()
+              : e.getMessage(),
+          e);
     }
   }
 

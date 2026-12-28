@@ -30,8 +30,8 @@ public final class JsonText {
   }
 
   /**
-   * A number's text the way the reference implementation prints it: integers (within i64 or u64)
-   * as they are, other numbers as the shortest float text with at least one decimal ({@code 1.0},
+   * A number's text the way the reference implementation prints it: integers (within i64 or u64) as
+   * they are, other numbers as the shortest float text with at least one decimal ({@code 1.0},
    * {@code 100.5}), in exponent form below 1e-5 or from 1e16 ({@code 1e16}, {@code 1.5e-7}).
    */
   public static String numberText(Json.Num n) {
@@ -95,7 +95,9 @@ public final class JsonText {
     return bd;
   }
 
-  /** JavaScript's {@code toExponential()} with "e+" written as "e": {@code 1e16}, {@code 1.5e-7}. */
+  /**
+   * JavaScript's {@code toExponential()} with "e+" written as "e": {@code 1e16}, {@code 1.5e-7}.
+   */
   private static String exponential(double f) {
     BigDecimal bd = new BigDecimal(Double.toString(f)).stripTrailingZeros();
     String digits = bd.unscaledValue().abs().toString();
@@ -124,7 +126,9 @@ public final class JsonText {
     for (String raw : path.substring(1).split("/", -1)) {
       String token = raw.replace("~1", "/").replace("~0", "~");
       if (current instanceof Json.Arr a) {
-        if (!isInteger(token) || token.startsWith("-") || (token.length() > 1 && token.charAt(0) == '0')) {
+        if (!isInteger(token)
+            || token.startsWith("-")
+            || (token.length() > 1 && token.charAt(0) == '0')) {
           return null;
         }
         int index;
@@ -177,7 +181,9 @@ public final class JsonText {
     return null;
   }
 
-  /** Any value as text: strings as they are, null as "", numbers as their text, the rest as JSON. */
+  /**
+   * Any value as text: strings as they are, null as "", numbers as their text, the rest as JSON.
+   */
   public static String valueText(Json value) {
     if (value == null) {
       return "";

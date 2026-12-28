@@ -140,7 +140,10 @@ public final class Http {
       } catch (TransportException te) {
         lastErr =
             EgypayException.http(
-                driver, Redact.text(String.valueOf(te.getMessage()), secrets), te.timeout(), te.connected());
+                driver,
+                Redact.text(String.valueOf(te.getMessage()), secrets),
+                te.timeout(),
+                te.connected());
         continue;
       } catch (RuntimeException e) {
         lastErr =

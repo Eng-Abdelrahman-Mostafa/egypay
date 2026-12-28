@@ -30,7 +30,10 @@ public final class Scope {
     return new Scope(Kind.TENANT, id);
   }
 
-  /** Parse {@code central}, {@code current} (or empty) or {@code tenant:<id>}; config error otherwise. */
+  /**
+   * Parse {@code central}, {@code current} (or empty) or {@code tenant:<id>}; config error
+   * otherwise.
+   */
   public static Scope parse(String value) {
     String v = value.trim();
     if (v.equals("central")) {
@@ -68,7 +71,9 @@ public final class Scope {
 
   @Override
   public String toString() {
-    return kind == Kind.TENANT ? "tenant:" + tenant : kind.name().toLowerCase(java.util.Locale.ROOT);
+    return kind == Kind.TENANT
+        ? "tenant:" + tenant
+        : kind.name().toLowerCase(java.util.Locale.ROOT);
   }
 
   @Override

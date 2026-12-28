@@ -34,7 +34,10 @@ public final class HttpKeyStore implements KeyStore {
     this.perMinute = perMinute;
     this.timeout = timeout;
     this.client =
-        HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).connectTimeout(timeout).build();
+        HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .connectTimeout(timeout)
+            .build();
   }
 
   @Override
@@ -67,7 +70,8 @@ public final class HttpKeyStore implements KeyStore {
           driver, "fetching the signing certificate failed: " + e.getMessage(), false, false);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw EgypayException.http(driver, "fetching the signing certificate was interrupted", false, false);
+      throw EgypayException.http(
+          driver, "fetching the signing certificate was interrupted", false, false);
     }
     if (res.statusCode() < 200 || res.statusCode() >= 300) {
       throw EgypayException.http(

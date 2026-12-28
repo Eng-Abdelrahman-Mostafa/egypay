@@ -26,7 +26,8 @@ public record Money(long minor, String currency) implements JsonEncodable {
   /** A currency code, validated (three ASCII letters) and upper-cased; invalid_request when not. */
   public static String parseCurrency(String code) {
     String t = code.trim();
-    if (t.length() != 3 || !t.chars().allMatch(c -> (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))) {
+    if (t.length() != 3
+        || !t.chars().allMatch(c -> (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))) {
       throw EgypayException.invalidRequest("`" + code + "` is not an ISO 4217 currency code");
     }
     return t.toUpperCase(java.util.Locale.ROOT);
@@ -36,8 +37,22 @@ public record Money(long minor, String currency) implements JsonEncodable {
   public static int exponent(String currency) {
     return switch (currency) {
       case "BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND" -> 3;
-      case "BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "VND",
-          "VUV", "XAF", "XOF", "XPF" ->
+      case "BIF",
+          "CLP",
+          "DJF",
+          "GNF",
+          "ISK",
+          "JPY",
+          "KMF",
+          "KRW",
+          "PYG",
+          "RWF",
+          "UGX",
+          "VND",
+          "VUV",
+          "XAF",
+          "XOF",
+          "XPF" ->
           0;
       default -> 2;
     };
@@ -105,7 +120,8 @@ public record Money(long minor, String currency) implements JsonEncodable {
   }
 
   private static EgypayException invalidAmount(String amount, String currency) {
-    return EgypayException.invalidRequest("`" + amount + "` is not a valid " + currency + " amount");
+    return EgypayException.invalidRequest(
+        "`" + amount + "` is not a valid " + currency + " amount");
   }
 
   private static boolean digits(String s) {
@@ -176,7 +192,8 @@ public record Money(long minor, String currency) implements JsonEncodable {
   /** The sum of two amounts of one currency. */
   public Money plus(Money other) {
     if (!currency.equals(other.currency)) {
-      throw EgypayException.invalidRequest("cannot combine " + currency + " with " + other.currency);
+      throw EgypayException.invalidRequest(
+          "cannot combine " + currency + " with " + other.currency);
     }
     try {
       return new Money(Math.addExact(minor, other.minor), currency);
@@ -188,7 +205,8 @@ public record Money(long minor, String currency) implements JsonEncodable {
   /** The difference of two amounts of one currency. */
   public Money minus(Money other) {
     if (!currency.equals(other.currency)) {
-      throw EgypayException.invalidRequest("cannot combine " + currency + " with " + other.currency);
+      throw EgypayException.invalidRequest(
+          "cannot combine " + currency + " with " + other.currency);
     }
     try {
       return new Money(Math.subtractExact(minor, other.minor), currency);

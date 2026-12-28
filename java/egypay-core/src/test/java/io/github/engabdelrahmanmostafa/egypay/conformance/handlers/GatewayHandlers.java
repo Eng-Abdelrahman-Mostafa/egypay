@@ -70,7 +70,8 @@ public final class GatewayHandlers {
 
   /** An incoming request from its vector form. */
   public static IncomingRequest incoming(Json.Obj value) {
-    byte[] body = value.has("body") && !value.get("body").isNull() ? bytes(value.get("body")) : new byte[0];
+    byte[] body =
+        value.has("body") && !value.get("body").isNull() ? bytes(value.get("body")) : new byte[0];
     IncomingRequest r = IncomingRequest.post(body);
     if (value.string("method") != null) {
       r.method(value.string("method"));
@@ -100,7 +101,8 @@ public final class GatewayHandlers {
 
   public static RefundRequest refundFromVector(Json value) {
     Json.Obj v = value instanceof Json.Obj o ? o : Json.obj();
-    return new RefundRequest(money(v.get("amount")), v.string("reason"), v.string("refund_reference", ""));
+    return new RefundRequest(
+        money(v.get("amount")), v.string("reason"), v.string("refund_reference", ""));
   }
 
   public static CardToken cardFromVector(Json value) {
@@ -137,7 +139,8 @@ public final class GatewayHandlers {
     return Json.obj(
         "name", g.name(),
         "config_keys",
-            Json.obj("secrets", keys.secrets(), "options", keys.options(), "required", keys.required()),
+            Json.obj(
+                "secrets", keys.secrets(), "options", keys.options(), "required", keys.required()),
         "capabilities", caps,
         "webhook_tolerance", Long.toString(g.webhookTolerance()),
         "webhook_ack",
@@ -198,7 +201,8 @@ public final class GatewayHandlers {
           for (Map.Entry<String, Json> e : obj(input, "certificates").entries()) {
             keys.set(e.getKey(), Vectors.fixture(e.getValue().asString()));
           }
-          return resultJson(() -> g.verifyWebhook(timed, config, incoming(obj(input, "request")), keys));
+          return resultJson(
+              () -> g.verifyWebhook(timed, config, incoming(obj(input, "request")), keys));
         }
       case "gateway.verify_return":
         return resultJson(() -> g.verifyReturn(timed, config, incoming(obj(input, "request"))));
@@ -210,7 +214,8 @@ public final class GatewayHandlers {
     Json.Obj out =
         switch (op) {
           case "gateway.checkout" ->
-              resultJson(() -> g.checkout(ctx, config, CheckoutRequest.parse(input.get("request"))));
+              resultJson(
+                  () -> g.checkout(ctx, config, CheckoutRequest.parse(input.get("request"))));
           case "gateway.inquire" ->
               resultJson(() -> g.inquire(ctx, config, paymentFromVector(input.get("payment"))));
           case "gateway.refund" ->
@@ -227,7 +232,10 @@ public final class GatewayHandlers {
               resultJson(
                   () ->
                       g.capture(
-                          ctx, config, paymentFromVector(input.get("payment")), money(input.get("amount"))));
+                          ctx,
+                          config,
+                          paymentFromVector(input.get("payment")),
+                          money(input.get("amount"))));
           case "gateway.cancel" ->
               resultJson(() -> g.cancel(ctx, config, paymentFromVector(input.get("payment"))));
           case "gateway.complete" ->

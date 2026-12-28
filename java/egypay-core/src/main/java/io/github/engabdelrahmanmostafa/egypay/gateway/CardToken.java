@@ -3,7 +3,10 @@ package io.github.engabdelrahmanmostafa.egypay.gateway;
 import io.github.engabdelrahmanmostafa.egypay.json.Json;
 import io.github.engabdelrahmanmostafa.egypay.json.JsonEncodable;
 
-/** A card (or other instrument) a provider saved for later charges; the token is a secret, stored encrypted. Mutable, with fluent setters. */
+/**
+ * A card (or other instrument) a provider saved for later charges; the token is a secret, stored
+ * encrypted. Mutable, with fluent setters.
+ */
 public final class CardToken implements JsonEncodable {
   private String token;
   private String lastFour;

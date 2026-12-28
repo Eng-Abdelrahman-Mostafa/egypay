@@ -36,8 +36,12 @@ public final class CoreHandlers {
       case "unsupported" -> EgypayException.unsupported(driver, "refund");
       case "provider" ->
           EgypayException.provider(
-              driver, v.string("status") != null ? Integer.parseInt(v.string("status")) : 0, "", "refused");
-      case "http" -> EgypayException.http(driver, "unreachable", v.isTrue("timeout"), v.isTrue("connected"));
+              driver,
+              v.string("status") != null ? Integer.parseInt(v.string("status")) : 0,
+              "",
+              "refused");
+      case "http" ->
+          EgypayException.http(driver, "unreachable", v.isTrue("timeout"), v.isTrue("connected"));
       case "circuit_open" -> EgypayException.circuitOpen(driver);
       case "unavailable" -> EgypayException.unavailable(driver, "off");
       case "decode" -> EgypayException.decode(driver, "not JSON");
@@ -54,7 +58,10 @@ public final class CoreHandlers {
       case "no_gateway" -> EgypayException.noGateway();
       case "framework" -> EgypayException.framework("boom");
       case "database" ->
-          EgypayException.builder(Code.DATABASE).message("boom").retryable(v.isTrue("retryable")).build();
+          EgypayException.builder(Code.DATABASE)
+              .message("boom")
+              .retryable(v.isTrue("retryable"))
+              .build();
       default -> throw new IllegalArgumentException("unknown error code " + str(v, "code"));
     };
   }
@@ -71,16 +78,20 @@ public final class CoreHandlers {
           }
           Integer n = Money.numeric(code);
           return Json.obj(
-              "code", code,
-              "exponent", Integer.toString(Money.exponent(code)),
-              "numeric", n == null ? null : String.format("%03d", n));
+              "code",
+              code,
+              "exponent",
+              Integer.toString(Money.exponent(code)),
+              "numeric",
+              n == null ? null : String.format("%03d", n));
         });
     Registry.register(
         "money.from_decimal",
         c -> {
           String currency = Money.parseCurrency(str(c.input(), "currency"));
           try {
-            return Json.obj("result", moneyJson(Money.fromDecimal(str(c.input(), "amount"), currency)));
+            return Json.obj(
+                "result", moneyJson(Money.fromDecimal(str(c.input(), "amount"), currency)));
           } catch (EgypayException e) {
             return errorJson(e);
           }
@@ -92,12 +103,14 @@ public final class CoreHandlers {
         c ->
             Json.obj(
                 "allowed",
-                Status.parse(str(c.input(), "from")).canTransitionTo(Status.parse(str(c.input(), "to")))));
+                Status.parse(str(c.input(), "from"))
+                    .canTransitionTo(Status.parse(str(c.input(), "to")))));
     Registry.register(
         "status.flags",
         c -> {
           Status s = Status.parse(str(c.input(), "status"));
-          return Json.obj("is_paid", s.isPaid(), "is_open", s.isOpen(), "is_unsuccessful", s.isUnsuccessful());
+          return Json.obj(
+              "is_paid", s.isPaid(), "is_open", s.isOpen(), "is_unsuccessful", s.isUnsuccessful());
         });
     Registry.register(
         "error.classify",
@@ -132,8 +145,10 @@ public final class CoreHandlers {
           String text = c.input().string("text");
           Json value = c.input().has("value") ? c.input().get("value") : Json.NULL;
           return Json.obj(
-              "value", Redact.value(value, secrets),
-              "text", text == null ? null : Redact.text(text, secrets));
+              "value",
+              Redact.value(value, secrets),
+              "text",
+              text == null ? null : Redact.text(text, secrets));
         });
     Registry.register(
         "secret.is_sensitive_key",
@@ -170,20 +185,34 @@ public final class CoreHandlers {
         c -> {
           Json.Obj i = c.input();
           return switch (str(i, "function")) {
-            case "hmac_sha256_hex" -> Json.obj("output", Signatures.hmacSha256Hex(bytes(i.get("key")), bytes(i.get("message"))));
+            case "hmac_sha256_hex" ->
+                Json.obj(
+                    "output",
+                    Signatures.hmacSha256Hex(bytes(i.get("key")), bytes(i.get("message"))));
             case "hmac_sha256_base64" ->
-                Json.obj("output", Signatures.hmacSha256Base64(bytes(i.get("key")), bytes(i.get("message"))));
-            case "hmac_sha512_hex" -> Json.obj("output", Signatures.hmacSha512Hex(bytes(i.get("key")), bytes(i.get("message"))));
+                Json.obj(
+                    "output",
+                    Signatures.hmacSha256Base64(bytes(i.get("key")), bytes(i.get("message"))));
+            case "hmac_sha512_hex" ->
+                Json.obj(
+                    "output",
+                    Signatures.hmacSha512Hex(bytes(i.get("key")), bytes(i.get("message"))));
             case "hmac_sha3_512_hex" ->
-                Json.obj("output", Signatures.hmacSha3512Hex(bytes(i.get("key")), bytes(i.get("message"))));
+                Json.obj(
+                    "output",
+                    Signatures.hmacSha3512Hex(bytes(i.get("key")), bytes(i.get("message"))));
             case "sha256_hex" -> Json.obj("output", Signatures.sha256Hex(bytes(i.get("message"))));
             case "hex_eq" -> Json.obj("equal", Signatures.hexEq(str(i, "left"), str(i, "right")));
-            case "exact_eq" -> Json.obj("equal", Signatures.exactEq(str(i, "left"), str(i, "right")));
+            case "exact_eq" ->
+                Json.obj("equal", Signatures.exactEq(str(i, "left"), str(i, "right")));
             case "constant_time_eq" ->
-                Json.obj("equal", Signatures.constantTimeEq(bytes(i.get("left")), bytes(i.get("right"))));
+                Json.obj(
+                    "equal",
+                    Signatures.constantTimeEq(bytes(i.get("left")), bytes(i.get("right"))));
             case "rfc3986" -> Json.obj("output", Signatures.rfc3986(str(i, "text")));
             case "php_urlencode" -> Json.obj("output", Signatures.phpUrlEncode(str(i, "text")));
-            default -> throw new IllegalArgumentException("unknown primitive " + str(i, "function"));
+            default ->
+                throw new IllegalArgumentException("unknown primitive " + str(i, "function"));
           };
         });
   }

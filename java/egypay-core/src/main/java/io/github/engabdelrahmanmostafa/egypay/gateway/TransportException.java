@@ -1,8 +1,8 @@
 package io.github.engabdelrahmanmostafa.egypay.gateway;
 
 /**
- * A request that got no answer: refused, DNS, timeout, reset. {@code connected}: the connection
- * was established, so the provider may have acted.
+ * A request that got no answer: refused, DNS, timeout, reset. {@code connected}: the connection was
+ * established, so the provider may have acted.
  */
 public final class TransportException extends Exception {
   private static final long serialVersionUID = 1L;

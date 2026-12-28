@@ -37,8 +37,8 @@ public interface Gateway {
   WebhookEvent parseWebhook(Ctx ctx, DriverConfig config, IncomingRequest request);
 
   /**
-   * Verify a webhook with I/O when the driver needs it (PayPal fetches its certificate); by
-   * default the same as {@link #parseWebhook}.
+   * Verify a webhook with I/O when the driver needs it (PayPal fetches its certificate); by default
+   * the same as {@link #parseWebhook}.
    */
   default WebhookEvent verifyWebhook(
       Ctx ctx, DriverConfig config, IncomingRequest request, KeyStore keys) {

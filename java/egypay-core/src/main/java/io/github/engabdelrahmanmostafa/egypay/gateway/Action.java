@@ -157,7 +157,10 @@ public sealed interface Action extends JsonEncodable
       case "lightbox" -> new Lightbox(o.string("script_url", ""), o.objectOrEmpty("params"));
       case "reference_code" ->
           new ReferenceCode(
-              o.string("code", ""), o.string("network", ""), o.string("expires_at"), o.string("qr_code"));
+              o.string("code", ""),
+              o.string("network", ""),
+              o.string("expires_at"),
+              o.string("qr_code"));
       case "await_approval" -> new AwaitApproval(o.string("channel", ""), o.string("qr_code"));
       default -> throw new IllegalArgumentException("unknown checkout action \"" + type + "\"");
     };

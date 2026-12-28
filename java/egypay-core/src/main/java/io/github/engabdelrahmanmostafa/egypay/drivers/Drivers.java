@@ -20,12 +20,35 @@ public final class Drivers {
   private static final List<String> NAMES =
       new CopyOnWriteArrayList<>(
           List.of(
-              "paymob", "paymob_legacy", "fawry", "kashier", "geidea", "paysky", "opay",
-              "fawaterak", "paytabs", "xpay", "myfatoorah", "stripe", "paypal", "fake"));
+              "paymob",
+              "paymob_legacy",
+              "fawry",
+              "kashier",
+              "geidea",
+              "paysky",
+              "opay",
+              "fawaterak",
+              "paytabs",
+              "xpay",
+              "myfatoorah",
+              "stripe",
+              "paypal",
+              "fake"));
 
   private static final String[] CLASSES = {
-    "Paymob", "Fawry", "Kashier", "Geidea", "Paysky", "Opay", "Fawaterak", "Paytabs", "Xpay",
-    "Myfatoorah", "Stripe", "Paypal", "Fake"
+    "Paymob",
+    "Fawry",
+    "Kashier",
+    "Geidea",
+    "Paysky",
+    "Opay",
+    "Fawaterak",
+    "Paytabs",
+    "Xpay",
+    "Myfatoorah",
+    "Stripe",
+    "Paypal",
+    "Fake"
   };
 
   private static final Map<String, Supplier<Gateway>> REGISTRY = load();

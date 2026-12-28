@@ -261,7 +261,9 @@ public final class DriverConfig implements JsonEncodable {
     return out;
   }
 
-  /** A gateway name's environment segment: upper-case letters and digits, anything else {@code _}. */
+  /**
+   * A gateway name's environment segment: upper-case letters and digits, anything else {@code _}.
+   */
   public static String envName(String name) {
     StringBuilder out = new StringBuilder();
     name.codePoints()

@@ -3,7 +3,11 @@ package io.github.engabdelrahmanmostafa.egypay.gateway;
 import io.github.engabdelrahmanmostafa.egypay.json.Json;
 import io.github.engabdelrahmanmostafa.egypay.json.JsonEncodable;
 
-/** A verified webhook, normalised. {@code kind} is payment, refund, void or dispute; {@code eventKey} is unique to this event at this provider (replays share it). Mutable, with fluent setters. */
+/**
+ * A verified webhook, normalised. {@code kind} is payment, refund, void or dispute; {@code
+ * eventKey} is unique to this event at this provider (replays share it). Mutable, with fluent
+ * setters.
+ */
 public final class WebhookEvent implements JsonEncodable {
   private String provider;
   private String kind = "payment";

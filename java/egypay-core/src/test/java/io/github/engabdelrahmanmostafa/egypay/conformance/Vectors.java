@@ -204,7 +204,8 @@ public final class Vectors {
     switch (e.code()) {
       case NOT_CONFIGURED -> out.put("missing", e.missing());
       case UNSUPPORTED -> out.put("operation", e.operation());
-      case PROVIDER -> out.put("status", e.status() != 0 ? Json.str(Integer.toString(e.status())) : Json.NULL);
+      case PROVIDER ->
+          out.put("status", e.status() != 0 ? Json.str(Integer.toString(e.status())) : Json.NULL);
       default -> {}
     }
     return out;
@@ -286,14 +287,17 @@ public final class Vectors {
     Map<String, String> out = new LinkedHashMap<>();
     for (Map.Entry<String, Json> e : obj(input, key).entries()) {
       if (!(e.getValue() instanceof Json.Str s)) {
-        throw new IllegalArgumentException("`input." + key + "." + e.getKey() + "` must be a string");
+        throw new IllegalArgumentException(
+            "`input." + key + "." + e.getKey() + "` must be a string");
       }
       out.put(e.getKey(), s.value());
     }
     return out;
   }
 
-  /** A string result with a signature when the input has a key, like the drivers' signing helpers. */
+  /**
+   * A string result with a signature when the input has a key, like the drivers' signing helpers.
+   */
   public static Json.Obj signed(
       String message, Json.Obj input, java.util.function.BinaryOperator<String> sign) {
     Json.Obj out = Json.obj("message", message);

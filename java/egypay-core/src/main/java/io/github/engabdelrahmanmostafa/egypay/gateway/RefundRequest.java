@@ -1,8 +1,8 @@
 package io.github.engabdelrahmanmostafa.egypay.gateway;
 
 /**
- * A refund (or void, or capture) request. {@code refundReference} is the refund's idempotency
- * key, unique per payment.
+ * A refund (or void, or capture) request. {@code refundReference} is the refund's idempotency key,
+ * unique per payment.
  */
 public record RefundRequest(Money amount, String reason, String refundReference) {
 

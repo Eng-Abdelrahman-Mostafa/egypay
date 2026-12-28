@@ -51,7 +51,11 @@ public final class FakeTransport implements Transport {
           body = JsonCodec.encodeBytes(r.has("json") ? r.get("json") : Json.NULL);
         }
         Long status = r.has("status") ? JsonText.toLong(r.get("status")) : null;
-        f.responses.add(new Canned(pattern(Vectors.str(r, "pattern")), status == null ? 200 : status.intValue(), body));
+        f.responses.add(
+            new Canned(
+                pattern(Vectors.str(r, "pattern")),
+                status == null ? 200 : status.intValue(),
+                body));
       }
     }
     return f;
