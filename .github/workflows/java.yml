@@ -30,6 +30,11 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+      - name: Cache the Maven distribution of the wrapper
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('java/.mvn/wrapper/maven-wrapper.properties') }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -82,6 +87,11 @@ jobs:
           distribution: temurin
           java-version: ${{ matrix.java }}
           cache: maven
+      - name: Cache the Maven distribution of the wrapper
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('java/.mvn/wrapper/maven-wrapper.properties') }}
       - name: Select the engine
         run: |
           if [ "${{ matrix.engine }}" = mysql ]; then
