@@ -37,8 +37,8 @@ jobs:
         working-directory: .
         run: python3 spec/tools/sync.py --check
       - run: ./mvnw -B -ntp spotless:check
-      - name: Compile (-Xlint:all -Werror), javadoc and sources jars
-        run: ./mvnw -B -ntp -DskipTests -Dspotless.check.skip=true install javadoc:jar source:jar-no-fork
+      - name: Compile (-Xlint:all -Werror) and build the release jars (sources, javadoc) without signing
+        run: ./mvnw -B -ntp -Prelease -Dgpg.skip -DskipTests -Dspotless.check.skip=true verify
 
   # Every test, the conformance vectors and the scenarios, once per JDK and database engine. Each
   # run writes its conformance report fragment; SQLite always runs, the server engines run their
