@@ -486,6 +486,19 @@ public static class Paymob
         return OperationResultOf(http, response, payment.Amount);
     }
 
+    /// <summary>A completed task with the result, or a faulted one with the egypay error.</summary>
+    internal static Task<T> Run<T>(Func<T> parse)
+    {
+        try
+        {
+            return Task.FromResult(parse());
+        }
+        catch (EgypayException error)
+        {
+            return Task.FromException<T>(error);
+        }
+    }
+
     internal static Capabilities CapabilitiesOf(bool legacy) => new()
     {
         Operations = [Operation.Checkout, Operation.Inquire, Operation.Refund, Operation.Void, Operation.Webhook, Operation.Return],

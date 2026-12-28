@@ -79,8 +79,8 @@ public sealed class PaymobGateway : GatewayBase
         Paymob.VoidTransactionAsync(ctx, config, payment, authInBody: false);
 
     public override Task<WebhookEvent> ParseWebhookAsync(Ctx ctx, DriverConfig config, IncomingRequest request) =>
-        Task.FromResult(Paymob.ParseTransactionCallback(config, request));
+        Paymob.Run(() => Paymob.ParseTransactionCallback(config, request));
 
     public override Task<ReturnOutcome> VerifyReturnAsync(Ctx ctx, DriverConfig config, IncomingRequest request) =>
-        Task.FromResult(Paymob.ParseReturn(config, request));
+        Paymob.Run(() => Paymob.ParseReturn(config, request));
 }
