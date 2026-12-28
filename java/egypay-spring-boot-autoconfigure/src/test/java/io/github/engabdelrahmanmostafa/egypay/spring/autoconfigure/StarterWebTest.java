@@ -218,8 +218,9 @@ class StarterWebTest {
     byte[] body = paidJson(reference);
     assertEquals(200, postJsonWebhook(body, fakeSignature(body)).statusCode());
     assertEquals(Status.PAID, payments.find(reference).status());
-    waitFor(() -> events.succeeded(reference) == 1);
-    assertTrue(outbox.delivered() >= 1);
+    // The scheduler counts the delivery once its run returns, just after the listener saw it.
+    waitFor(() -> events.succeeded(reference) == 1 && outbox.delivered() >= 1);
+    assertEquals(1, events.succeeded(reference));
   }
 
   @Test
