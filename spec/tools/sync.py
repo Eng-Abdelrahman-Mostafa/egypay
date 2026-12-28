@@ -35,6 +35,8 @@ TARGETS = [
     ("LICENSE", "node/packages/egypay-nestjs/LICENSE", "node/packages/egypay-nestjs/package.json"),
     ("spec/fixtures", "node/packages/egypay/fixtures", "node/packages/egypay/package.json"),
     ("spec/data", "node/packages/egypay/data", "node/packages/egypay/package.json"),
+    ("LICENSE", "java/LICENSE", "java/pom.xml"),
+    ("spec/data", "java/egypay-core/src/main/resources/io/github/engabdelrahmanmostafa/egypay/data", "java/pom.xml"),
 ]
 
 MANIFEST = "SYNCED.sha256"

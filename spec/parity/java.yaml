@@ -1,0 +1,9 @@
+# The Java implementation: Java 21+, Maven (java/), the artifacts io.github.eng-abdelrahman-mostafa:egypay-core,
+# egypay-spring-boot-autoconfigure and egypay-spring-boot-starter. Its runner (JUnit 5) writes
+# java/conformance-report.json (or, in CI, one fragment per JDK and database engine under java/conformance-report/).
+#
+# The Java port passes every core, extended and platform id, so it has no exemptions.
+implementation: java
+version: 0.1.0
+implements: 1.0.1
+exemptions: []
