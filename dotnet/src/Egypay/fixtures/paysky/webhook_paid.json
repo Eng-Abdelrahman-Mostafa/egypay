@@ -1,0 +1,16 @@
+{
+  "Amount": "10000",
+  "Currency": "818",
+  "PaidThrough": "Card",
+  "TerminalId": "84949616",
+  "MerchantId": "45374",
+  "DateTimeLocalTrxn": "20240221051648",
+  "ActionCode": "00",
+  "Message": "Approved",
+  "MerchantReference": "pay_fixture",
+  "SystemReference": "405205123456",
+  "NetworkReference": "405205123456",
+  "TxnType": "1",
+  "PayerAccount": "411111******1111",
+  "PayerName": "TEST CARD"
+}

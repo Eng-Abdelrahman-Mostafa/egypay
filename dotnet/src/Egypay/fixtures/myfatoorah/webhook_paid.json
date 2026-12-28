@@ -1,0 +1,61 @@
+{
+  "Event": {
+    "Code": 1,
+    "Name": "PAYMENT_STATUS_CHANGED",
+    "CountryIsoCode": "EGY",
+    "CreationDate": "2026-10-29T20:11:10.3670000Z",
+    "Reference": "WH-1137282"
+  },
+  "Data": {
+    "Invoice": {
+      "Id": "7323798",
+      "Status": "PAID",
+      "Reference": "2026008310",
+      "CreationDate": "2026-10-29T20:11:07.7495486Z",
+      "ExpirationDate": "2027-03-28T20:11:07.7495486Z",
+      "UserDefinedField": "",
+      "ExternalIdentifier": "pay_fixture",
+      "MetaData": null
+    },
+    "Transaction": {
+      "Id": "166166",
+      "Status": "SUCCESS",
+      "PaymentMethod": "VISA/MASTER",
+      "PaymentId": "07077323798392274173",
+      "ReferenceId": "630220165146",
+      "TrackId": "29-10-2026_3922741",
+      "AuthorizationId": "165146",
+      "TransactionDate": "2026-10-29T20:11:10.3524018Z",
+      "ECI": "",
+      "NetworkTransactionId": "777123456789",
+      "AgreementId": "",
+      "IP": {"Address": "", "Country": ""},
+      "Error": {"Code": "", "Message": "", "ResponseCode": "00", "MerchantAdviceCode": ""},
+      "Card": {
+        "NameOnCard": "JOHN DOE",
+        "Number": "222300xxxxxx0007",
+        "Token": "TKN-2556b5b7-e6aa-4765-be53-e81f3ad861c5",
+        "PanHash": "c546530474ccebec86da0df2b3983a599c3348f497ab599548f206f73d4b736b",
+        "ExpiryMonth": "01",
+        "ExpiryYear": "39",
+        "Brand": "Mastercard",
+        "Issuer": "",
+        "IssuerCountry": "",
+        "FundingMethod": ""
+      }
+    },
+    "Customer": {"Name": "Anonymous", "Mobile": "+20", "Email": ""},
+    "Amount": {
+      "BaseCurrency": "EGP",
+      "ValueInBaseCurrency": "100",
+      "ServiceCharge": "2.5",
+      "ServiceChargeVAT": "0.35",
+      "ReceivableAmount": "0",
+      "DisplayCurrency": "EGP",
+      "ValueInDisplayCurrency": "100",
+      "PayCurrency": "EGP",
+      "ValueInPayCurrency": "100"
+    },
+    "Suppliers": []
+  }
+}

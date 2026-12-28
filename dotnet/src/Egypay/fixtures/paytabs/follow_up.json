@@ -1,0 +1,25 @@
+{
+  "tran_ref": "TST2105900091800",
+  "previous_tran_ref": "TST2105900091714",
+  "tran_type": "Refund",
+  "tran_class": "ECom",
+  "cart_id": "refund_fixture",
+  "cart_currency": "EGP",
+  "cart_amount": "25.00",
+  "tran_currency": "EGP",
+  "tran_total": "25.00",
+  "payment_result": {
+    "response_status": "A",
+    "response_code": "G16367",
+    "response_message": "Authorised",
+    "transaction_time": "2024-02-22T09:00:00Z"
+  },
+  "payment_info": {
+    "payment_method": "Visa",
+    "card_scheme": "Visa"
+  },
+  "serviceId": 2,
+  "profileId": 12345,
+  "merchantId": 67890,
+  "trace": "PMNT0403.65D58A10.0001A2B5"
+}
