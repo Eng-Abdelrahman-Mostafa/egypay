@@ -175,23 +175,23 @@ public sealed class ConcurrencyScenarios
                 switch (i % 3)
                 {
                     case 0:
-                    {
-                        var code = (await h.PostAsync(Hook, identical)).Status;
-                        if (code != 200)
                         {
-                            failures[i] = $"identical webhook answered {code}";
+                            var code = (await h.PostAsync(Hook, identical)).Status;
+                            if (code != 200)
+                            {
+                                failures[i] = $"identical webhook answered {code}";
+                            }
+                            break;
                         }
-                        break;
-                    }
                     case 1:
-                    {
-                        var code = (await h.PostAsync(Hook, DistinctPaidWebhook(payment.Reference, 50000, $"evt_race_{i}"))).Status;
-                        if (code != 200)
                         {
-                            failures[i] = $"distinct webhook answered {code}";
+                            var code = (await h.PostAsync(Hook, DistinctPaidWebhook(payment.Reference, 50000, $"evt_race_{i}"))).Status;
+                            if (code != 200)
+                            {
+                                failures[i] = $"distinct webhook answered {code}";
+                            }
+                            break;
                         }
-                        break;
-                    }
                     default:
                         try
                         {

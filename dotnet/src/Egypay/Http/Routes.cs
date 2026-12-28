@@ -142,57 +142,57 @@ public static class Routes
         {
             case "webhooks":
             case "callback":
-            {
-                var request = Incoming(r);
-                var response = kind == "callback"
-                    ? await payments.HandleAnyWebhookAsync(request, tctx)
-                    : await payments.HandleWebhookAsync(args[0], request, tctx);
-                return new HttpResponse(response.Status,
-                    new Dictionary<string, string>(StringComparer.Ordinal) { ["content-type"] = response.ContentType, ["cache-control"] = "no-store" },
-                    response.Body);
-            }
+                {
+                    var request = Incoming(r);
+                    var response = kind == "callback"
+                        ? await payments.HandleAnyWebhookAsync(request, tctx)
+                        : await payments.HandleWebhookAsync(args[0], request, tctx);
+                    return new HttpResponse(response.Status,
+                        new Dictionary<string, string>(StringComparer.Ordinal) { ["content-type"] = response.ContentType, ["cache-control"] = "no-store" },
+                        response.Body);
+                }
             case "return":
-            {
-                var method = r.Method.ToUpperInvariant();
-                if (method is not "GET" and not "POST")
                 {
-                    return JsonError(405, "method not allowed");
+                    var method = r.Method.ToUpperInvariant();
+                    if (method is not "GET" and not "POST")
+                    {
+                        return JsonError(405, "method not allowed");
+                    }
+                    string target;
+                    try
+                    {
+                        target = await ResolveReturnAsync(payments, args[0], Incoming(r), tctx);
+                    }
+                    catch (Exception failure)
+                    {
+                        return JsonError(StatusOf(failure), "return could not be handled");
+                    }
+                    return new HttpResponse(303,
+                        new Dictionary<string, string>(StringComparer.Ordinal) { ["location"] = target, ["cache-control"] = "no-store" }, "");
                 }
-                string target;
-                try
-                {
-                    target = await ResolveReturnAsync(payments, args[0], Incoming(r), tctx);
-                }
-                catch (Exception failure)
-                {
-                    return JsonError(StatusOf(failure), "return could not be handled");
-                }
-                return new HttpResponse(303,
-                    new Dictionary<string, string>(StringComparer.Ordinal) { ["location"] = target, ["cache-control"] = "no-store" }, "");
-            }
             case "transactions":
-            {
-                var method = r.Method.ToUpperInvariant();
-                if (method is not "GET" and not "HEAD")
                 {
-                    return JsonError(405, "method not allowed");
+                    var method = r.Method.ToUpperInvariant();
+                    if (method is not "GET" and not "HEAD")
+                    {
+                        return JsonError(405, "method not allowed");
+                    }
+                    if (!manager.Config.StatusRoute)
+                    {
+                        return JsonError(404, "not found");
+                    }
+                    PaymentTransaction? payment;
+                    try
+                    {
+                        payment = await payments.FindAsync(args[0], tctx);
+                    }
+                    catch (Exception failure)
+                    {
+                        manager.Log.Error("egypay status lookup failed", Attrs(("error", failure.Message)));
+                        return JsonError(500, "status lookup failed");
+                    }
+                    return payment is null ? JsonError(404, "not found") : RespondJson(200, Json.Encode(payment.Frontend()));
                 }
-                if (!manager.Config.StatusRoute)
-                {
-                    return JsonError(404, "not found");
-                }
-                PaymentTransaction? payment;
-                try
-                {
-                    payment = await payments.FindAsync(args[0], tctx);
-                }
-                catch (Exception failure)
-                {
-                    manager.Log.Error("egypay status lookup failed", Attrs(("error", failure.Message)));
-                    return JsonError(500, "status lookup failed");
-                }
-                return payment is null ? JsonError(404, "not found") : RespondJson(200, Json.Encode(payment.Frontend()));
-            }
         }
         return JsonError(404, "not found");
     }
