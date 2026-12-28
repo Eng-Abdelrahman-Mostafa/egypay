@@ -1,0 +1,40 @@
+{
+  "payment_keys": [
+    {
+      "integration": 4097558,
+      "key": "ZXlKaGJHY2lPaUpJVXpVeE1pSXNJblI1Y0NJNklrcFhWQ0o5.key",
+      "gateway_type": "MIGS",
+      "iframe_id": null
+    }
+  ],
+  "id": "pi_test_5d8e1f2a3b4c4d5e8f9a0b1c2d3e4f5a",
+  "intention_order_id": 217503754,
+  "client_secret": "egy_csk_test_3a1b2c3d4e5f60718293a4b5c6d7e8f9",
+  "payment_methods": [
+    {
+      "integration_id": 4097558,
+      "alias": null,
+      "name": null,
+      "method_type": "card",
+      "currency": "EGP",
+      "live": false
+    }
+  ],
+  "special_reference": "pay_fixture",
+  "extras": {
+    "creation_extras": {
+      "reference": "pay_fixture"
+    }
+  },
+  "confirmed": false,
+  "status": "intended",
+  "created": "2024-06-13T11:32:09.628623",
+  "card_detail": null,
+  "object": "paymentintention",
+  "intention_detail": {
+    "amount": 10000,
+    "currency": "EGP",
+    "items": [],
+    "billing_data": {}
+  }
+}

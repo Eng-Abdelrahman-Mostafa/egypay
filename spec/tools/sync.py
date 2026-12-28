@@ -35,6 +35,10 @@ TARGETS = [
     ("LICENSE", "node/packages/egypay-nestjs/LICENSE", "node/packages/egypay-nestjs/package.json"),
     ("spec/fixtures", "node/packages/egypay/fixtures", "node/packages/egypay/package.json"),
     ("spec/data", "node/packages/egypay/data", "node/packages/egypay/package.json"),
+    ("LICENSE", "dotnet/src/Egypay/LICENSE", "dotnet/src/Egypay/Egypay.csproj"),
+    ("LICENSE", "dotnet/src/Egypay.AspNetCore/LICENSE", "dotnet/src/Egypay.AspNetCore/Egypay.AspNetCore.csproj"),
+    ("spec/fixtures", "dotnet/src/Egypay/fixtures", "dotnet/src/Egypay/Egypay.csproj"),
+    ("spec/data", "dotnet/src/Egypay/data", "dotnet/src/Egypay/Egypay.csproj"),
 ]
 
 MANIFEST = "SYNCED.sha256"

@@ -13,6 +13,17 @@
     <PackageReference Include="Npgsql" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Runtime copies of spec/data and spec/fixtures (written by spec/tools/sync.py), read with
+         EmbeddedData. Resource names are "data/<file>" and "fixtures/<driver>/<file>". -->
+    <EmbeddedResource Include="data/**/*.json" LogicalName="data/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="fixtures/**/*" Exclude="fixtures/**/SYNCED.sha256" LogicalName="fixtures/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="../../icon.png" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="LICENSE" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Egypay.Tests" />
     <InternalsVisibleTo Include="Egypay.AspNetCore" />
   </ItemGroup>

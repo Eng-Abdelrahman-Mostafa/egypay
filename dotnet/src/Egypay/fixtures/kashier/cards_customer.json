@@ -1,0 +1,28 @@
+{
+  "status": "SUCCESS",
+  "messages": {"en": "Card tokens retrieved successfully", "ar": "Card tokens retrieved successfully"},
+  "response": {
+    "paymentMethods": [
+      {
+        "type": "CARD",
+        "card": {
+          "expiry": {"month": "06", "year": "25"},
+          "number": "512345******2346",
+          "nameOnCard": "John Doe",
+          "cardToken": "00000000-0000-4000-8000-000000000001"
+        },
+        "customer": {"reference": "01000000000"}
+      },
+      {
+        "type": "CARD",
+        "card": {
+          "expiry": {"month": "12", "year": "25"},
+          "number": "512345******2346",
+          "nameOnCard": "John Doe",
+          "cardToken": "00000000-0000-4000-8000-000000000011"
+        },
+        "customer": {"reference": "01000000000"}
+      }
+    ]
+  }
+}

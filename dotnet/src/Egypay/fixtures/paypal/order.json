@@ -1,0 +1,18 @@
+{
+  "id": "5O190127TN364715T",
+  "status": "APPROVED",
+  "intent": "CAPTURE",
+  "create_time": "2026-12-18T09:55:00Z",
+  "payer": {
+    "payer_id": "QYR5Z8XDVJNXQ",
+    "address": { "country_code": "DE" }
+  },
+  "purchase_units": [
+    {
+      "reference_id": "default",
+      "custom_id": "pay_ABCDEFGHJKMNPQRSTVWXYZ23",
+      "invoice_id": "pay_ABCDEFGHJKMNPQRSTVWXYZ23",
+      "amount": { "currency_code": "USD", "value": "20.73" }
+    }
+  ]
+}
