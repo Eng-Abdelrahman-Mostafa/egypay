@@ -3,6 +3,8 @@ package io.github.engabdelrahmanmostafa.egypay.gateway;
 import io.github.engabdelrahmanmostafa.egypay.db.Database;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Supplier;
 
 /**
@@ -13,7 +15,7 @@ import java.util.function.Supplier;
  */
 public final class Ctx {
   /** The empty context. */
-  public static final Ctx BACKGROUND = new Ctx(null, null, null, false, null);
+  public static final Ctx BACKGROUND = new Ctx(null, null, null, false, null, Map.of());
 
   private static volatile Supplier<Instant> appClock;
 
@@ -22,18 +24,21 @@ public final class Ctx {
   private final Duration httpTimeout;
   private final boolean noRetryWaits;
   private final Database db;
+  private final Map<String, Object> values;
 
   private Ctx(
       Transport transport,
       Supplier<Instant> clock,
       Duration httpTimeout,
       boolean noRetryWaits,
-      Database db) {
+      Database db,
+      Map<String, Object> values) {
     this.transport = transport;
     this.clock = clock;
     this.httpTimeout = httpTimeout;
     this.noRetryWaits = noRetryWaits;
     this.db = db;
+    this.values = values;
   }
 
   /** Install an application clock (frozen time in tests) consulted when a ctx has none. */
@@ -66,11 +71,11 @@ public final class Ctx {
   }
 
   public Ctx withTransport(Transport t) {
-    return new Ctx(t, clock, httpTimeout, noRetryWaits, db);
+    return new Ctx(t, clock, httpTimeout, noRetryWaits, db, values);
   }
 
   public Ctx withClock(Supplier<Instant> c) {
-    return new Ctx(transport, c, httpTimeout, noRetryWaits, db);
+    return new Ctx(transport, c, httpTimeout, noRetryWaits, db, values);
   }
 
   /** This context with the clock frozen at an instant. */
@@ -79,18 +84,34 @@ public final class Ctx {
   }
 
   public Ctx withHttpTimeout(Duration timeout) {
-    return new Ctx(transport, clock, timeout, noRetryWaits, db);
+    return new Ctx(transport, clock, timeout, noRetryWaits, db, values);
   }
 
   public Ctx withoutRetryWaits() {
-    return new Ctx(transport, clock, httpTimeout, true, db);
+    return new Ctx(transport, clock, httpTimeout, true, db, values);
   }
 
   public Ctx withDatabase(Database database) {
-    return new Ctx(transport, clock, httpTimeout, noRetryWaits, database);
+    return new Ctx(transport, clock, httpTimeout, noRetryWaits, database, values);
   }
 
   /** The current time for this call. */
+  /** A value an integration or the manager attached to this call (null when absent). */
+  public Object value(String key) {
+    return values.get(key);
+  }
+
+  /** ctx with key set to value (null removes it). */
+  public Ctx withValue(String key, Object value) {
+    Map<String, Object> next = new HashMap<>(values);
+    if (value == null) {
+      next.remove(key);
+    } else {
+      next.put(key, value);
+    }
+    return new Ctx(transport, clock, httpTimeout, noRetryWaits, db, Map.copyOf(next));
+  }
+
   public Instant now() {
     if (clock != null) {
       return clock.get();

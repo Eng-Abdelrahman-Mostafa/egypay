@@ -59,6 +59,55 @@ public record PaymentTransaction(
     Instant completionRequestedAt,
     String fingerprint) {
 
+  /** The payment with another status (an event describing an earlier change). */
+  public PaymentTransaction withStatus(Status status) {
+    return new PaymentTransaction(
+        id,
+        tenantId,
+        provider,
+        driver,
+        reference,
+        providerReference,
+        transactionId,
+        idempotencyKey,
+        amount,
+        refunded,
+        status,
+        rawStatus,
+        method,
+        description,
+        action,
+        customer,
+        metadata,
+        rawRequest,
+        rawResponse,
+        lastError,
+        authorizedAt,
+        paidAt,
+        failedAt,
+        refundedAt,
+        voidedAt,
+        expiredAt,
+        cancelledAt,
+        createdAt,
+        updatedAt,
+        intentId,
+        collector,
+        beneficiaryId,
+        mirrorOf,
+        needsReview,
+        reviewReason,
+        paid,
+        baseAmount,
+        fxQuoteId,
+        routingRule,
+        settled,
+        payerCountry,
+        customerPaid,
+        completionRequestedAt,
+        fingerprint);
+  }
+
   /** Whether the row mirrors a payment the central application collected. */
   public boolean isMirror() {
     return !collector.isEmpty();
