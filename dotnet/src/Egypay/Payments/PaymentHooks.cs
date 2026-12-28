@@ -1,3 +1,4 @@
+using Egypay.Cards;
 using Egypay.Gateway;
 using Egypay.Store;
 
@@ -32,12 +33,16 @@ public interface IPaymentHooks
     Task<string> IntentReviewAsync(Ctx ctx, PaymentTransaction current, Update update, bool transition, PaymentStatus target, string review);
 }
 
-/// <summary>The hooks of the core alone: no saved cards, no intents.</summary>
+/// <summary>
+/// The core's hooks: saved cards (<see cref="SavedCards"/>), no intents. A replacement must
+/// delegate its card methods to <see cref="SavedCards"/> to keep saved cards.
+/// </summary>
 public sealed class CorePaymentHooks : IPaymentHooks
 {
     public static readonly CorePaymentHooks Instance = new();
 
-    public Task WithProviderCustomerAsync(Ctx ctx, string tenantId, string provider, CheckoutRequest request) => Task.CompletedTask;
+    public Task WithProviderCustomerAsync(Ctx ctx, string tenantId, string provider, CheckoutRequest request) =>
+        SavedCards.WithProviderCustomerAsync(ctx, tenantId, provider, request);
 
     public void FillRouted(object? routed, NewTransaction transaction, long? intentId)
     {
@@ -47,9 +52,10 @@ public sealed class CorePaymentHooks : IPaymentHooks
         }
     }
 
-    public Task KeepCardAsync(PaymentService payments, Ctx ctx, Update update, Applied result) => Task.CompletedTask;
+    public Task KeepCardAsync(PaymentService payments, Ctx ctx, Update update, Applied result) => SavedCards.KeepCardAsync(payments, ctx, update, result);
 
-    public Task LookUpCardAsync(PaymentService payments, Ctx ctx, string owner, WebhookEvent e, Driver driver, Applied result) => Task.CompletedTask;
+    public Task LookUpCardAsync(PaymentService payments, Ctx ctx, string owner, WebhookEvent e, Driver driver, Applied result) =>
+        SavedCards.LookUpCardAsync(payments, ctx, owner, e, driver, result);
 
     public Task<bool> IntentAllowsCompletionAsync(Ctx ctx, PaymentTransaction payment) => Task.FromResult(true);
 

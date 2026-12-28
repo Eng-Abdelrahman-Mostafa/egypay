@@ -15,7 +15,7 @@ namespace Egypay;
 /// breaker, the event dispatcher and (optionally) the database egypay's tables live in. Build
 /// payments with <see cref="Payments"/>.
 /// </summary>
-public sealed class EgypayManager
+public sealed partial class EgypayManager
 {
     private readonly ConcurrentDictionary<string, IGateway> _gateways = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, IGateway> _fakes = new(StringComparer.Ordinal);
