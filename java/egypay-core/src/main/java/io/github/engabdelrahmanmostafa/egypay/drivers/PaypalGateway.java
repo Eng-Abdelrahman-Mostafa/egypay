@@ -132,9 +132,7 @@ public final class PaypalGateway extends BaseGateway {
     String code = money.currency();
     if (!CURRENCIES.contains(code)) {
       throw EgypayException.invalidRequest(
-          "PayPal doesn't take "
-              + code
-              + "; route it with a currency PayPal takes (USD, EUR, …)");
+          "PayPal doesn't take " + code + "; route it with a currency PayPal takes (USD, EUR, …)");
     }
     if (ZERO_DIGIT.contains(code)) {
       long factor = BigInteger.TEN.pow(Money.exponent(code)).longValueExact();
@@ -184,7 +182,9 @@ public final class PaypalGateway extends BaseGateway {
     return crc.getValue();
   }
 
-  /** The message PayPal signs: {@code {transmission_id}|{transmission_time}|{webhook_id}|{crc32}}. */
+  /**
+   * The message PayPal signs: {@code {transmission_id}|{transmission_time}|{webhook_id}|{crc32}}.
+   */
   public static String signedMessage(
       String transmissionId, String transmissionTime, String webhookId, byte[] body) {
     return transmissionId + "|" + transmissionTime + "|" + webhookId + "|" + crc32Of(body);
@@ -472,16 +472,12 @@ public final class PaypalGateway extends BaseGateway {
       }
       offset = (zh * 3600L + zm * 60L) * (zone.charAt(0) == '-' ? -1 : 1);
     }
-    return daysFromCivil(year, month, day) * 86400
-        + hour * 3600L
-        + minute * 60L
-        + second
-        - offset;
+    return daysFromCivil(year, month, day) * 86400 + hour * 3600L + minute * 60L + second - offset;
   }
 
   /**
-   * Checks a delivery's headers, fetches the certificate through keys (only from an allowed URL) and
-   * verifies the signature over the raw body at now (Unix seconds): missing_signature,
+   * Checks a delivery's headers, fetches the certificate through keys (only from an allowed URL)
+   * and verifies the signature over the raw body at now (Unix seconds): missing_signature,
    * invalid_signature, stale_callback, and the key store's error when the certificate can't be
    * fetched.
    */
@@ -710,7 +706,8 @@ public final class PaypalGateway extends BaseGateway {
       }
       if (status == Status.PARTIALLY_REFUNDED || status == Status.REFUNDED) {
         long refunded = 0;
-        if (JsonText.pointer(order, "/purchase_units/0/payments/refunds") instanceof Json.Arr list) {
+        if (JsonText.pointer(order, "/purchase_units/0/payments/refunds")
+            instanceof Json.Arr list) {
           for (Json r : list) {
             if (!textOr(r, "/status").equals("COMPLETED")) {
               continue;
@@ -734,7 +731,9 @@ public final class PaypalGateway extends BaseGateway {
       String id = JsonText.text(vault, "/id");
       if (id != null) {
         inquiry.card(
-            new CardToken(id).kind("paypal").providerCustomer(JsonText.text(vault, "/customer/id")));
+            new CardToken(id)
+                .kind("paypal")
+                .providerCustomer(JsonText.text(vault, "/customer/id")));
       }
     }
     inquiry.raw(new Http(config).redact(order));
@@ -958,8 +957,7 @@ public final class PaypalGateway extends BaseGateway {
       parsed.amount(moneyAt(resource, "/amount"));
     } else if (kindName.startsWith("PAYMENT.CAPTURE.")) {
       parsed.transactionId(JsonText.text(resource, "/id"));
-      parsed.providerReference(
-          JsonText.text(resource, "/supplementary_data/related_ids/order_id"));
+      parsed.providerReference(JsonText.text(resource, "/supplementary_data/related_ids/order_id"));
       parsed.reference(JsonText.text(resource, "/custom_id"));
       if (status == Status.PAID) {
         parsed.amount(moneyAt(resource, "/amount"));
@@ -1069,8 +1067,10 @@ public final class PaypalGateway extends BaseGateway {
     String code = issue(response);
     switch (code) {
       // Already captured (by an earlier call), or not approved yet: what the order says.
-      case "ORDER_ALREADY_CAPTURED", "ORDER_NOT_APPROVED", "PAYER_ACTION_REQUIRED",
-          "INSTRUMENT_DECLINED":
+      case "ORDER_ALREADY_CAPTURED",
+      "ORDER_NOT_APPROVED",
+      "PAYER_ACTION_REQUIRED",
+      "INSTRUMENT_DECLINED":
         return inquire(ctx, config, payment);
       case "TRANSACTION_REFUSED", "MAX_NUMBER_OF_PAYMENT_ATTEMPTS_EXCEEDED":
         {

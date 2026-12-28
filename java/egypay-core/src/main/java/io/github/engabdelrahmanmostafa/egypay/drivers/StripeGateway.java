@@ -69,7 +69,9 @@ public final class StripeGateway extends BaseGateway {
   /** The replay window, in seconds. */
   public static final long DEFAULT_TOLERANCE = 300;
 
-  /** The query parameter added to the success URL; Stripe fills in {@code {CHECKOUT_SESSION_ID}}. */
+  /**
+   * The query parameter added to the success URL; Stripe fills in {@code {CHECKOUT_SESSION_ID}}.
+   */
   public static final String RETURN_SESSION_PARAM = "session_id";
 
   private static final String HOST = "https://api.stripe.com";
@@ -328,8 +330,7 @@ public final class StripeGateway extends BaseGateway {
       if (secret.isEmpty()) {
         continue;
       }
-      String expected =
-          Signatures.hmacSha256Hex(secret.getBytes(StandardCharsets.UTF_8), payload);
+      String expected = Signatures.hmacSha256Hex(secret.getBytes(StandardCharsets.UTF_8), payload);
       for (String candidate : parsed.signatures()) {
         if (Signatures.hexEq(expected, candidate)) {
           matched = true;
@@ -527,7 +528,10 @@ public final class StripeGateway extends BaseGateway {
     return url + separator + "cancelled=1";
   }
 
-  /** Fill inquiry fields from a PaymentIntent (expanded {@code latest_charge} and {@code payment_method}). */
+  /**
+   * Fill inquiry fields from a PaymentIntent (expanded {@code latest_charge} and {@code
+   * payment_method}).
+   */
   private static void readIntent(Inquiry inquiry, Json intent, String fallback) {
     inquiry.transactionId(JsonText.text(intent, "/id"));
     Json charge = field(intent, "latest_charge");
@@ -977,8 +981,7 @@ public final class StripeGateway extends BaseGateway {
     long wire = toWire(request.amount());
     List<QueryPair> form = new ArrayList<>();
     form.add(new QueryPair("amount", Long.toString(wire)));
-    form.add(
-        new QueryPair("currency", request.amount().currency().toLowerCase(Locale.ROOT)));
+    form.add(new QueryPair("currency", request.amount().currency().toLowerCase(Locale.ROOT)));
     form.add(new QueryPair("customer", card.providerCustomer()));
     form.add(new QueryPair("payment_method", card.token()));
     form.add(new QueryPair("off_session", "true"));
@@ -1139,7 +1142,9 @@ public final class StripeGateway extends BaseGateway {
         parsed.transactionId(JsonText.text(object, "/payment_intent"));
         parsed.dispute(
             new Dispute(
-                textOr(object, "/id"), textOr(object, "/status"), JsonText.text(object, "/reason")));
+                textOr(object, "/id"),
+                textOr(object, "/status"),
+                JsonText.text(object, "/reason")));
         parsed.amount(moneyAt(object, "/amount", fallback));
       }
       default -> {}
