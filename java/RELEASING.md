@@ -83,9 +83,9 @@ cd java
 ./mvnw -Prelease deploy          # asks for the GPG passphrase (or set MAVEN_GPG_PASSPHRASE)
 ```
 
-To upload without publishing (and review the deployment in the Portal first), add
-`-Dcentral.autoPublish=false` or edit `autoPublish` in the `release` profile, then press *Publish* on the
-deployment page.
+To upload without publishing (and review the deployment in the Portal first), set `autoPublish` to
+`false` (and `waitUntil` to `validated`) in the `release` profile, then press *Publish* on the deployment
+page.
 
 Check before publishing: `./mvnw -Prelease -Dgpg.skip -DskipTests verify` builds every jar,
 `-sources.jar` and `-javadoc.jar` under each module's `target/`.
