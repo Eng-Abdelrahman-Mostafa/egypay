@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>io.github.eng-abdelrahman-mostafa</groupId>
+    <artifactId>egypay-parent</artifactId>
+    <version>0.1.0</version>
+  </parent>
+
+  <artifactId>egypay-core</artifactId>
+  <name>egypay core</name>
+  <description>The framework-free egypay core for Java: the gateway drivers, payments, webhooks that settle exactly
+    once, refunds, routing and rules, FX, fees, saved cards, payouts, tenancy and the shared database schema
+    (plain JDBC over SQLite, MySQL and PostgreSQL).</description>
+  <url>https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/java</url>
+
+  <properties>
+    <!-- The schema and store tests run on SQLite always; MySQL and PostgreSQL when these are set. -->
+    <egypay.test.mysql.url/>
+    <egypay.test.postgres.url/>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-core</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.platform</groupId>
+      <artifactId>junit-platform-launcher</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.xerial</groupId>
+      <artifactId>sqlite-jdbc</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.mysql</groupId>
+      <artifactId>mysql-connector-j</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <resource>
+        <directory>..</directory>
+        <includes>
+          <include>LICENSE</include>
+        </includes>
+        <targetPath>META-INF</targetPath>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <Automatic-Module-Name>io.github.engabdelrahmanmostafa.egypay</Automatic-Module-Name>
+              <Implementation-Title>egypay-core</Implementation-Title>
+              <Implementation-Version>${project.version}</Implementation-Version>
+              <Egypay-Spec>${egypay.spec}</Egypay-Spec>
+            </manifestEntries>
+          </archive>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <!-- Stored timestamps are UTC wall-clock text: run in a non-UTC zone to prove nothing shifts. -->
+          <argLine>-Duser.timezone=Africa/Cairo -Dfile.encoding=UTF-8</argLine>
+          <systemPropertyVariables>
+            <egypay.repo>${project.basedir}/../..</egypay.repo>
+          </systemPropertyVariables>
+          <trimStackTrace>true</trimStackTrace>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>
