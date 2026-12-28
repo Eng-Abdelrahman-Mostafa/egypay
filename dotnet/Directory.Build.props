@@ -1,0 +1,35 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <Deterministic>true</Deterministic>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+
+    <Version>0.1.0</Version>
+    <Authors>Abdelrahman Mostafa</Authors>
+    <Copyright>Copyright (c) Abdelrahman Mostafa</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Eng-Abdelrahman-Mostafa/egypay</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Eng-Abdelrahman-Mostafa/egypay</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>payments;egypt;paymob;fawry;kashier;geidea;paysky;opay;fawaterak;paytabs;xpay;myfatoorah;stripe;paypal;webhooks</PackageTags>
+  </PropertyGroup>
+
+  <!-- Reproducible packages: SourceLink (built into the SDK), embedded untracked sources,
+       a symbols package, and CI paths mapped when building on a CI server. -->
+  <PropertyGroup Condition="'$(IsPackable)' != 'false'">
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+</Project>

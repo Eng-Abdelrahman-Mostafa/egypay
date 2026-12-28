@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Egypay</RootNamespace>
+    <PackageId>Egypay</PackageId>
+    <Description>Egyptian and international payment gateways for .NET (Paymob, Fawry, Kashier, Geidea, PaySky, OPay, Fawaterak, PayTabs, XPay, MyFatoorah, Stripe, PayPal): one interface, webhooks verified on the raw body and settled exactly once, refunds, idempotency, routing rules, FX, saved cards and payouts over SQLite, MySQL and PostgreSQL. Implements the egypay specification.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="MySqlConnector" />
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Egypay.Tests" />
+    <InternalsVisibleTo Include="Egypay.AspNetCore" />
+  </ItemGroup>
+</Project>
