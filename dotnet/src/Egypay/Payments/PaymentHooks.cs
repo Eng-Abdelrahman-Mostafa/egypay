@@ -6,8 +6,9 @@ namespace Egypay.Payments;
 
 /// <summary>
 /// The points where the saved-cards and intents features join the core payment flow. The core
-/// implementation (<see cref="CorePaymentHooks"/>) does nothing; the cards and intents slices
-/// install theirs with <see cref="EgypayManager.SetHooks"/>.
+/// implementation (<see cref="CorePaymentHooks"/>) keeps saved cards (<see cref="SavedCards"/>)
+/// and has no intents; install others with <see cref="EgypayManager.SetHooks"/> (their card
+/// methods must delegate to <see cref="SavedCards"/> to keep saved cards).
 /// </summary>
 public interface IPaymentHooks
 {

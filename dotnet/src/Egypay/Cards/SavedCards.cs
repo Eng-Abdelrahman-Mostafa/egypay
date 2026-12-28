@@ -40,6 +40,7 @@ public sealed class SavedCard
     [JsonIgnore]
     public string? Token { get; init; }
 
+    [JsonIgnore]
     public string? TokenHash { get; init; }
     public string? LastFour { get; init; }
     public string? Brand { get; init; }
