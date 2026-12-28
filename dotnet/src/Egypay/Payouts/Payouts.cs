@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using Egypay.Db;
 using Egypay.Gateway;
 using Egypay.Payments;
@@ -217,6 +218,7 @@ public sealed class Payout
     public string Method { get; init; } = "";
 
     /// <summary>The destination, encrypted (not serialized).</summary>
+    [JsonIgnore]
     public string Destination { get; init; } = "";
 
     /// <summary>A masked destination for display (…1234).</summary>

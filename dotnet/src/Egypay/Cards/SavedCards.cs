@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using Egypay.Db;
 using Egypay.Gateway;
 using Egypay.Payments;
@@ -36,6 +37,7 @@ public sealed class SavedCard
     public string Status { get; init; } = "";
 
     /// <summary>The token, encrypted (not serialized).</summary>
+    [JsonIgnore]
     public string? Token { get; init; }
 
     public string? TokenHash { get; init; }
