@@ -115,13 +115,13 @@ public sealed record FeeRule
         return new Money(FeeSchedule.Saturate(fee), amount.Currency);
     }
 
-    /// <summary>The rule's JSON form (numbers as strings).</summary>
+    /// <summary>The rule's JSON form (numbers as JSON numbers, like the other ports).</summary>
     public JsonObject ToJson() => new()
     {
-        ["bps"] = Bps.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        ["fixed_minor"] = FixedMinor.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        ["min_minor"] = MinMinor?.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        ["max_minor"] = MaxMinor?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        ["bps"] = Bps,
+        ["fixed_minor"] = FixedMinor,
+        ["min_minor"] = MinMinor,
+        ["max_minor"] = MaxMinor,
         ["provider"] = Provider,
         ["currency"] = Currency,
         ["method"] = Method,

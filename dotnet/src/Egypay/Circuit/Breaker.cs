@@ -93,10 +93,11 @@ public sealed class Breaker
     /// <summary>Called when a circuit opens, with the gateway and the owner ("" = central).</summary>
     public Action<string, string>? Opened { get; init; }
 
-    private async Task<T> SerialAsync<T>(string owner, string gateway, Ctx ctx, Func<Task<T>> f)
+    private async Task<T> SerialAsync<T>(string owner, string gateway, Func<Task<T>> f)
     {
+        // Not cancellable: recording an outcome must not fail because the caller gave up.
         var gate = _locks.GetOrAdd((owner, gateway), _ => new SemaphoreSlim(1, 1));
-        await gate.WaitAsync(ctx.Cancellation);
+        await gate.WaitAsync(CancellationToken.None);
         try
         {
             return await f();
@@ -118,7 +119,7 @@ public sealed class Breaker
         {
             return true;
         }
-        return await SerialAsync(owner, gateway, ctx, async () =>
+        return await SerialAsync(owner, gateway, async () =>
         {
             var s = await _store.GetAsync(owner, gateway);
             if (s?.OpenUntil is not { } until)
@@ -142,7 +143,7 @@ public sealed class Breaker
         {
             return;
         }
-        await SerialAsync(owner, gateway, ctx, async () =>
+        await SerialAsync(owner, gateway, async () =>
         {
             if (outcome is null || !EgypayException.From(outcome).IsOutage)
             {
