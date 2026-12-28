@@ -72,4 +72,20 @@ public record SavedCard(
         "provider_customer", providerCustomer == null ? Json.NULL : Json.str(providerCustomer),
         "kind", kind);
   }
+
+  /** Never prints the token or its hash. */
+  @Override
+  public String toString() {
+    return "SavedCard{id: "
+        + id
+        + ", provider: "
+        + provider
+        + ", customer: "
+        + customer
+        + ", brand: "
+        + brand
+        + ", last_four: "
+        + lastFour
+        + ", token: [redacted]}";
+  }
 }
