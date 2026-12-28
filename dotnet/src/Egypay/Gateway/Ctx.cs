@@ -28,7 +28,10 @@ public sealed record Ctx
     public CancellationToken Cancellation { get; init; }
 
     /// <summary>The database egypay's queries run on for this call (the owner's, under tenancy).</summary>
-    public object? Database { get; init; }
+    public Egypay.Db.Database? Database { get; init; }
+
+    /// <summary>The tenant this call runs as (null or empty: central).</summary>
+    public string? Tenant { get; init; }
 
     /// <summary>Install an application clock (frozen time in tests) consulted when a ctx has none.</summary>
     public static void SetAppClock(Func<DateTimeOffset?>? read) => _appClock = read;
@@ -41,6 +44,12 @@ public sealed record Ctx
     public Ctx WithTime(DateTimeOffset at) => this with { Clock = new FrozenClock(at) };
 
     public Ctx WithCancellation(CancellationToken token) => this with { Cancellation = token };
+
+    /// <summary>This context bound to a database.</summary>
+    public Ctx WithDatabase(Egypay.Db.Database database) => this with { Database = database };
+
+    /// <summary>This context running as a tenant (empty: central).</summary>
+    public Ctx WithTenant(string tenant) => this with { Tenant = tenant };
 
     public Ctx WithHttpTimeout(TimeSpan timeout) => this with { HttpTimeout = timeout };
 
