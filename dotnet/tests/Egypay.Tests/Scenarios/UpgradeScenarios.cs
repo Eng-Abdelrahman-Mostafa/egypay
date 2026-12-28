@@ -1,7 +1,9 @@
 using Egypay.Db;
 using Egypay.Drivers;
 using Egypay.Gateway;
+using Egypay.Intents;
 using Egypay.Migrations;
+using Egypay.Routing;
 using Egypay.Store;
 using Egypay.Testing;
 using Egypay.Tests.Conformance;
@@ -10,10 +12,7 @@ using static Egypay.Tests.Scenarios.Helpers;
 
 namespace Egypay.Tests.Scenarios;
 
-/// <summary>
-/// The upgrade scenarios. S-UPG-002 (a 0.2 database with open intents) needs the intents and
-/// routing-rules services of a later slice and is not ported here.
-/// </summary>
+/// <summary>The upgrade scenarios: 0.1 and 0.2 databases upgraded in place.</summary>
 [Collection(ScenarioCollection.Name)]
 public sealed class UpgradeScenarios
 {
@@ -76,6 +75,38 @@ public sealed class UpgradeScenarios
         return id;
     }
 
+    /// <summary>
+    /// CheckoutRequest(100000 EGP) with customer country DE and an empty reference, serialized as
+    /// the reference implementation stores an intent's request template.
+    /// </summary>
+    private const string OldIntentRequest = """
+        {"reference":"","amount":{"minor":100000,"currency":"EGP"},"description":null,"customer":{"id":null,"first_name":"","last_name":"","email":"","phone":"","city":null,"street":null,"country":"DE"},"items":[],"methods":[],"return_url":null,"webhook_url":null,"language":"ar","expires_in":null,"metadata":{},"options":{},"idempotency_key":null,"on_behalf_of":null}
+        """;
+
+    private const string OldIntentCustomer = """{"id":null,"first_name":"","last_name":"","email":"","phone":"","city":null,"street":null,"country":"DE"}""";
+
+    /// <summary>Store an open intent as 0.2 wrote it (no routing decision).</summary>
+    private static async Task<long> InsertOldIntentAsync(Database db, string reference)
+    {
+        var now = DateTimeOffset.UtcNow;
+        await db.InsertAsync(PaymentStore.Intents, new Values
+        {
+            ["tenant_id"] = "",
+            ["reference"] = reference,
+            ["amount_minor"] = 100000L,
+            ["currency"] = "EGP",
+            ["status"] = "open",
+            ["customer"] = OldIntentCustomer,
+            ["items"] = "[]",
+            ["metadata"] = "{}",
+            ["options"] = OldIntentRequest,
+            ["beneficiary_id"] = "",
+            ["created_at"] = now,
+            ["updated_at"] = now,
+        });
+        return await IdOfAsync(db, PaymentStore.Intents, reference);
+    }
+
     [Fact]
     public async Task SUpg001A01DatabaseUpgradesWithItsPayments()
     {
@@ -125,5 +156,49 @@ public sealed class UpgradeScenarios
             Assert.StartsWith("evt_old", (await h.ReceiptsAsync())[0].EventKey, StringComparison.Ordinal);
         });
         Report.Scenario("S-UPG-001");
+    }
+
+    [Fact]
+    public async Task SUpg002A02DatabaseUpgradesWithItsOpenIntents()
+    {
+        await ReleaseDatabasesAsync("2026_12_19", async db =>
+        {
+            var id = await InsertOldIntentAsync(db, "pi_old_open");
+            await InsertOldPaymentAsync(db, "tenant_id", "", "pay_old_02", "pending");
+
+            // Upgrade: the harness runs the current migrations; only the 0.3 ones are pending.
+            await using var h = await EgypayTest.NewHarnessAsync(db);
+            var payments = h.Payments();
+            var intent = await payments.IntentAsync("pi_old_open", h.Context);
+            Assert.NotNull(intent);
+            Assert.Equal(id, intent.Id);
+            Assert.Null(intent.RulesHash);
+            var old = await FindAsync(h, "pay_old_02");
+            Assert.Null(old.BaseAmount);
+            Assert.Null(old.RoutingRule);
+
+            // With no rules, the old intent routes exactly as before.
+            Assert.Null(await payments.DecisionAsync("pi_old_open", h.Context));
+            foreach (var option in await payments.OptionsAsync("pi_old_open", h.Context))
+            {
+                Assert.Null(option.Role);
+                Assert.Null(option.Rate);
+            }
+
+            // With rules, it is decided the next time it is used (its stored snapshot was NULL).
+            var rules = RuleSet.Parse("""
+                { "version": "1", "rules": [
+                  { "id": "abroad", "kind": "route",
+                    "when": { "all": [ { "attr": "customer.country", "op": "ne", "value": "EG" } ] },
+                    "then": { "gateways": [ { "gateway": "fake" } ] } } ] }
+                """);
+            h.Manager.SetRulesSources(new StaticRules().Central(rules));
+            var started = await payments.ExecuteAsync("pi_old_open", Selection.Of("fake"), h.Context);
+            Assert.Equal("abroad", started.Payment.RoutingRule);
+            intent = await payments.IntentAsync("pi_old_open", h.Context);
+            Assert.Equal("DE", intent!.Country);
+            Assert.NotNull(intent.RulesHash);
+        });
+        Report.Scenario("S-UPG-002");
     }
 }
