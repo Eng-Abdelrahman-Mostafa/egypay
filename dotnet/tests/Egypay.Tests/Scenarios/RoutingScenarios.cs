@@ -3,6 +3,7 @@ using Egypay.Events;
 using Egypay.Fees;
 using Egypay.Gateway;
 using Egypay.Intents;
+using Egypay.Payments;
 using Egypay.Routing;
 using Egypay.Store;
 using Egypay.Testing;

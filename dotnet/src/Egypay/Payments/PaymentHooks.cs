@@ -35,8 +35,8 @@ public interface IPaymentHooks
 }
 
 /// <summary>
-/// The core's hooks: saved cards (<see cref="SavedCards"/>), no intents. A replacement must
-/// delegate its card methods to <see cref="SavedCards"/> to keep saved cards.
+/// The core's hooks: saved cards (<see cref="SavedCards"/>) and intents (<see cref="Intents.IntentFlows"/>). A replacement must
+/// delegate its card and intent methods to them to keep saved cards and intents.
 /// </summary>
 public sealed class CorePaymentHooks : IPaymentHooks
 {
