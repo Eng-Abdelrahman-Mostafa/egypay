@@ -9,9 +9,9 @@ import java.util.logging.Logger;
 
 /**
  * The per-(owner, gateway) circuit breaker: threshold consecutive outages open the circuit for the
- * cooldown; while open the gateway is skipped. After the cooldown one request is let through
- * (half open); a success closes the circuit, a failure opens it again. A refusal resets the count.
- * A zero threshold disables it.
+ * cooldown; while open the gateway is skipped. After the cooldown one request is let through (half
+ * open); a success closes the circuit, a failure opens it again. A refusal resets the count. A zero
+ * threshold disables it.
  */
 public final class Breaker {
   private static final Logger LOG = Logger.getLogger(Breaker.class.getName());

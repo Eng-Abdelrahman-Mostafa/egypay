@@ -27,9 +27,11 @@ class CryptRoundTripTest {
   void previousKeysStillDecrypt() {
     String old = Crypt.generateKey(Cipher.AES_256_CBC);
     String payload = Crypt.of(old).encryptString("secret");
-    assertEquals("secret", Crypt.of(Crypt.generateKey(Cipher.AES_256_CBC), old).decryptString(payload));
+    assertEquals(
+        "secret", Crypt.of(Crypt.generateKey(Cipher.AES_256_CBC), old).decryptString(payload));
     assertThrows(
-        EgypayException.class, () -> Crypt.of(Crypt.generateKey(Cipher.AES_256_CBC)).decryptString(payload));
+        EgypayException.class,
+        () -> Crypt.of(Crypt.generateKey(Cipher.AES_256_CBC)).decryptString(payload));
   }
 
   @Test

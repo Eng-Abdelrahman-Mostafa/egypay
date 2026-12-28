@@ -72,12 +72,12 @@ public final class Php {
 
   /**
    * Unserialize a PHP serialize() string holding a scalar or an array of scalars and arrays: null,
-   * booleans, integers, floats (always written with a point or an exponent), strings, a JSON
-   * array for an array whose keys are 0..n-1 in order, and an insertion-ordered JSON object for
-   * any other array (keys as text).
+   * booleans, integers, floats (always written with a point or an exponent), strings, a JSON array
+   * for an array whose keys are 0..n-1 in order, and an insertion-ordered JSON object for any other
+   * array (keys as text).
    *
-   * <p>Objects and references are refused (PHP object injection). Malformed input, trailing
-   * bytes, invalid UTF-8 or arrays nested deeper than 32 are config errors as well.
+   * <p>Objects and references are refused (PHP object injection). Malformed input, trailing bytes,
+   * invalid UTF-8 or arrays nested deeper than 32 are config errors as well.
    */
   public static Json unserialize(String input) {
     Parser p = new Parser(input.getBytes(StandardCharsets.UTF_8));
@@ -255,7 +255,9 @@ public final class Php {
     }
   }
 
-  /** A decimal float parser's view of text (digits, a point, an exponent, inf, nan); null if none. */
+  /**
+   * A decimal float parser's view of text (digits, a point, an exponent, inf, nan); null if none.
+   */
   private static Double parseFloat(String text) {
     if (FORBIDDEN.matcher(text).find()) {
       return null;

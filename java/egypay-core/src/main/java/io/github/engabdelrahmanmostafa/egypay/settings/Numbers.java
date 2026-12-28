@@ -5,8 +5,8 @@ import java.math.BigInteger;
 import java.util.regex.Pattern;
 
 /**
- * A JSON number classified as a JSON parser that keeps integers exact sees it: a signed or
- * unsigned 64-bit integer, else a float; plus the reference's float formats.
+ * A JSON number classified as a JSON parser that keeps integers exact sees it: a signed or unsigned
+ * 64-bit integer, else a float; plus the reference's float formats.
  */
 record Numbers(boolean isInt, boolean isUint, BigInteger integer, double flt, boolean invalid) {
   private static final BigInteger I64_MIN = BigInteger.valueOf(Long.MIN_VALUE);
@@ -65,8 +65,8 @@ record Numbers(boolean isInt, boolean isUint, BigInteger integer, double flt, bo
   }
 
   /**
-   * A finite float the way the reference JSON encoder writes it: shortest digits, plain with
-   * ".0" for whole values below 1e16, a fraction down to 1e-5, scientific notation otherwise.
+   * A finite float the way the reference JSON encoder writes it: shortest digits, plain with ".0"
+   * for whole values below 1e16, a fraction down to 1e-5, scientific notation otherwise.
    */
   static String formatFloat(double f) {
     if (f == 0) {

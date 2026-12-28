@@ -15,7 +15,9 @@ public final class StaticRates implements RateSource {
     return this;
   }
 
-  /** The identity, the latest direct rate, else the latest reverse rate inverted; null when none. */
+  /**
+   * The identity, the latest direct rate, else the latest reverse rate inverted; null when none.
+   */
   public Rate find(String from, String to) {
     if (from.equals(to)) {
       return Rate.identity(from);

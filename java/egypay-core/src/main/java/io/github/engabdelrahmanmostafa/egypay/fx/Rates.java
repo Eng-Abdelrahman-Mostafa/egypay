@@ -19,7 +19,10 @@ public final class Rates {
     return source != null;
   }
 
-  /** The rate for a pair (the identity without a source when the currencies are equal); null when none. */
+  /**
+   * The rate for a pair (the identity without a source when the currencies are equal); null when
+   * none.
+   */
   public Rate rate(Ctx ctx, String from, String to, String on) {
     if (from.equals(to)) {
       return Rate.identity(from);

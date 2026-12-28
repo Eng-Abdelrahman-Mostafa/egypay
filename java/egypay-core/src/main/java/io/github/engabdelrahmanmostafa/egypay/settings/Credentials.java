@@ -45,7 +45,10 @@ public final class Credentials {
     return this;
   }
 
-  /** Whether drivers without a map fall back to the base config (default true); otherwise not configured. */
+  /**
+   * Whether drivers without a map fall back to the base config (default true); otherwise not
+   * configured.
+   */
   public Credentials unmappedFromConfig(boolean fallback) {
     this.unmappedFromConfig = fallback;
     return this;
@@ -162,7 +165,8 @@ public final class Credentials {
     return switch (v) {
       case "live", "production", "prod" -> Mode.LIVE;
       case "test", "sandbox", "staging", "testing" -> Mode.SANDBOX;
-      default -> throw EgypayException.config("settings group `" + group + "`: unknown mode `" + v + "`");
+      default ->
+          throw EgypayException.config("settings group `" + group + "`: unknown mode `" + v + "`");
     };
   }
 

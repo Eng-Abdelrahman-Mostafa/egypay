@@ -38,9 +38,21 @@ public final class Fx {
   }
 
   private static boolean isSpace(char c) {
-    return c == '\t' || c == '\n' || c == 0x0B || c == '\f' || c == '\r' || c == ' ' || c == 0x85
-        || c == 0xA0 || c == 0x1680 || (c >= 0x2000 && c <= 0x200A) || c == 0x2028 || c == 0x2029
-        || c == 0x202F || c == 0x205F || c == 0x3000;
+    return c == '\t'
+        || c == '\n'
+        || c == 0x0B
+        || c == '\f'
+        || c == '\r'
+        || c == ' '
+        || c == 0x85
+        || c == 0xA0
+        || c == 0x1680
+        || (c >= 0x2000 && c <= 0x200A)
+        || c == 0x2028
+        || c == 0x2029
+        || c == 0x202F
+        || c == 0x205F
+        || c == 0x3000;
   }
 
   private static FxException fail(String code) {
@@ -224,8 +236,8 @@ public final class Fx {
   }
 
   /**
-   * The presentment share of a refund given in the base currency, rounded cumulatively (half up)
-   * so many small refunds never exceed the presentment total. Throws {@link FxException}.
+   * The presentment share of a refund given in the base currency, rounded cumulatively (half up) so
+   * many small refunds never exceed the presentment total. Throws {@link FxException}.
    */
   public static Money refundShare(
       Money baseTotal,

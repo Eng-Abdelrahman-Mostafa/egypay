@@ -68,7 +68,9 @@ public final class Schedule implements JsonEncodable {
     return new Money(Rule.saturate(fee.signum() < 0 ? BigInteger.ZERO : fee), amount.currency());
   }
 
-  /** The fees on amount paid through provider with method ("" = none); balance payments are free. */
+  /**
+   * The fees on amount paid through provider with method ("" = none); balance payments are free.
+   */
   public Breakdown quote(String provider, Money amount, String method, boolean paidFromBalance) {
     Money zero = new Money(0, amount.currency());
     List<String> rules = new ArrayList<>();
@@ -121,6 +123,7 @@ public final class Schedule implements JsonEncodable {
 
   @Override
   public Json toJson() {
-    return Json.obj("gateway", gatewayRules, "commission", commissionRules, "surcharge", surchargeRules);
+    return Json.obj(
+        "gateway", gatewayRules, "commission", commissionRules, "surcharge", surchargeRules);
   }
 }

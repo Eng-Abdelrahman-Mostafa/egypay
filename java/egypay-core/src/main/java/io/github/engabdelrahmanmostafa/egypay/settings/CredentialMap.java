@@ -43,12 +43,17 @@ public final class CredentialMap {
     return push(key, property, Kind.SECRET);
   }
 
-  /** Read driver secret key from property, stored encrypted; a value that doesn't decrypt is an error. */
+  /**
+   * Read driver secret key from property, stored encrypted; a value that doesn't decrypt is an
+   * error.
+   */
   public CredentialMap encrypted(String key, String property) {
     return push(key, property, Kind.ENCRYPTED);
   }
 
-  /** Read driver secret key from property, decrypted when it is a Crypt envelope, as is otherwise. */
+  /**
+   * Read driver secret key from property, decrypted when it is a Crypt envelope, as is otherwise.
+   */
   public CredentialMap maybeEncrypted(String key, String property) {
     return push(key, property, Kind.MAYBE_ENCRYPTED);
   }

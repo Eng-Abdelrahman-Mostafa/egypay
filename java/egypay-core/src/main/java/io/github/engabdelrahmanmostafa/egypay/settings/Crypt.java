@@ -28,8 +28,8 @@ import javax.crypto.spec.SecretKeySpec;
  * base64(iv) . base64(ciphertext), and the envelope base64(json({"iv", "value", "mac", "tag"})).
  * Crypt::encryptString($value) skips the serialization.
  *
- * <p>Decryption tries the current key first and then each previous key (key rotation);
- * encryption always uses the current key.
+ * <p>Decryption tries the current key first and then each previous key (key rotation); encryption
+ * always uses the current key.
  */
 public final class Crypt {
   private static final SecureRandom RANDOM = new SecureRandom();
@@ -80,7 +80,9 @@ public final class Crypt {
     return new Crypt(keys, cipher);
   }
 
-  /** The application's Crypt from APP_KEY, APP_PREVIOUS_KEYS and APP_CIPHER (default aes-256-cbc). */
+  /**
+   * The application's Crypt from APP_KEY, APP_PREVIOUS_KEYS and APP_CIPHER (default aes-256-cbc).
+   */
   public static Crypt fromEnv() {
     return fromEnv(System::getenv);
   }
@@ -93,7 +95,8 @@ public final class Crypt {
           "the application key can't be used: no application encryption key has been specified");
     }
     Cipher c = Cipher.AES_256_CBC;
-    String name = Settings.trimSpace(env.apply("APP_CIPHER") == null ? "" : env.apply("APP_CIPHER"));
+    String name =
+        Settings.trimSpace(env.apply("APP_CIPHER") == null ? "" : env.apply("APP_CIPHER"));
     if (!name.isEmpty()) {
       c = Cipher.parse(name);
     }
@@ -179,13 +182,19 @@ public final class Crypt {
     try {
       if (cipher.isAead()) {
         javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
-        c.init(javax.crypto.Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, iv));
+        c.init(
+            javax.crypto.Cipher.ENCRYPT_MODE,
+            new SecretKeySpec(key, "AES"),
+            new GCMParameterSpec(128, iv));
         byte[] out = c.doFinal(plain);
         ciphertext = Arrays.copyOfRange(out, 0, out.length - 16);
         tag = Arrays.copyOfRange(out, out.length - 16, out.length);
       } else {
         javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/CBC/PKCS5Padding");
-        c.init(javax.crypto.Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"), new IvParameterSpec(iv));
+        c.init(
+            javax.crypto.Cipher.ENCRYPT_MODE,
+            new SecretKeySpec(key, "AES"),
+            new IvParameterSpec(iv));
         ciphertext = c.doFinal(plain);
       }
     } catch (GeneralSecurityException e) {
@@ -195,7 +204,15 @@ public final class Crypt {
     String valueText = Base64.getEncoder().encodeToString(ciphertext);
     String mac = cipher.isAead() ? "" : HexFormat.of().formatHex(sign(key, ivText, valueText));
     Json.Obj envelope =
-        Json.obj("iv", ivText, "value", valueText, "mac", mac, "tag", Base64.getEncoder().encodeToString(tag));
+        Json.obj(
+            "iv",
+            ivText,
+            "value",
+            valueText,
+            "mac",
+            mac,
+            "tag",
+            Base64.getEncoder().encodeToString(tag));
     return Base64.getEncoder()
         .encodeToString(JsonCodec.encode(envelope, false).getBytes(StandardCharsets.UTF_8));
   }
@@ -257,7 +274,8 @@ public final class Crypt {
     byte[] out;
     try {
       javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/CBC/NoPadding");
-      c.init(javax.crypto.Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"), new IvParameterSpec(iv));
+      c.init(
+          javax.crypto.Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"), new IvParameterSpec(iv));
       out = c.doFinal(ciphertext);
     } catch (GeneralSecurityException e) {
       return null;
@@ -296,7 +314,10 @@ public final class Crypt {
       for (byte[] key : keys) {
         try {
           javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
-          c.init(javax.crypto.Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, iv));
+          c.init(
+              javax.crypto.Cipher.DECRYPT_MODE,
+              new SecretKeySpec(key, "AES"),
+              new GCMParameterSpec(128, iv));
           plain = c.doFinal(input);
           break;
         } catch (GeneralSecurityException ignored) {

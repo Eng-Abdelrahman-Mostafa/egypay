@@ -106,7 +106,8 @@ public final class MoneyHandlers {
   }
 
   private static Json feesFee(Vectors.Case c) {
-    return Json.obj("fee", moneyJson(feeRule(c.input().get("rule")).fee(money(c.input().get("amount")))));
+    return Json.obj(
+        "fee", moneyJson(feeRule(c.input().get("rule")).fee(money(c.input().get("amount")))));
   }
 
   private static Json feesQuote(Vectors.Case c) {
@@ -121,7 +122,10 @@ public final class MoneyHandlers {
     String provider = str(input, "provider");
     Breakdown quote = schedule.quote(provider, amount, method, input.isTrue("paid_from_balance"));
     return Json.obj(
-        "quote", toVector(quote), "surcharge", moneyJson(schedule.surchargeFor(provider, amount, method)));
+        "quote",
+        toVector(quote),
+        "surcharge",
+        moneyJson(schedule.surchargeFor(provider, amount, method)));
   }
 
   /**
@@ -134,7 +138,8 @@ public final class MoneyHandlers {
         switch (str(input, "cooldown")) {
           case "zero" -> 0;
           case "long" -> 3_600_000;
-          default -> throw new IllegalArgumentException("unknown cooldown " + str(input, "cooldown"));
+          default ->
+              throw new IllegalArgumentException("unknown cooldown " + str(input, "cooldown"));
         };
     long threshold = uint(str(input, "threshold"), 32);
     Instant frozenAt = Instant.parse("2026-12-18T12:00:00Z");

@@ -29,7 +29,8 @@ public final class SettingsHandlers {
     Registry.register("crypt.decrypt", SettingsHandlers::cryptDecrypt);
     // The loaded input keeps the suite file's object key order, which serialize keeps.
     Registry.register(
-        "php.serialize", c -> attempt(() -> Json.obj("serialized", Php.serialize(c.input().get("value")))));
+        "php.serialize",
+        c -> attempt(() -> Json.obj("serialized", Php.serialize(c.input().get("value")))));
     Registry.register(
         "php.unserialize",
         c -> attempt(() -> Json.obj("value", Php.unserialize(str(c.input(), "serialized")))));
@@ -71,7 +72,9 @@ public final class SettingsHandlers {
         () ->
             Json.obj(
                 "value",
-                c.input().isTrue("serialized") ? crypt.decrypt(payload) : Json.str(crypt.decryptString(payload))));
+                c.input().isTrue("serialized")
+                    ? crypt.decrypt(payload)
+                    : Json.str(crypt.decryptString(payload))));
   }
 
   private static CredentialMap credentialMap(Json.Obj value) {
@@ -110,7 +113,10 @@ public final class SettingsHandlers {
       Json.Obj row = r instanceof Json.Obj o ? o : new Json.Obj();
       Json value = Settings.decodeOrderedJson(str(row, "payload"));
       provider.set(
-          row.string("owner", ""), str(row, "group"), str(row, "name"), new Value(value, row.isTrue("locked")));
+          row.string("owner", ""),
+          str(row, "group"),
+          str(row, "name"),
+          new Value(value, row.isTrue("locked")));
     }
     Crypt crypt = Crypt.of(str(input, "app_key"));
     String name = str(input, "name");

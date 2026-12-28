@@ -5,9 +5,9 @@ import java.math.BigInteger;
 import java.util.Locale;
 
 /**
- * A fee: a percentage in basis points plus a fixed amount in minor units, clamped to a minimum
- * and maximum, applying to the transactions its filters (provider, currency, method) match. The
- * builder methods return a new rule.
+ * A fee: a percentage in basis points plus a fixed amount in minor units, clamped to a minimum and
+ * maximum, applying to the transactions its filters (provider, currency, method) match. The builder
+ * methods return a new rule.
  */
 public record Rule(
     long bps,

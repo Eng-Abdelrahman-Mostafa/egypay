@@ -7,8 +7,8 @@ import java.util.Map;
 @FunctionalInterface
 public interface Provider {
   /**
-   * The values of group stored for owner ("" central, a tenant id), by property name; properties
-   * it has nothing for are left out. A failed read is an error, never replaced by a default.
+   * The values of group stored for owner ("" central, a tenant id), by property name; properties it
+   * has nothing for are left out. A failed read is an error, never replaced by a default.
    */
   Map<String, Value> load(Ctx ctx, String owner, String group);
 }

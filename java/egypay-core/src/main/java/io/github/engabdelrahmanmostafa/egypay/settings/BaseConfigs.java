@@ -4,7 +4,9 @@ import io.github.engabdelrahmanmostafa.egypay.gateway.DriverConfig;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** A Base from fixed configs by name; a name without one is a bare sandbox config of that driver. */
+/**
+ * A Base from fixed configs by name; a name without one is a bare sandbox config of that driver.
+ */
 public final class BaseConfigs implements Base {
   private final Map<String, DriverConfig> configs;
 

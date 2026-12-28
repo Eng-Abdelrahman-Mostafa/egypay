@@ -33,12 +33,27 @@ public final class Settings {
   }
 
   private static boolean isSpace(char c) {
-    return c == '\t' || c == '\n' || c == 0x0B || c == '\f' || c == '\r' || c == ' ' || c == 0x85
-        || c == 0xA0 || c == 0x1680 || (c >= 0x2000 && c <= 0x200A) || c == 0x2028 || c == 0x2029
-        || c == 0x202F || c == 0x205F || c == 0x3000;
+    return c == '\t'
+        || c == '\n'
+        || c == 0x0B
+        || c == '\f'
+        || c == '\r'
+        || c == ' '
+        || c == 0x85
+        || c == 0xA0
+        || c == 0x1680
+        || (c >= 0x2000 && c <= 0x200A)
+        || c == 0x2028
+        || c == 0x2029
+        || c == 0x202F
+        || c == 0x205F
+        || c == 0x3000;
   }
 
-  /** Strict standard padded base64, refusing line breaks and non-canonical padding bits; null if not. */
+  /**
+   * Strict standard padded base64, refusing line breaks and non-canonical padding bits; null if
+   * not.
+   */
   static byte[] strictBase64(String text) {
     if (text.indexOf('\r') >= 0 || text.indexOf('\n') >= 0) {
       return null;
@@ -69,7 +84,10 @@ public final class Settings {
     }
   }
 
-  /** Whether value looks like a Laravel Crypt envelope: base64 of a JSON object with iv, value and mac. */
+  /**
+   * Whether value looks like a Laravel Crypt envelope: base64 of a JSON object with iv, value and
+   * mac.
+   */
   public static boolean looksEncrypted(String value) {
     byte[] data = strictBase64(trimSpace(value));
     if (data == null) {
@@ -85,8 +103,8 @@ public final class Settings {
   }
 
   /**
-   * A stored value as text: null for null; strings as they are, numbers and booleans as JSON
-   * writes them, arrays and objects as compact JSON (keys in their order).
+   * A stored value as text: null for null; strings as they are, numbers and booleans as JSON writes
+   * them, arrays and objects as compact JSON (keys in their order).
    */
   public static String settingText(Json value) {
     if (value == null || value instanceof Json.Null) {
@@ -105,7 +123,9 @@ public final class Settings {
     return jsonText(value);
   }
 
-  /** A value as compact JSON: object keys in order, only quotes, backslashes and controls escaped. */
+  /**
+   * A value as compact JSON: object keys in order, only quotes, backslashes and controls escaped.
+   */
   public static String jsonText(Json value) {
     StringBuilder out = new StringBuilder();
     write(out, value);
