@@ -1,0 +1,95 @@
+name: Python release
+
+# Publishes egypay, egypay-django and egypay-fastapi to PyPI when a `python/vX.Y.Z` tag is pushed.
+# Publishing uses PyPI Trusted Publishing (OIDC, no stored token) once the repository variable
+# PYPI_TRUSTED_PUBLISHING is `true`, or the PYPI_API_TOKEN secret as the alternative. With neither,
+# the packages are still built and checked, and the publish job skips with a notice instead of
+# failing. See python/RELEASING.md.
+
+on:
+  push:
+    tags: ["python/v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: python
+
+jobs:
+  # sdist and wheel of every package, checked with twine.
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.gate.outputs.publish }}
+    steps:
+      - name: Is publishing turned on?
+        id: gate
+        working-directory: .
+        env:
+          TRUSTED: ${{ vars.PYPI_TRUSTED_PUBLISHING }}
+          TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+        run: |
+          if [ "$TRUSTED" = "true" ] || [ -n "$TOKEN" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Python release skipped::Neither the PYPI_TRUSTED_PUBLISHING repository variable (true) nor the PYPI_API_TOKEN secret is set, so the packages were built and checked but nothing was published. See python/RELEASING.md."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - name: Check the tag matches every package version
+        if: startsWith(github.ref, 'refs/tags/python/v')
+        run: |
+          tag="${GITHUB_REF#refs/tags/python/v}"
+          for pkg in egypay egypay-django egypay-fastapi; do
+            version=$(sed -n 's/^version = "\(.*\)"/\1/p' "packages/$pkg/pyproject.toml" | head -1)
+            if [ "$version" != "$tag" ]; then
+              echo "::error::packages/$pkg is $version, the tag is $tag"
+              exit 1
+            fi
+          done
+      - name: Build every package
+        run: |
+          for pkg in egypay egypay-django egypay-fastapi; do
+            uv build --package "$pkg" --out-dir dist
+          done
+      - name: twine check
+        run: uvx twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: python/dist/*
+
+  # Trusted Publishing: the job runs in the `pypi` environment with an OIDC token.
+  publish:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/egypay/
+    permissions:
+      id-token: write
+    env:
+      PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist
+      - name: Publish to PyPI with Trusted Publishing
+        if: env.PYPI_API_TOKEN == ''
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
+      - name: Publish to PyPI with the API token
+        if: env.PYPI_API_TOKEN != ''
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
+          password: ${{ secrets.PYPI_API_TOKEN }}

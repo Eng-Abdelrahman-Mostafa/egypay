@@ -24,3 +24,13 @@ __pycache__/
 /java/conformance-report.json
 /java/conformance-report/
 /java/.mvn/wrapper/maven-wrapper.jar
+/python/.venv/
+/python/**/.venv/
+/python/**/dist/
+/python/**/build/
+/python/conformance-report.json
+/python/conformance-report/
+/python/**/.pytest_cache/
+/python/**/.mypy_cache/
+/python/**/.ruff_cache/
+*.egg-info/

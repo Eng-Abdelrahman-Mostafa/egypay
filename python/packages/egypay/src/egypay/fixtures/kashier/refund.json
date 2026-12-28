@@ -1,0 +1,25 @@
+{
+  "response": {
+    "status": "SUCCESS",
+    "gatewayCode": "APPROVED",
+    "gatewayMessage": "Payment accepted",
+    "transactionResponseCode": "00",
+    "transactionResponseMessage": {
+      "en": "Approved",
+      "ar": "تمت الموافقة"
+    },
+    "transactionId": "TX-249894000",
+    "transactionDate": "2022-04-13 10:44:46.724000+00:00",
+    "settlementDate": "2022-04-13",
+    "amount": 25,
+    "currency": "EGP",
+    "operation": "refund",
+    "creationDate": "2022-04-13 10:44:46.724000+00:00",
+    "orderReference": "TEST-ORD-38855"
+  },
+  "messages": {
+    "en": "Congratulations! Your refund was successful",
+    "ar": "تهانينا! تمت معاملة استرداد الأموال بنجاح"
+  },
+  "status": "SUCCESS"
+}

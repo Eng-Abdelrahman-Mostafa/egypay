@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "egypay-fastapi"
+version = "0.1.0"
+description = "FastAPI integration for egypay: an APIRouter for webhooks, returns and admin routes, a dependency and a lifespan helper."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Abdelrahman Mostafa" }]
+dependencies = ["egypay==0.1.0", "fastapi>=0.115"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/egypay_fastapi"]
