@@ -1,0 +1,29 @@
+{
+  "id": "5O190127TN364715T",
+  "status": "COMPLETED",
+  "payer": {
+    "payer_id": "QYR5Z8XDVJNXQ",
+    "address": { "country_code": "DE" }
+  },
+  "purchase_units": [
+    {
+      "reference_id": "default",
+      "custom_id": "pay_ABCDEFGHJKMNPQRSTVWXYZ23",
+      "payments": {
+        "captures": [
+          {
+            "id": "2GG279541U471931P",
+            "status": "COMPLETED",
+            "amount": { "currency_code": "USD", "value": "20.73" },
+            "custom_id": "pay_ABCDEFGHJKMNPQRSTVWXYZ23",
+            "seller_receivable_breakdown": {
+              "gross_amount": { "currency_code": "USD", "value": "20.73" },
+              "paypal_fee": { "currency_code": "USD", "value": "1.03" },
+              "net_amount": { "currency_code": "USD", "value": "19.70" }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

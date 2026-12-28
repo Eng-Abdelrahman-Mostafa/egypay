@@ -36,6 +36,7 @@ TARGETS = [
     ("spec/fixtures", "node/packages/egypay/fixtures", "node/packages/egypay/package.json"),
     ("spec/data", "node/packages/egypay/data", "node/packages/egypay/package.json"),
     ("LICENSE", "java/LICENSE", "java/pom.xml"),
+    ("spec/fixtures", "java/egypay-core/src/main/resources/io/github/engabdelrahmanmostafa/egypay/fixtures", "java/pom.xml"),
     ("spec/data", "java/egypay-core/src/main/resources/io/github/engabdelrahmanmostafa/egypay/data", "java/pom.xml"),
 ]
 
