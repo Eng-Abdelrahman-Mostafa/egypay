@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>io.github.eng-abdelrahman-mostafa</groupId>
+    <artifactId>egypay-parent</artifactId>
+    <version>0.1.0</version>
+  </parent>
+
+  <artifactId>egypay-spring-boot-starter</artifactId>
+  <name>egypay Spring Boot starter</name>
+  <description>The egypay Spring Boot starter: egypay-core with its Spring Boot auto-configuration.</description>
+  <url>https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/java</url>
+
+  <dependencies>
+    <dependency>
+      <groupId>io.github.eng-abdelrahman-mostafa</groupId>
+      <artifactId>egypay-spring-boot-autoconfigure</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.github.eng-abdelrahman-mostafa</groupId>
+      <artifactId>egypay-core</artifactId>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <resources>
+      <resource>
+        <directory>..</directory>
+        <includes>
+          <include>LICENSE</include>
+        </includes>
+        <targetPath>META-INF</targetPath>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <Automatic-Module-Name>io.github.engabdelrahmanmostafa.egypay.spring.starter</Automatic-Module-Name>
+            </manifestEntries>
+          </archive>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

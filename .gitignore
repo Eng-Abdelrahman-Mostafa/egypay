@@ -19,3 +19,8 @@ __pycache__/
 /node/conformance-report/
 /node/.conformance/
 /node/**/*.tgz
+/java/**/target/
+/java/target/
+/java/conformance-report.json
+/java/conformance-report/
+/java/.mvn/wrapper/maven-wrapper.jar

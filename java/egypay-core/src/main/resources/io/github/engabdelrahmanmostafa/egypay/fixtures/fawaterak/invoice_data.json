@@ -1,0 +1,16 @@
+{
+  "status": "success",
+  "data": {
+    "id": 1000460,
+    "invoice_key": "eESoaX8Gr2B5xmH",
+    "total": 100,
+    "currency": "EGP",
+    "paid": 1,
+    "status_text": "paid",
+    "payment_method": "Card",
+    "invoice_transaction_id": "TRX-1000460",
+    "referenceNumber": "1000460123",
+    "paid_at": "2024-02-21 05:16:48",
+    "pay_load": "{\"reference\":\"pay_fixture\"}"
+  }
+}
