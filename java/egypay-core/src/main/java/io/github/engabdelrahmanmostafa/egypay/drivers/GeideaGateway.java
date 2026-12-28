@@ -6,8 +6,8 @@ import io.github.engabdelrahmanmostafa.egypay.gateway.Capabilities;
 import io.github.engabdelrahmanmostafa.egypay.gateway.Checkout;
 import io.github.engabdelrahmanmostafa.egypay.gateway.CheckoutRequest;
 import io.github.engabdelrahmanmostafa.egypay.gateway.ConfigKeys;
-import io.github.engabdelrahmanmostafa.egypay.gateway.CurrencyFacts;
 import io.github.engabdelrahmanmostafa.egypay.gateway.Ctx;
+import io.github.engabdelrahmanmostafa.egypay.gateway.CurrencyFacts;
 import io.github.engabdelrahmanmostafa.egypay.gateway.Customer;
 import io.github.engabdelrahmanmostafa.egypay.gateway.DriverConfig;
 import io.github.engabdelrahmanmostafa.egypay.gateway.EgypayException;
@@ -190,9 +190,7 @@ public final class GeideaGateway extends BaseGateway {
   private static String[] errorFields(Json body) {
     String code = nz(JsonText.firstText(body, "/detailedResponseCode", "/responseCode"));
     String message =
-        nz(
-            JsonText.firstText(
-                body, "/detailedResponseMessage", "/responseMessage", "/title"));
+        nz(JsonText.firstText(body, "/detailedResponseMessage", "/responseMessage", "/title"));
     return new String[] {code, message};
   }
 
@@ -269,13 +267,20 @@ public final class GeideaGateway extends BaseGateway {
     String sig = sessionSignature(password, publicKey, amount, currency, request.reference(), ts);
     Json.Obj body =
         Json.obj(
-            "amount", amountNumber(amount),
-            "currency", currency,
-            "timestamp", ts,
-            "merchantReferenceId", request.reference(),
-            "signature", sig,
-            "paymentOperation", "Pay",
-            "language", request.language());
+            "amount",
+            amountNumber(amount),
+            "currency",
+            currency,
+            "timestamp",
+            ts,
+            "merchantReferenceId",
+            request.reference(),
+            "signature",
+            sig,
+            "paymentOperation",
+            "Pay",
+            "language",
+            request.language());
     if (request.webhookUrl() != null) {
       body.put("callbackUrl", request.webhookUrl());
     }

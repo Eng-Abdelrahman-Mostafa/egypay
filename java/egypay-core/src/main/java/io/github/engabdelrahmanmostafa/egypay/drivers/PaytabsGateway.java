@@ -6,8 +6,8 @@ import io.github.engabdelrahmanmostafa.egypay.gateway.Capabilities;
 import io.github.engabdelrahmanmostafa.egypay.gateway.Checkout;
 import io.github.engabdelrahmanmostafa.egypay.gateway.CheckoutRequest;
 import io.github.engabdelrahmanmostafa.egypay.gateway.ConfigKeys;
-import io.github.engabdelrahmanmostafa.egypay.gateway.CurrencyFacts;
 import io.github.engabdelrahmanmostafa.egypay.gateway.Ctx;
+import io.github.engabdelrahmanmostafa.egypay.gateway.CurrencyFacts;
 import io.github.engabdelrahmanmostafa.egypay.gateway.Customer;
 import io.github.engabdelrahmanmostafa.egypay.gateway.DriverConfig;
 import io.github.engabdelrahmanmostafa.egypay.gateway.EgypayException;
@@ -65,8 +65,8 @@ public final class PaytabsGateway extends BaseGateway {
   }
 
   /**
-   * The string a return POST is signed over: every non-empty field but {@code signature}, sorted
-   * by key, encoded like PHP's {@code http_build_query}.
+   * The string a return POST is signed over: every non-empty field but {@code signature}, sorted by
+   * key, encoded like PHP's {@code http_build_query}.
    */
   public static String returnString(Map<String, String> fields) {
     StringBuilder out = new StringBuilder();
@@ -220,19 +220,28 @@ public final class PaytabsGateway extends BaseGateway {
     String tranRef =
         payment.transactionId() != null ? payment.transactionId() : payment.providerReference();
     if (tranRef == null) {
-      throw EgypayException.invalidRequest("a PayTabs " + tranType + " needs the original tran_ref");
+      throw EgypayException.invalidRequest(
+          "a PayTabs " + tranType + " needs the original tran_ref");
     }
     Json profileId = profile(config);
     Json.Obj body =
         Json.obj(
-            "profile_id", profileId,
-            "tran_type", tranType,
-            "tran_class", "ecom",
-            "cart_id", cartId,
-            "cart_currency", amount.currency(),
-            "cart_amount", decimalNumber(amount),
-            "cart_description", reason != null ? reason : tranType,
-            "tran_ref", tranRef);
+            "profile_id",
+            profileId,
+            "tran_type",
+            tranType,
+            "tran_class",
+            "ecom",
+            "cart_id",
+            cartId,
+            "cart_currency",
+            amount.currency(),
+            "cart_amount",
+            decimalNumber(amount),
+            "cart_description",
+            reason != null ? reason : tranType,
+            "tran_ref",
+            tranRef);
     List<Header> headers = auth(config);
     Http http = new Http(config);
     ProviderResponse response =
@@ -252,7 +261,9 @@ public final class PaytabsGateway extends BaseGateway {
   @Override
   public ConfigKeys configKeys() {
     return new ConfigKeys(
-        List.of("server_key"), List.of("profile_id", "base_url"), List.of("server_key", "profile_id"));
+        List.of("server_key"),
+        List.of("profile_id", "base_url"),
+        List.of("server_key", "profile_id"));
   }
 
   @Override
@@ -292,13 +303,20 @@ public final class PaytabsGateway extends BaseGateway {
             "hide_shipping", true,
             "customer_details",
                 Json.obj(
-                    "name", customer.fullName(),
-                    "email", customer.email(),
-                    "phone", customer.phone(),
-                    "street1", customer.street() != null ? customer.street() : "NA",
-                    "city", customer.city() != null ? customer.city() : "Cairo",
-                    "state", "C",
-                    "country", customer.country() != null ? customer.country() : "EG"));
+                    "name",
+                    customer.fullName(),
+                    "email",
+                    customer.email(),
+                    "phone",
+                    customer.phone(),
+                    "street1",
+                    customer.street() != null ? customer.street() : "NA",
+                    "city",
+                    customer.city() != null ? customer.city() : "Cairo",
+                    "state",
+                    "C",
+                    "country",
+                    customer.country() != null ? customer.country() : "EG"));
     if (request.webhookUrl() != null) {
       body.put("callback", request.webhookUrl());
     }

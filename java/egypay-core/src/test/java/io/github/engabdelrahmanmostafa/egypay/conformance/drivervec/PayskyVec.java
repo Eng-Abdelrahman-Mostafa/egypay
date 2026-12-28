@@ -20,6 +20,7 @@ public final class PayskyVec {
             input ->
                 Json.obj(
                     "signature",
-                    PayskyGateway.secureHash(str(input, "secret_hex"), stringMap(input, "fields")))));
+                    PayskyGateway.secureHash(
+                        str(input, "secret_hex"), stringMap(input, "fields")))));
   }
 }

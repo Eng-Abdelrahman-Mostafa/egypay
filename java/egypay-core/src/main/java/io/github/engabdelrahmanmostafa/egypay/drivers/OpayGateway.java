@@ -6,8 +6,8 @@ import io.github.engabdelrahmanmostafa.egypay.gateway.Capabilities;
 import io.github.engabdelrahmanmostafa.egypay.gateway.Checkout;
 import io.github.engabdelrahmanmostafa.egypay.gateway.CheckoutRequest;
 import io.github.engabdelrahmanmostafa.egypay.gateway.ConfigKeys;
-import io.github.engabdelrahmanmostafa.egypay.gateway.CurrencyFacts;
 import io.github.engabdelrahmanmostafa.egypay.gateway.Ctx;
+import io.github.engabdelrahmanmostafa.egypay.gateway.CurrencyFacts;
 import io.github.engabdelrahmanmostafa.egypay.gateway.DriverConfig;
 import io.github.engabdelrahmanmostafa.egypay.gateway.EgypayException;
 import io.github.engabdelrahmanmostafa.egypay.gateway.Gateway;
@@ -40,8 +40,8 @@ import java.util.function.Supplier;
  * OPay Egypt: the cashier (hosted checkout), payment status, refunds and signed callbacks.
  *
  * <p>Credentials: {@code secret_key} (signs status/refund calls and callbacks). Options: {@code
- * public_key}, {@code merchant_id}, {@code base_url}, {@code refund_path}, {@code country}
- * ({@code EG}).
+ * public_key}, {@code merchant_id}, {@code base_url}, {@code refund_path}, {@code country} ({@code
+ * EG}).
  */
 public final class OpayGateway extends BaseGateway {
   public OpayGateway() {
@@ -246,7 +246,8 @@ public final class OpayGateway extends BaseGateway {
         http.postRawJson(
             ctx,
             base(config) + path,
-            List.of(new Header("Authorization", "Bearer " + sig), new Header("MerchantId", merchant)),
+            List.of(
+                new Header("Authorization", "Bearer " + sig), new Header("MerchantId", merchant)),
             raw,
             readOnly);
     return new Signed(http, response);
@@ -310,23 +311,30 @@ public final class OpayGateway extends BaseGateway {
     }
     Json.Obj body =
         Json.obj(
-            "country", country(config),
-            "reference", request.reference(),
+            "country",
+            country(config),
+            "reference",
+            request.reference(),
             "amount",
-                Json.obj(
-                    "total", request.amount().minor(), "currency", request.amount().currency()),
-            "returnUrl", returnUrl,
-            "callbackUrl", webhookUrl,
-            "cancelUrl", cancelUrl,
-            "expireAt", expireAt,
-            "product", Json.obj("name", name, "description", request.descriptionOr(name)),
-            "productList", products,
+            Json.obj("total", request.amount().minor(), "currency", request.amount().currency()),
+            "returnUrl",
+            returnUrl,
+            "callbackUrl",
+            webhookUrl,
+            "cancelUrl",
+            cancelUrl,
+            "expireAt",
+            expireAt,
+            "product",
+            Json.obj("name", name, "description", request.descriptionOr(name)),
+            "productList",
+            products,
             "userInfo",
-                Json.obj(
-                    "userEmail", request.customer().email(),
-                    "userId", request.customer().id() != null ? request.customer().id() : "",
-                    "userMobile", request.customer().phone(),
-                    "userName", request.customer().fullName()));
+            Json.obj(
+                "userEmail", request.customer().email(),
+                "userId", request.customer().id() != null ? request.customer().id() : "",
+                "userMobile", request.customer().phone(),
+                "userName", request.customer().fullName()));
     Method method = request.primaryMethod();
     if (method != null) {
       String pm = payMethod(method);

@@ -40,6 +40,7 @@ public final class PaytabsVec {
             input ->
                 Json.obj(
                     "status",
-                    PaytabsGateway.statusOf(str(input, "response_status"), str(input, "tran_type")))));
+                    PaytabsGateway.statusOf(
+                        str(input, "response_status"), str(input, "tran_type")))));
   }
 }

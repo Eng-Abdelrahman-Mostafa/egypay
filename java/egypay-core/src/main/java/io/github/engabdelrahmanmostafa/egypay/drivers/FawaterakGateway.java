@@ -6,8 +6,8 @@ import io.github.engabdelrahmanmostafa.egypay.gateway.Capabilities;
 import io.github.engabdelrahmanmostafa.egypay.gateway.Checkout;
 import io.github.engabdelrahmanmostafa.egypay.gateway.CheckoutRequest;
 import io.github.engabdelrahmanmostafa.egypay.gateway.ConfigKeys;
-import io.github.engabdelrahmanmostafa.egypay.gateway.CurrencyFacts;
 import io.github.engabdelrahmanmostafa.egypay.gateway.Ctx;
+import io.github.engabdelrahmanmostafa.egypay.gateway.CurrencyFacts;
 import io.github.engabdelrahmanmostafa.egypay.gateway.Customer;
 import io.github.engabdelrahmanmostafa.egypay.gateway.DriverConfig;
 import io.github.engabdelrahmanmostafa.egypay.gateway.EgypayException;
@@ -40,10 +40,10 @@ import java.util.function.Supplier;
  * Fawaterak: {@code invoiceInitPay} (cards, wallets, Fawry, Meeza, Aman, Masary), invoice lookup
  * and {@code hashKey} webhooks.
  *
- * <p>Credentials: {@code api_key} (also the "vendor key" webhooks are signed with). Options:
- * {@code base_url}, {@code method_ids}. The webhook {@code hashKey} does not cover the status or
- * the amount, so the webhook pipeline settles only from {@code getInvoiceData}. Fawaterak has no
- * public refund or void API.
+ * <p>Credentials: {@code api_key} (also the "vendor key" webhooks are signed with). Options: {@code
+ * base_url}, {@code method_ids}. The webhook {@code hashKey} does not cover the status or the
+ * amount, so the webhook pipeline settles only from {@code getInvoiceData}. Fawaterak has no public
+ * refund or void API.
  */
 public final class FawaterakGateway extends BaseGateway {
   private static final String DEFAULT_METHOD_IDS = "card=2,fawry=3,meeza=4,wallet=4";
@@ -112,7 +112,11 @@ public final class FawaterakGateway extends BaseGateway {
       if (eq == -1) {
         continue;
       }
-      if (entry.substring(0, eq).trim().toLowerCase(Locale.ROOT).equals(key.toLowerCase(Locale.ROOT))) {
+      if (entry
+          .substring(0, eq)
+          .trim()
+          .toLowerCase(Locale.ROOT)
+          .equals(key.toLowerCase(Locale.ROOT))) {
         return idValue(entry.substring(eq + 1).trim());
       }
     }
@@ -321,8 +325,7 @@ public final class FawaterakGateway extends BaseGateway {
     Inquiry inquiry = new Inquiry(status, rawStatus);
     inquiry.reference(payment.reference());
     inquiry.providerReference(invoice);
-    inquiry.transactionId(
-        JsonText.firstText(data, "/referenceNumber", "/invoice_transaction_id"));
+    inquiry.transactionId(JsonText.firstText(data, "/referenceNumber", "/invoice_transaction_id"));
     String currency = payment.amount().currency();
     String code = JsonText.text(data, "/currency");
     if (code != null) {
