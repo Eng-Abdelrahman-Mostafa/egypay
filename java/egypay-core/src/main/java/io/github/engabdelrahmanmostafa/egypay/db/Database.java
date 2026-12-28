@@ -94,6 +94,16 @@ public final class Database {
   }
 
   /**
+   * Finds the connection of an application transaction running on the current thread (the Spring
+   * starter's, over Spring's transaction synchronization), so egypay joins it.
+   */
+  @FunctionalInterface
+  public interface Joiner {
+    /** The connection of the application transaction to join, or null when there is none. */
+    Connection current();
+  }
+
+  /**
    * How many times a transaction runs when the database cancels it (deadlock, lock timeout, busy).
    */
   public static final int ATTEMPTS = 8;
@@ -109,6 +119,21 @@ public final class Database {
   private final Map<Connection, List<Runnable>> pending =
       Collections.synchronizedMap(new IdentityHashMap<>());
   private volatile CommitHook commitHook;
+  private volatile Joiner joiner;
+
+  /**
+   * Join the application transaction joiner finds: a {@link #transaction} started while one runs
+   * becomes {@link #withinTransaction} on its connection, and queries outside egypay's transactions
+   * use that connection too.
+   */
+  public void setJoiner(Joiner joiner) {
+    this.joiner = joiner;
+  }
+
+  private Connection joined() {
+    Joiner j = joiner;
+    return j == null ? null : j.current();
+  }
 
   /** A database on dataSource; the engine is read from the first connection's metadata. */
   public Database(DataSource dataSource) {
@@ -286,9 +311,9 @@ public final class Database {
     return null;
   }
 
-  /** Whether code on this thread runs inside a transaction on this database. */
+  /** Whether code on this thread runs inside a transaction on this database (or one it joins). */
   public boolean inTransaction() {
-    return frame() != null;
+    return frame() != null || joined() != null;
   }
 
   /** The connection of the current transaction on this database, or null. */
@@ -308,6 +333,10 @@ public final class Database {
     TxFrame outer = frame();
     if (outer != null) {
       return nested(outer, fn);
+    }
+    Connection app = joined();
+    if (app != null) {
+      return withinTransaction(app, fn);
     }
     for (int attempt = 1; ; attempt++) {
       List<Runnable> hooks = new ArrayList<>();
@@ -528,6 +557,16 @@ public final class Database {
   public void afterCommit(Runnable cb) {
     TxFrame f = frame();
     if (f == null) {
+      Connection app = joined();
+      if (app != null) {
+        withinTransaction(
+            app,
+            () -> {
+              afterCommit(cb);
+              return null;
+            });
+        return;
+      }
       cb.run();
       return;
     }
@@ -558,6 +597,10 @@ public final class Database {
     try {
       if (f != null) {
         return work.apply(f.connection);
+      }
+      Connection app = joined();
+      if (app != null) {
+        return work.apply(app);
       }
       try (Connection c = dataSource.getConnection()) {
         if (engine == Engine.SQLITE) {
