@@ -43,8 +43,8 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * Paymob: the Intention API ({@code paymob}) and the legacy Accept API ({@code paymob_legacy},
- * see {@link PaymobLegacyGateway}). Webhooks are signed with HMAC-SHA512 over the transaction's
+ * Paymob: the Intention API ({@code paymob}) and the legacy Accept API ({@code paymob_legacy}, see
+ * {@link PaymobLegacyGateway}). Webhooks are signed with HMAC-SHA512 over the transaction's
  * documented fields; returns are signed the same way over the query.
  */
 public final class PaymobGateway extends BaseGateway {
@@ -89,7 +89,13 @@ public final class PaymobGateway extends BaseGateway {
 
   private static final List<String> TOKEN_FIELDS =
       List.of(
-          "card_subtype", "created_at", "email", "id", "masked_pan", "merchant_id", "order_id",
+          "card_subtype",
+          "created_at",
+          "email",
+          "id",
+          "masked_pan",
+          "merchant_id",
+          "order_id",
           "token");
 
   public PaymobGateway() {
@@ -212,7 +218,8 @@ public final class PaymobGateway extends BaseGateway {
     String sub = subRaw == null ? "" : subRaw.toLowerCase(Locale.ROOT);
     return switch (kind) {
       case "card" -> Method.CARD;
-      case "wallet" -> sub.contains("vodafone") ? Method.wallet("vodafone_cash") : Method.wallet("any");
+      case "wallet" ->
+          sub.contains("vodafone") ? Method.wallet("vodafone_cash") : Method.wallet("any");
       case "aggregator", "cash_collection", "kiosk" -> Method.kiosk("any");
       case "valu" -> Method.bnpl("valu");
       case "apple_pay", "applepay" -> Method.simple("apple_pay");
@@ -483,7 +490,8 @@ public final class PaymobGateway extends BaseGateway {
     Status status = st.getKey();
     String idText = JsonText.text(obj, "/id");
     String id = idText == null ? "" : idText;
-    WebhookEvent event = new WebhookEvent(config.name(), status, st.getValue(), id + ":" + status.wire());
+    WebhookEvent event =
+        new WebhookEvent(config.name(), status, st.getValue(), id + ":" + status.wire());
     if (status == Status.REFUNDED || status == Status.PARTIALLY_REFUNDED) {
       event.kind("refund");
     } else if (status == Status.VOIDED) {
@@ -569,8 +577,7 @@ public final class PaymobGateway extends BaseGateway {
             Operation.RETURN),
         legacy
             ? List.of("card", "wallet", "kiosk")
-            : List.of(
-                "card", "wallet", "kiosk", "bnpl", "bank_installments", "apple_pay", "meeza"),
+            : List.of("card", "wallet", "kiosk", "bnpl", "bank_installments", "apple_pay", "meeza"),
         true,
         false,
         true,

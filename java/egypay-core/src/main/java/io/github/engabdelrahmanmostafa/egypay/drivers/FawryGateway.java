@@ -171,8 +171,8 @@ public final class FawryGateway extends BaseGateway {
 
   /**
    * The hosted-checkout signature string (without the secure key): merchant code, reference,
-   * customer profile id, return URL, then {@code itemId + quantity + price} for each item sorted
-   * by id.
+   * customer profile id, return URL, then {@code itemId + quantity + price} for each item sorted by
+   * id.
    */
   public static String checkoutString(
       String merchantCode, String reference, String profile, String returnUrl, List<Item> items) {
@@ -506,7 +506,10 @@ public final class FawryGateway extends BaseGateway {
                 ctx, base(config) + "/ECommerceWeb/Fawry/payments/refund", List.of(), body),
             FawryGateway::errorFields);
     return new OperationResult(
-        succeeded(response.body()), referenceNumber, request.amount(), http.redact(response.body()));
+        succeeded(response.body()),
+        referenceNumber,
+        request.amount(),
+        http.redact(response.body()));
   }
 
   /** Cancels an unpaid reference. */

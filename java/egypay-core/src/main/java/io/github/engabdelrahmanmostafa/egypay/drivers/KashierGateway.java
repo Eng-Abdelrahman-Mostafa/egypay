@@ -44,8 +44,8 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * Kashier: payment sessions (hosted checkout), session inquiry, refund and void through the
- * orders API, {@code x-kashier-signature} webhooks and signed redirects.
+ * Kashier: payment sessions (hosted checkout), session inquiry, refund and void through the orders
+ * API, {@code x-kashier-signature} webhooks and signed redirects.
  *
  * <p>Credentials: {@code secret_key} (the {@code Authorization} header), {@code api_key} (the
  * "Payment API key": the {@code api-key} header and the key of every Kashier signature). Options:
@@ -84,8 +84,8 @@ public final class KashierGateway extends BaseGateway {
           "currency");
 
   /**
-   * The webhook fields that must be in {@code signatureKeys}: everything used to locate and
-   * settle the payment. A webhook that doesn't sign them is rejected.
+   * The webhook fields that must be in {@code signatureKeys}: everything used to locate and settle
+   * the payment. A webhook that doesn't sign them is rejected.
    */
   public static final List<String> SIGNED_WEBHOOK_KEYS =
       List.of("amount", "currency", "kashierOrderId", "merchantOrderId", "status");
@@ -137,9 +137,9 @@ public final class KashierGateway extends BaseGateway {
   }
 
   /**
-   * The order hash Kashier's hosted page and Direct API check: {@code
-   * hex(HMAC_SHA256(api_key, "/?payment={mid}.{order}.{amount}.{currency}"))}, with {@code
-   * .{customer_reference}} appended when the payment saves or uses a card token.
+   * The order hash Kashier's hosted page and Direct API check: {@code hex(HMAC_SHA256(api_key,
+   * "/?payment={mid}.{order}.{amount}.{currency}"))}, with {@code .{customer_reference}} appended
+   * when the payment saves or uses a card token.
    */
   public static String orderHash(
       String apiKey,
@@ -156,10 +156,11 @@ public final class KashierGateway extends BaseGateway {
   }
 
   /**
-   * The {@code Kashier-Hash} of the saved-card (tokenization) API: {@code
-   * hex(HMAC_SHA256(api_key, "/?tokenization={mid}.{customer_reference}"))}.
+   * The {@code Kashier-Hash} of the saved-card (tokenization) API: {@code hex(HMAC_SHA256(api_key,
+   * "/?tokenization={mid}.{customer_reference}"))}.
    */
-  public static String tokenizationHash(String apiKey, String merchantId, String customerReference) {
+  public static String tokenizationHash(
+      String apiKey, String merchantId, String customerReference) {
     return Signatures.hmacSha256Hex(
         apiKey, "/?tokenization=" + merchantId + "." + customerReference);
   }
@@ -298,8 +299,7 @@ public final class KashierGateway extends BaseGateway {
   private static String[] errorFields(Json body) {
     String code = JsonText.firstText(body, "/status", "/error/code", "/response/code");
     String message =
-        JsonText.firstText(
-            body, "/message", "/error/message", "/response/message", "/messages/en");
+        JsonText.firstText(body, "/message", "/error/message", "/response/message", "/messages/en");
     return new String[] {code == null ? "" : code, message == null ? "" : message};
   }
 
@@ -486,8 +486,8 @@ public final class KashierGateway extends BaseGateway {
 
   /**
    * The checkout a pay-with-token answer describes: settled on creation ({@code CAPTURED}), held
-   * ({@code AUTHORIZED}), waiting for 3-D Secure ({@code AUTHENTICATION_INITIATED} with a
-   * redirect URL), or declined.
+   * ({@code AUTHORIZED}), waiting for 3-D Secure ({@code AUTHENTICATION_INITIATED} with a redirect
+   * URL), or declined.
    */
   private static Checkout tokenChargeCheckout(
       DriverConfig config, CheckoutRequest request, Http http, Json sent, Json body) {
@@ -502,8 +502,7 @@ public final class KashierGateway extends BaseGateway {
     String rawStatus = asciiUpper(st == null ? "" : st);
     String order = JsonText.text(response, "/orderId");
     String redirectUrl =
-        JsonText.firstText(
-            response, "/authentication/redirectUrl", "/authentication/redirectURL");
+        JsonText.firstText(response, "/authentication/redirectUrl", "/authentication/redirectURL");
     Action awaiting = Action.awaitApproval("saved_card", null);
     Status status;
     Action action;
@@ -615,8 +614,8 @@ public final class KashierGateway extends BaseGateway {
   }
 
   /**
-   * The newest payment transaction Kashier recorded for reference (the transactions API matches
-   * the merchant order id partially: only an exact match counts).
+   * The newest payment transaction Kashier recorded for reference (the transactions API matches the
+   * merchant order id partially: only an exact match counts).
    */
   private static Json findTransaction(Ctx ctx, DriverConfig config, String reference) {
     String secret = config.secret("secret_key");
@@ -685,8 +684,7 @@ public final class KashierGateway extends BaseGateway {
             http.get(
                 ctx,
                 fep(config) + "/v3/cards/customer",
-                List.of(
-                    new Header("Kashier-Hash", tokenizationHash(apiKey, merchantId, customer))),
+                List.of(new Header("Kashier-Hash", tokenizationHash(apiKey, merchantId, customer))),
                 List.of(
                     QueryPair.of("customerReference", customer),
                     QueryPair.of("merchantId", merchantId))),
@@ -772,30 +770,43 @@ public final class KashierGateway extends BaseGateway {
     long nowMs = ctx.now().toEpochMilli();
     long nowUnix = Math.floorDiv(nowMs, 1000L);
     if (seconds > MAX_UNIX - nowUnix) {
-      throw EgypayException.invalidRequest(
-          "the expiry of " + seconds + " seconds is out of range");
+      throw EgypayException.invalidRequest("the expiry of " + seconds + " seconds is out of range");
     }
     String expireAt = rfc3339(nowMs + seconds * 1000L);
     Json.Obj customer =
         Json.obj(
-            "email", request.customer().email(),
+            "email",
+            request.customer().email(),
             "reference",
-                request.customer().id() != null ? request.customer().id() : request.reference());
+            request.customer().id() != null ? request.customer().id() : request.reference());
     Json.Obj body =
         Json.obj(
-            "expireAt", expireAt,
-            "maxFailureAttempts", 3L,
-            "paymentType", "credit",
-            "amount", request.amount().decimal(),
-            "currency", request.amount().currency(),
-            "order", request.reference(),
-            "merchantId", merchantId,
-            "merchantRedirect", request.returnUrl(),
-            "type", "one-time",
-            "display", request.language(),
-            "interactionSource", "ECOMMERCE",
-            "customer", customer,
-            "metaData", withReference(request));
+            "expireAt",
+            expireAt,
+            "maxFailureAttempts",
+            3L,
+            "paymentType",
+            "credit",
+            "amount",
+            request.amount().decimal(),
+            "currency",
+            request.amount().currency(),
+            "order",
+            request.reference(),
+            "merchantId",
+            merchantId,
+            "merchantRedirect",
+            request.returnUrl(),
+            "type",
+            "one-time",
+            "display",
+            request.language(),
+            "interactionSource",
+            "ECOMMERCE",
+            "customer",
+            customer,
+            "metaData",
+            withReference(request));
     if (request.webhookUrl() != null) {
       body.put("serverWebhook", request.webhookUrl());
     }
@@ -842,8 +853,8 @@ public final class KashierGateway extends BaseGateway {
   }
 
   /**
-   * Reads the payment session, or the transaction record of a payment with no session (a
-   * saved-card charge); a paid payment that saves a card reads the saved card too.
+   * Reads the payment session, or the transaction record of a payment with no session (a saved-card
+   * charge); a paid payment that saves a card reads the saved card too.
    */
   @Override
   public Inquiry inquire(Ctx ctx, DriverConfig config, PaymentRef payment) {
@@ -898,17 +909,24 @@ public final class KashierGateway extends BaseGateway {
     boolean enable3ds = request.optionBool("enable_3ds");
     Json.Obj body =
         Json.obj(
-            "apiOperation", "PAY",
+            "apiOperation",
+            "PAY",
             "paymentMethod",
-                Json.obj(
-                    "type", "CARD", "card", Json.obj("cardToken", token, "enable3DS", enable3ds)),
-            "order", order,
-            "customer", Json.obj("reference", customer),
-            "interactionSource", source,
-            "reconciliation", reconciliation,
-            "metaData", withReference(request),
-            "merchantId", merchantId,
-            "timestamp", Long.toString(ctx.now().toEpochMilli()));
+            Json.obj("type", "CARD", "card", Json.obj("cardToken", token, "enable3DS", enable3ds)),
+            "order",
+            order,
+            "customer",
+            Json.obj("reference", customer),
+            "interactionSource",
+            source,
+            "reconciliation",
+            reconciliation,
+            "metaData",
+            withReference(request),
+            "merchantId",
+            merchantId,
+            "timestamp",
+            Long.toString(ctx.now().toEpochMilli()));
     Http http = new Http(config);
     ProviderResponse response =
         http.ensure(
@@ -926,9 +944,12 @@ public final class KashierGateway extends BaseGateway {
         Json.obj("amount", Json.num(JsonText.numberText(request.amount().decimal())));
     Json.Obj body =
         Json.obj(
-            "apiOperation", "REFUND",
-            "reason", request.reason() != null ? request.reason() : "Refund",
-            "transaction", transaction);
+            "apiOperation",
+            "REFUND",
+            "reason",
+            request.reason() != null ? request.reason() : "Refund",
+            "transaction",
+            transaction);
     return operate(ctx, config, payment, body, transaction, request.amount());
   }
 

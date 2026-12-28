@@ -85,14 +85,22 @@ public final class PaymobLegacyGateway extends BaseGateway {
     }
     Json.Obj keyBody =
         Json.obj(
-            "auth_token", token,
-            "amount_cents", request.amount().minor(),
-            "expiration", request.expiresIn() != null ? request.expiresIn() : 3600L,
-            "order_id", orderId,
-            "billing_data", PaymobGateway.billingData(request),
-            "currency", request.amount().currency(),
-            "integration_id", integration,
-            "lock_order_when_paid", true);
+            "auth_token",
+            token,
+            "amount_cents",
+            request.amount().minor(),
+            "expiration",
+            request.expiresIn() != null ? request.expiresIn() : 3600L,
+            "order_id",
+            orderId,
+            "billing_data",
+            PaymobGateway.billingData(request),
+            "currency",
+            request.amount().currency(),
+            "integration_id",
+            integration,
+            "lock_order_when_paid",
+            true);
     ProviderResponse key =
         http.ensure(
             http.postJson(ctx, base + "/api/acceptance/payment_keys", bearer, keyBody),
@@ -115,7 +123,12 @@ public final class PaymobLegacyGateway extends BaseGateway {
               "a wallet payment needs the customer's phone (or the `wallet_phone` option)");
         }
         ProviderResponse p =
-            pay(ctx, http, config, Json.obj("identifier", phone, "subtype", "WALLET"), paymentToken);
+            pay(
+                ctx,
+                http,
+                config,
+                Json.obj("identifier", phone, "subtype", "WALLET"),
+                paymentToken);
         String url = JsonText.firstText(p.body(), "/redirect_url", "/iframe_redirection_url");
         if (url == null) {
           throw EgypayException.decode(config.name(), "the wallet response has no redirect_url");
