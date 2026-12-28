@@ -47,7 +47,8 @@ public sealed class FawaterakGateway : GatewayBase
             var n = BigInteger.Parse(id, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
             if (n >= long.MinValue && n <= long.MaxValue)
             {
-                return Json.Number(id);
+                // `+2` or `02` is no JSON number: send the integer it denotes.
+                return Json.IsIntegerText(id) && (digits.Length == 1 || digits[0] != '0') ? Json.Number(id) : Json.Number((long)n);
             }
         }
         return JsonValue.Create(id);
