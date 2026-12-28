@@ -209,6 +209,15 @@ public sealed class EgypayManager
         }
     }
 
+    /// <summary>Serve egypay's routes (webhooks, callback, return, status) for a framework-free request.</summary>
+    public Task<Http.HttpResponse> ServeAsync(Http.HttpRequest request, Ctx? ctx = null) => Http.Routes.ServeAsync(this, request, ctx);
+
+    /// <summary>egypay's console commands.</summary>
+    public List<Commands.ICommand> Commands() => Egypay.Commands.EgypayCommands.All(this);
+
+    /// <summary>Run a command line ("egypay:reconcile --older-than 1").</summary>
+    public Task<Commands.CommandResult> RunCommandAsync(string line, Ctx? ctx = null) => Egypay.Commands.EgypayCommands.RunAsync(this, line, ctx);
+
     /// <summary>The payment service on the current owner's records.</summary>
     public PaymentService Payments() => new(this);
 
