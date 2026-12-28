@@ -95,7 +95,6 @@ public final class Ctx {
     return new Ctx(transport, clock, httpTimeout, noRetryWaits, database, values);
   }
 
-  /** The current time for this call. */
   /** A value an integration or the manager attached to this call (null when absent). */
   public Object value(String key) {
     return values.get(key);
