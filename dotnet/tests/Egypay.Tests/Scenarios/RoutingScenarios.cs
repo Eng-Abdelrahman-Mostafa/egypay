@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Egypay.Drivers;
 using Egypay.Events;
 using Egypay.Fees;
@@ -5,7 +6,10 @@ using Egypay.Gateway;
 using Egypay.Intents;
 using Egypay.Payments;
 using Egypay.Routing;
+using Egypay.Migrations;
+using Egypay.Settings;
 using Egypay.Store;
+using Egypay.Tenancy;
 using Egypay.Testing;
 using Egypay.Tests.Conformance;
 using Xunit;
@@ -310,5 +314,50 @@ public sealed class RoutingScenarios
             Assert.NotEqual(paid.PaidTransactionId, flagged[0]);
         });
         Report.Scenario("S-CONC-009");
+    }
+
+    [Fact]
+    public async Task SSet002TheRoutingOrderIsASettingPerOwner()
+    {
+        static EgypayConfig SettingsConfig() => EgypayTest.Config(new Dictionary<string, string>
+        {
+            ["EGYPAY_DRIVERS"] = "backup",
+            ["EGYPAY_BACKUP_DRIVER"] = "fake",
+            ["EGYPAY_BACKUP_SECRET"] = FakeGateway.TestSecret,
+            ["EGYPAY_ROUTE"] = "fake,backup",
+        });
+        await EgypayTest.EnginesAsync(SettingsConfig, async h =>
+        {
+            h.Manager.Fake("fake");
+            h.Manager.Fake("backup");
+            // The tenant's own accounts for both gateways (its tenant data).
+            var accounts = new JsonObject
+            {
+                ["drivers"] = new JsonObject
+                {
+                    ["fake"] = new JsonObject { ["secret"] = FakeGateway.TestSecret },
+                    ["backup"] = new JsonObject { ["secret"] = FakeGateway.TestSecret },
+                },
+            };
+            h.Manager.SetTenancy(new StaticTenants(new Dictionary<string, JsonObject?> { ["acme"] = accounts }));
+            await Migrator.MigrateAsync(h.Db, EgypayMigrations.SettingsTable());
+            var provider = new DatabaseSettings();
+            h.Manager.SetSettingsProviders(provider);
+            var ctx = h.DbContext();
+            await provider.PutAsync(ctx, "acme", "egypay", "route", new JsonArray("backup", "fake"));
+            // The central application caps the primary for everyone (a locked value).
+            await provider.PutAsync(ctx, Owners.Central, "egypay", "gateways", new JsonObject { ["fake"] = new JsonObject { ["max_minor"] = 5000 } }, true);
+            Assert.NotEmpty(await provider.LoadAsync(ctx, "acme", "egypay"));
+
+            var central = h.Payments().Scope(Scope.Central);
+            Assert.Equal("fake", (await central.CheckoutRoutedAsync(EgpOrder(1000), null, h.Context)).Payment.Provider);
+            var theirs = central.Scope(Scope.ForTenant("acme"));
+            var p = (await theirs.CheckoutRoutedAsync(EgpOrder(1000), null, h.Context)).Payment;
+            Assert.Equal("backup", p.Provider);
+            Assert.Equal("acme", p.TenantId);
+            // Over the central cap: the primary is skipped.
+            Assert.Equal("backup", (await central.CheckoutRoutedAsync(EgpOrder(6000), null, h.Context)).Payment.Provider);
+        });
+        Report.Scenario("S-SET-002");
     }
 }

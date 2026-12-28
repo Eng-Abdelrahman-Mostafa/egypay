@@ -90,7 +90,14 @@ public sealed class GatewayOption
             ["method"] = Method,
             ["total"] = Total.ToJsonNumber(),
             ["surcharge"] = Surcharge.ToJsonNumber(),
-            ["fees"] = Fees.ToJson(),
+            ["fees"] = new JsonObject
+            {
+                ["gross"] = Fees.Gross.ToJsonNumber(),
+                ["gateway_cost"] = Fees.GatewayCost.ToJsonNumber(),
+                ["commission"] = Fees.Commission.ToJsonNumber(),
+                ["net"] = Fees.Net.ToJsonNumber(),
+                ["rules"] = Json.StringArray(Fees.Rules),
+            },
             ["min"] = Min?.ToJsonNumber(),
             ["max"] = Max?.ToJsonNumber(),
             ["available"] = Available,
