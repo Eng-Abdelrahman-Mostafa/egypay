@@ -177,9 +177,9 @@ public sealed class StorageScenarios
     [Fact]
     public async Task STen004ScopedStorageFollowsTheTenantConnection()
     {
-        // The package option that selects scoped storage when the migrations are left out of the
-        // central ones belongs to the ASP.NET Core integration (a later slice): here the storage
-        // is configured directly.
+        // Leaving the migrations out of the central ones selects scoped storage.
+        var pkg = new Package(new PackageOptions { WithoutMigrations = true, Env = EgypayConfig.MapEnv(EgypayTest.Env()) });
+        Assert.Equal(StorageMode.Scoped, pkg.Manager.Config.Storage);
         await EachEngineAsync(new() { ["EGYPAY_STORAGE"] = "scoped" }, false, true, async d =>
         {
             var acme = Owners.WithTenant(d.Ctx, "acme");
@@ -209,6 +209,9 @@ public sealed class StorageScenarios
     {
         Assert.Equal(StorageMode.Scoped, EgypayConfig.FromEnv(EgypayConfig.MapEnv(new Dictionary<string, string> { ["EGYPAY_STORAGE"] = "scoped" })).Storage);
         Assert.Equal(StorageMode.Scoped, EgypayTest.Config(new Dictionary<string, string> { ["EGYPAY_STORAGE"] = "scoped" }).Storage);
+        // And through an application: the package reads the application's environment.
+        var pkg = new Package(new PackageOptions { Env = EgypayConfig.MapEnv(MergeEnv(EgypayTest.Env(), new Dictionary<string, string> { ["EGYPAY_STORAGE"] = "scoped" })) });
+        Assert.Equal(StorageMode.Scoped, pkg.Manager.Config.Storage);
         Report.Scenario("S-TEN-005");
     }
 
@@ -217,6 +220,7 @@ public sealed class StorageScenarios
     {
         Assert.Equal(StorageMode.Central, EgypayConfig.FromEnv(EgypayConfig.MapEnv(new Dictionary<string, string>())).Storage);
         Assert.Equal(StorageMode.Central, EgypayTest.Config().Storage);
+        Assert.Equal(StorageMode.Central, new Package(new PackageOptions { Env = EgypayConfig.MapEnv(EgypayTest.Env()) }).Manager.Config.Storage);
         Report.Scenario("S-TEN-006");
     }
 

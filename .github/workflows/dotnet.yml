@@ -111,7 +111,6 @@ jobs:
       - name: Core tests, conformance vectors and scenarios
         run: dotnet test --project tests/Egypay.Tests -c Release --no-build --framework ${{ matrix.tfm }}
       - name: ASP.NET Core integration (checkout and signed webhook end to end)
-        if: hashFiles('dotnet/tests/Egypay.AspNetCore.Tests/*.csproj') != ''
         run: dotnet test --project tests/Egypay.AspNetCore.Tests -c Release --no-build --framework ${{ matrix.tfm }}
       - uses: actions/upload-artifact@v4
         if: always()
