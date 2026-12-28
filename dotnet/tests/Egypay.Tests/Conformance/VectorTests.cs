@@ -8,12 +8,18 @@ public sealed class VectorTests
 {
     public static TheoryData<string> Cases()
     {
+        // EGYPAY_VECTORS=prefix[,prefix...] runs only the ids starting with one of the prefixes.
+        var only = (Environment.GetEnvironmentVariable("EGYPAY_VECTORS") ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var data = new TheoryData<string>();
         foreach (var suite in Vectors.Suites)
         {
             foreach (var c in suite.Cases)
             {
-                data.Add(c.Id);
+                if (only.Length == 0 || only.Any(p => c.Id.StartsWith(p, StringComparison.Ordinal)))
+                {
+                    data.Add(c.Id);
+                }
             }
         }
         return data;
