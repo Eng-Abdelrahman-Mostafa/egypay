@@ -73,6 +73,13 @@ public abstract class BaseGateway implements Gateway {
     return WebhookAck.defaults();
   }
 
+  /** Sorted keys of a map (by UTF-16 code units, like the reference implementation). */
+  public static List<String> sortedKeys(Map<String, ?> m) {
+    List<String> keys = new java.util.ArrayList<>(m.keySet());
+    java.util.Collections.sort(keys);
+    return keys;
+  }
+
   /** Read reference, merchantOrderId, merchantRefNumber or merchant_order_id, unverified. */
   public static ReturnOutcome defaultReturn(IncomingRequest request) {
     Map<String, String> fields = request.fields();
