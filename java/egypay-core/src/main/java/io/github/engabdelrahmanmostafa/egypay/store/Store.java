@@ -49,7 +49,9 @@ public final class Store {
   public static final String SAVED_CARDS = "payment_saved_cards";
   public static final String PAYOUTS = "payment_payouts";
 
-  /** How many times a transaction runs when the database cancels it (deadlock, lock timeout, busy). */
+  /**
+   * How many times a transaction runs when the database cancels it (deadlock, lock timeout, busy).
+   */
   public static final int ATTEMPTS = Database.ATTEMPTS;
 
   /** Column values to write, in order (null values are written as NULL). */
@@ -302,7 +304,8 @@ public final class Store {
 
   /** The payment of owner tenantId with reference (null when there is none). */
   public static PaymentTransaction find(Ctx ctx, String tenantId, String reference) {
-    return first(db(ctx).table(TRANSACTIONS).where("tenant_id", tenantId).where("reference", reference));
+    return first(
+        db(ctx).table(TRANSACTIONS).where("tenant_id", tenantId).where("reference", reference));
   }
 
   /** The payment with id (null when there is none). */
@@ -366,7 +369,10 @@ public final class Store {
     return out;
   }
 
-  /** Update the payment only while its status is still from; false when another writer moved it first. */
+  /**
+   * Update the payment only while its status is still from; false when another writer moved it
+   * first.
+   */
   public static boolean updateIfStatus(Ctx ctx, long id, Status from, Map<String, ?> values) {
     int n =
         db(ctx)
@@ -476,15 +482,24 @@ public final class Store {
     return db.insertGetId(
         EVENTS,
         values(
-            "tenant_id", owner == null ? "" : owner.text("tenant_id", ""),
-            "payment_transaction_id", id,
-            "from_status", from == null ? null : from.wire(),
-            "to_status", to.wire(),
-            "source", source.wire(),
-            "raw_status", rawStatus,
-            "note", note,
-            "payload", jsonText(payload),
-            "created_at", now(ctx)));
+            "tenant_id",
+            owner == null ? "" : owner.text("tenant_id", ""),
+            "payment_transaction_id",
+            id,
+            "from_status",
+            from == null ? null : from.wire(),
+            "to_status",
+            to.wire(),
+            "source",
+            source.wire(),
+            "raw_status",
+            rawStatus,
+            "note",
+            note,
+            "payload",
+            jsonText(payload),
+            "created_at",
+            now(ctx)));
   }
 
   /** A payment's history, oldest first. */
@@ -532,16 +547,26 @@ public final class Store {
             .insertOrIgnore(
                 REFUNDS,
                 values(
-                    "payment_transaction_id", p.id(),
-                    "tenant_id", p.tenantId(),
-                    "refund_reference", refundReference,
-                    "idempotency_key", idempotencyKey,
-                    "amount_minor", amount.minor(),
-                    "currency", amount.currency(),
-                    "status", "pending",
-                    "reason", reason,
-                    "created_at", at,
-                    "updated_at", at));
+                    "payment_transaction_id",
+                    p.id(),
+                    "tenant_id",
+                    p.tenantId(),
+                    "refund_reference",
+                    refundReference,
+                    "idempotency_key",
+                    idempotencyKey,
+                    "amount_minor",
+                    amount.minor(),
+                    "currency",
+                    amount.currency(),
+                    "status",
+                    "pending",
+                    "reason",
+                    reason,
+                    "created_at",
+                    at,
+                    "updated_at",
+                    at));
     if (inserted == 0) {
       return null;
     }
@@ -628,7 +653,8 @@ public final class Store {
     }
     String id = textOrNull(o.get("id"));
     String state = textOrNull(o.get("state"));
-    return new Dispute(id == null ? "" : id, state == null ? "" : state, textOrNull(o.get("reason")));
+    return new Dispute(
+        id == null ? "" : id, state == null ? "" : state, textOrNull(o.get("reason")));
   }
 
   private static Json field(Json.Obj o, String key) {
@@ -713,16 +739,26 @@ public final class Store {
             .insertOrIgnore(
                 RECEIPTS,
                 values(
-                    "tenant_id", tenantId,
-                    "provider", provider,
-                    "event_key", eventKey(event.eventKey()),
-                    "status", "received",
-                    "reference", event.reference(),
-                    "attempts", 0L,
-                    "event", webhookEventJson(event),
-                    "format", format,
-                    "created_at", at,
-                    "updated_at", at));
+                    "tenant_id",
+                    tenantId,
+                    "provider",
+                    provider,
+                    "event_key",
+                    eventKey(event.eventKey()),
+                    "status",
+                    "received",
+                    "reference",
+                    event.reference(),
+                    "attempts",
+                    0L,
+                    "event",
+                    webhookEventJson(event),
+                    "format",
+                    format,
+                    "created_at",
+                    at,
+                    "updated_at",
+                    at));
     return inserted > 0;
   }
 
@@ -761,7 +797,8 @@ public final class Store {
                 q ->
                     q.whereIn("status", List.of("failed", "received"))
                         .orWhere(
-                            q2 -> q2.where("status", "processing").where("claimed_at", "<", before)))
+                            q2 ->
+                                q2.where("status", "processing").where("claimed_at", "<", before)))
             .where("updated_at", "<", before)
             .where("attempts", "<", maxAttempts)
             .orderBy("id")
@@ -886,7 +923,12 @@ public final class Store {
     if (deliveryError == null) {
       v = values("status", "delivered", "delivered_at", at, "last_error", null);
     } else {
-      v = values("status", attempts >= maxAttempts ? "failed" : "pending", "last_error", deliveryError);
+      v =
+          values(
+              "status",
+              attempts >= maxAttempts ? "failed" : "pending",
+              "last_error",
+              deliveryError);
     }
     v.put("attempts", attempts);
     v.put("updated_at", at);

@@ -8,7 +8,9 @@ import io.github.engabdelrahmanmostafa.egypay.db.Database.Engine;
 import io.github.engabdelrahmanmostafa.egypay.migrations.SchemaSnapshot;
 import io.github.engabdelrahmanmostafa.egypay.testing.TestDatabases;
 
-/** db.schema: migrate a fresh database and read its catalogue. Engines not configured are skipped. */
+/**
+ * db.schema: migrate a fresh database and read its catalogue. Engines not configured are skipped.
+ */
 public final class SchemaHandlers {
   private SchemaHandlers() {}
 

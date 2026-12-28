@@ -48,7 +48,9 @@ public final class SchemaSnapshot {
     return out;
   }
 
-  /** Migrates a fresh database of engine (the settings table, then the central set) and reads it. */
+  /**
+   * Migrates a fresh database of engine (the settings table, then the central set) and reads it.
+   */
   public static Json.Obj snapshot(Engine engine) {
     try (TestDatabases.FreshDatabase fresh = TestDatabases.fresh(engine)) {
       for (List<Migration> list :
@@ -91,11 +93,16 @@ public final class SchemaSnapshot {
                       + "') ORDER BY cid")) {
             columns.add(
                 Json.obj(
-                    "name", r[0],
-                    "type", val(r[1]).toLowerCase(java.util.Locale.ROOT),
-                    "nullable", "0".equals(r[2]) && "0".equals(r[4]),
-                    "default", r[3],
-                    "primary", !"0".equals(r[4])));
+                    "name",
+                    r[0],
+                    "type",
+                    val(r[1]).toLowerCase(java.util.Locale.ROOT),
+                    "nullable",
+                    "0".equals(r[2]) && "0".equals(r[4]),
+                    "default",
+                    r[3],
+                    "primary",
+                    !"0".equals(r[4])));
           }
           for (String[] r :
               rows(
@@ -105,7 +112,11 @@ public final class SchemaSnapshot {
                       + "') ORDER BY name")) {
             Json.Arr names = Json.arr();
             for (String[] c :
-                rows(db, "SELECT name AS c0 FROM pragma_index_info('" + val(r[0]) + "') ORDER BY seqno")) {
+                rows(
+                    db,
+                    "SELECT name AS c0 FROM pragma_index_info('"
+                        + val(r[0])
+                        + "') ORDER BY seqno")) {
               if (c[0] != null) {
                 names.add(c[0]);
               }

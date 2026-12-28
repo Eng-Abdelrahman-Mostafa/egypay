@@ -2,7 +2,10 @@ package io.github.engabdelrahmanmostafa.egypay.migrations;
 
 import java.util.function.Consumer;
 
-/** Options of {@link Migrations#migrate(io.github.engabdelrahmanmostafa.egypay.db.Database, java.util.List, MigrateOptions)}. */
+/**
+ * Options of {@link Migrations#migrate(io.github.engabdelrahmanmostafa.egypay.db.Database,
+ * java.util.List, MigrateOptions)}.
+ */
 public final class MigrateOptions {
   private String tenant;
   private Consumer<String> starting;

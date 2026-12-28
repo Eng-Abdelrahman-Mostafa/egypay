@@ -43,8 +43,8 @@ import java.util.function.Supplier;
  * https://fake.egypay.test/checkout/<reference>}, webhooks are signed with HMAC-SHA256 of the body
  * in the {@code x-egypay-fake-signature} header, and every call is recorded so tests can assert on
  * it. Failures can be scripted with {@link #failNext} and {@link #failCheckouts}. The state lives
- * in the instance (a fresh one is empty) and every method reads and updates it under the
- * instance's lock, so concurrent callers see each change whole.
+ * in the instance (a fresh one is empty) and every method reads and updates it under the instance's
+ * lock, so concurrent callers see each change whole.
  */
 public final class FakeGateway extends BaseGateway {
   /** The header carrying a fake webhook's signature. */
@@ -103,12 +103,18 @@ public final class FakeGateway extends BaseGateway {
     return webhook(
         TEST_SECRET,
         Json.obj(
-            "event_id", "evt_" + reference + "_paid",
-            "reference", reference,
-            "transaction_id", "txn_" + reference,
-            "status", "paid",
-            "amount_minor", amount.minor(),
-            "currency", amount.currency()));
+            "event_id",
+            "evt_" + reference + "_paid",
+            "reference",
+            reference,
+            "transaction_id",
+            "txn_" + reference,
+            "status",
+            "paid",
+            "amount_minor",
+            amount.minor(),
+            "currency",
+            amount.currency()));
   }
 
   // ------------------------------------------------------------------------------------------

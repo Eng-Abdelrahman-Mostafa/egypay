@@ -183,7 +183,8 @@ class DatabaseTest {
       long id = db.insertGetId("probe", row("n", 0L));
       int threads = 4;
       int each = 10;
-      java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
+      java.util.concurrent.ExecutorService pool =
+          java.util.concurrent.Executors.newFixedThreadPool(threads);
       try {
         List<java.util.concurrent.Future<?>> futures = new ArrayList<>();
         for (int t = 0; t < threads; t++) {
@@ -218,10 +219,12 @@ class DatabaseTest {
     try (FreshDatabase fresh = probe(engine)) {
       Database db = fresh.database();
       io.github.engabdelrahmanmostafa.egypay.migrations.Migrations.migrate(
-          db, io.github.engabdelrahmanmostafa.egypay.migrations.Migrations.settingsTableMigrations());
+          db,
+          io.github.engabdelrahmanmostafa.egypay.migrations.Migrations.settingsTableMigrations());
       io.github.engabdelrahmanmostafa.egypay.json.Json payload =
           io.github.engabdelrahmanmostafa.egypay.json.Json.obj("enabled", true, "n", 2);
-      db.insert("settings", row("group", "egypay", "name", "x", "locked", false, "payload", payload));
+      db.insert(
+          "settings", row("group", "egypay", "name", "x", "locked", false, "payload", payload));
       db.insert("probe", row("n", 1L, "label", payload));
       assertEquals(
           payload,
@@ -301,7 +304,9 @@ class DatabaseTest {
     assertTrue(Database.toBool("1"));
     assertFalse(Database.toBool("false"));
     assertEquals(
-        Instant.parse("2026-01-02T03:04:05.123Z"), Database.toInstant("2026-01-02 03:04:05.123456"));
-    assertEquals("2026-01-02 03:04:05", Database.timestampText(Instant.parse("2026-01-02T03:04:05.9Z")));
+        Instant.parse("2026-01-02T03:04:05.123Z"),
+        Database.toInstant("2026-01-02 03:04:05.123456"));
+    assertEquals(
+        "2026-01-02 03:04:05", Database.timestampText(Instant.parse("2026-01-02T03:04:05.9Z")));
   }
 }

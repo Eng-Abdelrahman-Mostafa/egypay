@@ -70,7 +70,8 @@ public final class Database {
           return e;
         }
       }
-      throw EgypayException.config("egypay supports sqlite, mysql and postgres, not `" + name + "`");
+      throw EgypayException.config(
+          "egypay supports sqlite, mysql and postgres, not `" + name + "`");
     }
   }
 
@@ -86,13 +87,15 @@ public final class Database {
   @FunctionalInterface
   public interface CommitHook {
     /**
-     * Run work after the application transaction the current thread runs in commits (and never
-     * when it rolls back); return false when there is no such transaction to wait for.
+     * Run work after the application transaction the current thread runs in commits (and never when
+     * it rolls back); return false when there is no such transaction to wait for.
      */
     boolean afterCommit(Runnable work);
   }
 
-  /** How many times a transaction runs when the database cancels it (deadlock, lock timeout, busy). */
+  /**
+   * How many times a transaction runs when the database cancels it (deadlock, lock timeout, busy).
+   */
   public static final int ATTEMPTS = 8;
 
   /** How long a SQLite connection waits for another writer, in milliseconds. */
@@ -179,9 +182,7 @@ public final class Database {
   // ------------------------------------------------------------------------------------------
   // Failures
 
-  /**
-   * How many times, in this process, a transaction ran again because the database cancelled it.
-   */
+  /** How many times, in this process, a transaction ran again because the database cancelled it. */
   public static long transactionRetries() {
     return RETRIES.get();
   }
@@ -210,7 +211,10 @@ public final class Database {
     String message = e.getMessage() == null ? "" : e.getMessage();
     if (cls.startsWith("org.sqlite.") || message.contains("[SQLITE_")) {
       int base = code & 0xff;
-      if (base == 5 || base == 6 || message.contains("SQLITE_BUSY") || message.contains("SQLITE_LOCKED")) {
+      if (base == 5
+          || base == 6
+          || message.contains("SQLITE_BUSY")
+          || message.contains("SQLITE_LOCKED")) {
         return Failure.LOCK_TIMEOUT;
       }
       return Failure.NONE;
@@ -295,9 +299,10 @@ public final class Database {
 
   /**
    * Run fn in a transaction; queries made in fn join it. A transaction the database cancels
-   * (deadlock, lock timeout, busy) runs again from the start, up to {@link #ATTEMPTS} times; nested,
-   * fn runs once inside a savepoint and only the outermost transaction runs again. Callbacks given
-   * to {@link #afterCommit} run after the outermost commit, outside any transaction.
+   * (deadlock, lock timeout, busy) runs again from the start, up to {@link #ATTEMPTS} times;
+   * nested, fn runs once inside a savepoint and only the outermost transaction runs again.
+   * Callbacks given to {@link #afterCommit} run after the outermost commit, outside any
+   * transaction.
    */
   public <T> T transaction(Callable<T> fn) {
     TxFrame outer = frame();
@@ -545,8 +550,8 @@ public final class Database {
   }
 
   /**
-   * Run work on the connection queries use now: the current transaction's, or one borrowed from
-   * the data source (and closed after).
+   * Run work on the connection queries use now: the current transaction's, or one borrowed from the
+   * data source (and closed after).
    */
   public <T> T withConnection(ConnectionWork<T> work) {
     TxFrame f = frame();
@@ -636,7 +641,8 @@ public final class Database {
       InsertSql q = insertSql(table, values, "insert into", "");
       return withConnection(
           c -> {
-            try (PreparedStatement ps = c.prepareStatement(q.sql, Statement.RETURN_GENERATED_KEYS)) {
+            try (PreparedStatement ps =
+                c.prepareStatement(q.sql, Statement.RETURN_GENERATED_KEYS)) {
               bind(ps, q.params);
               ps.executeUpdate();
               try (ResultSet rs = ps.getGeneratedKeys()) {
@@ -665,8 +671,7 @@ public final class Database {
       marks.append('?');
       params.add(e.getValue());
     }
-    String sql =
-        verb + " " + quote(table) + " (" + cols + ") values (" + marks + ")" + suffix;
+    String sql = verb + " " + quote(table) + " (" + cols + ") values (" + marks + ")" + suffix;
     return new InsertSql(sql, params.toArray());
   }
 
@@ -707,9 +712,9 @@ public final class Database {
   }
 
   /**
-   * One value as the engine stores it: an instant as UTC wall-clock text (a zone-less
-   * LocalDateTime on PostgreSQL), a boolean as 1/0 except on PostgreSQL, a Json value as its text
-   * (write json columns with Json values: PostgreSQL refuses a plain string there).
+   * One value as the engine stores it: an instant as UTC wall-clock text (a zone-less LocalDateTime
+   * on PostgreSQL), a boolean as 1/0 except on PostgreSQL, a Json value as its text (write json
+   * columns with Json values: PostgreSQL refuses a plain string there).
    */
   public Object value(Object value) {
     if (value == null) {
@@ -717,7 +722,8 @@ public final class Database {
     }
     if (value instanceof Instant at) {
       return engine == Engine.POSTGRES
-          ? LocalDateTime.ofInstant(at.truncatedTo(java.time.temporal.ChronoUnit.SECONDS), ZoneOffset.UTC)
+          ? LocalDateTime.ofInstant(
+              at.truncatedTo(java.time.temporal.ChronoUnit.SECONDS), ZoneOffset.UTC)
           : timestampText(at);
     }
     if (value instanceof LocalDateTime t) {

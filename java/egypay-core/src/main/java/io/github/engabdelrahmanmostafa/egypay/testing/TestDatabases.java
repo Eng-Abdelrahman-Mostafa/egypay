@@ -24,9 +24,10 @@ import java.util.stream.Stream;
  * Fresh, throwaway databases for tests: SQLite always, MySQL and PostgreSQL when {@code
  * EGYPAY_TEST_MYSQL_URL} / {@code EGYPAY_TEST_POSTGRES_URL} name a server. Either a JDBC URL
  * ({@code jdbc:mysql://127.0.0.1:3306/mysql?user=root&password=root}) or a URL like {@code
- * mysql://root:root@127.0.0.1:3306/mysql} / {@code postgres://postgres:postgres@127.0.0.1:5432/postgres}
- * is accepted; each fresh database replaces the URL's database part with a new database, dropped
- * when it is closed. The JDBC driver of each engine must be on the class path.
+ * mysql://root:root@127.0.0.1:3306/mysql} / {@code
+ * postgres://postgres:postgres@127.0.0.1:5432/postgres} is accepted; each fresh database replaces
+ * the URL's database part with a new database, dropped when it is closed. The JDBC driver of each
+ * engine must be on the class path.
  */
 public final class TestDatabases {
   private TestDatabases() {}
@@ -40,8 +41,8 @@ public final class TestDatabases {
   public record Server(String jdbcUrl, String user, String password) {}
 
   /**
-   * The server URL configured for engine: "" for SQLite (always available), null when the engine
-   * is not configured in this run.
+   * The server URL configured for engine: "" for SQLite (always available), null when the engine is
+   * not configured in this run.
    */
   public static String server(Engine engine) {
     return switch (engine) {
@@ -81,7 +82,12 @@ public final class TestDatabases {
       String path = u.getRawPath() == null ? "" : u.getRawPath();
       String query = u.getRawQuery();
       jdbc =
-          "jdbc:" + scheme + "://" + host + (port < 0 ? "" : ":" + port) + (path.isEmpty() ? "/" : path)
+          "jdbc:"
+              + scheme
+              + "://"
+              + host
+              + (port < 0 ? "" : ":" + port)
+              + (path.isEmpty() ? "/" : path)
               + (query == null ? "" : "?" + query);
     }
     if (engine == Engine.MYSQL && !jdbc.contains("allowPublicKeyRetrieval")) {
@@ -116,7 +122,8 @@ public final class TestDatabases {
     private final Database database;
     private final Runnable cleanup;
 
-    FreshDatabase(Engine engine, String name, String jdbcUrl, SimpleDataSource ds, Runnable cleanup) {
+    FreshDatabase(
+        Engine engine, String name, String jdbcUrl, SimpleDataSource ds, Runnable cleanup) {
       this.engine = engine;
       this.name = name;
       this.jdbcUrl = jdbcUrl;
@@ -193,7 +200,8 @@ public final class TestDatabases {
   }
 
   private static void admin(Server server, String sql) {
-    try (SimpleDataSource ds = SimpleDataSource.of(server.jdbcUrl(), server.user(), server.password());
+    try (SimpleDataSource ds =
+            SimpleDataSource.of(server.jdbcUrl(), server.user(), server.password());
         Connection c = ds.getConnection();
         Statement s = c.createStatement()) {
       c.setAutoCommit(true);

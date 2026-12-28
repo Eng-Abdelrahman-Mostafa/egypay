@@ -45,7 +45,9 @@ class FakeGatewayTest {
         g.checkout(
             ctx,
             config,
-            new CheckoutRequest(Money.egp(10000)).reference("pay_kiosk").method(Method.kiosk("aman")));
+            new CheckoutRequest(Money.egp(10000))
+                .reference("pay_kiosk")
+                .method(Method.kiosk("aman")));
     Action.ReferenceCode code = assertInstanceOf(Action.ReferenceCode.class, k.action());
     assertEquals("900009007", code.code());
     assertEquals("kiosk", code.network());
@@ -65,11 +67,13 @@ class FakeGatewayTest {
 
     IncomingRequest forged =
         IncomingRequest.post(req.body()).withHeader(FakeGateway.SIGNATURE_HEADER, "00");
-    EgypayException bad = assertThrows(EgypayException.class, () -> g.parseWebhook(ctx, config, forged));
+    EgypayException bad =
+        assertThrows(EgypayException.class, () -> g.parseWebhook(ctx, config, forged));
     assertEquals("invalid_signature", bad.codeString());
     EgypayException missing =
         assertThrows(
-            EgypayException.class, () -> g.parseWebhook(ctx, config, IncomingRequest.post(req.body())));
+            EgypayException.class,
+            () -> g.parseWebhook(ctx, config, IncomingRequest.post(req.body())));
     assertEquals("missing_signature", missing.codeString());
 
     WebhookEvent huge =
@@ -117,6 +121,9 @@ class FakeGatewayTest {
         EgypayException.class,
         () ->
             g.chargeSaved(
-                ctx, config, new CheckoutRequest(Money.egp(500)).reference("pay_t"), new CardToken("x")));
+                ctx,
+                config,
+                new CheckoutRequest(Money.egp(500)).reference("pay_t"),
+                new CardToken("x")));
   }
 }

@@ -125,7 +125,9 @@ public final class Query {
     return this;
   }
 
-  /** Lock the rows read until the transaction ends ({@code for update}; SQLite serializes writers). */
+  /**
+   * Lock the rows read until the transaction ends ({@code for update}; SQLite serializes writers).
+   */
   public Query lockForUpdate() {
     lock = true;
     return this;
@@ -137,7 +139,8 @@ public final class Query {
 
   /** The select statement. */
   public String selectSql(String columns) {
-    StringBuilder sql = new StringBuilder("select ").append(columns).append(" from ").append(q(table));
+    StringBuilder sql =
+        new StringBuilder("select ").append(columns).append(" from ").append(q(table));
     sql.append(whereSql());
     if (!order.isEmpty()) {
       sql.append(" order by ").append(String.join(", ", order));

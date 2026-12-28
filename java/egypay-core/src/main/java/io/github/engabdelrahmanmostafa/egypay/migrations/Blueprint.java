@@ -164,7 +164,8 @@ public final class Blueprint {
 
   /** A column's definition: its name, type and modifiers. */
   private String columnSql(Column c) {
-    StringBuilder sql = new StringBuilder(quote(engine, c.name())).append(' ').append(columnType(c));
+    StringBuilder sql =
+        new StringBuilder(quote(engine, c.name())).append(' ').append(columnType(c));
     String nullability = c.isNullable() ? " null" : " not null";
     String def = defaultSql(c);
     switch (engine) {
@@ -207,12 +208,26 @@ public final class Blueprint {
     String name = quote(engine, index.name());
     String columns = quoteAll(index.columns());
     if (engine == Engine.MYSQL) {
-      return "alter table " + t + " add " + (index.unique() ? "unique" : "index") + " " + name
-          + " (" + columns + ")";
+      return "alter table "
+          + t
+          + " add "
+          + (index.unique() ? "unique" : "index")
+          + " "
+          + name
+          + " ("
+          + columns
+          + ")";
     }
     if (engine == Engine.SQLITE) {
-      return "create " + (index.unique() ? "unique " : "") + "index " + name + " on " + t + " ("
-          + columns + ")";
+      return "create "
+          + (index.unique() ? "unique " : "")
+          + "index "
+          + name
+          + " on "
+          + t
+          + " ("
+          + columns
+          + ")";
     }
     // A unique index is a constraint on PostgreSQL.
     if (index.unique()) {
@@ -257,12 +272,19 @@ public final class Blueprint {
                 "the column `" + col.name() + "` can't be added in place");
           }
           out.add(
-              "alter table " + t + " add " + (engine == Engine.MYSQL ? "" : "column ")
+              "alter table "
+                  + t
+                  + " add "
+                  + (engine == Engine.MYSQL ? "" : "column ")
                   + columnSql(col));
         }
         case Rename r ->
             out.add(
-                "alter table " + t + " rename column " + quote(engine, r.from()) + " to "
+                "alter table "
+                    + t
+                    + " rename column "
+                    + quote(engine, r.from())
+                    + " to "
                     + quote(engine, r.to()));
         case Index i -> out.add(indexSql(table, i));
       }

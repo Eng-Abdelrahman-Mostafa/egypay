@@ -21,8 +21,9 @@ import java.util.regex.Pattern;
  * test gives); any other request fails. Use it as the transport of the context payments run with
  * ({@link Ctx#withTransport}).
  *
- * <p>Fixtures are read from the class path ({@code io/github/engabdelrahmanmostafa/egypay/fixtures/})
- * or, when the system property {@code egypay.fixtures} names a directory, from there.
+ * <p>Fixtures are read from the class path ({@code
+ * io/github/engabdelrahmanmostafa/egypay/fixtures/}) or, when the system property {@code
+ * egypay.fixtures} names a directory, from there.
  */
 public final class FakeProvider implements Transport {
   /** A recorded fixture and the URL pattern it answers ("" for fixtures answered by hand). */
@@ -36,7 +37,8 @@ public final class FakeProvider implements Transport {
       List.of(
           new Fixture("paymob/auth_tokens.json", "*/api/auth/tokens"),
           new Fixture("paymob/intention.json", "*/v1/intention/"),
-          new Fixture("paymob/transaction_inquiry.json", "*/api/ecommerce/orders/transaction_inquiry"),
+          new Fixture(
+              "paymob/transaction_inquiry.json", "*/api/ecommerce/orders/transaction_inquiry"),
           new Fixture("paymob/orders.json", "*/api/ecommerce/orders"),
           new Fixture("paymob/payment_keys.json", "*/api/acceptance/payment_keys"),
           new Fixture("paymob/pay.json", "*/api/acceptance/payments/pay"),

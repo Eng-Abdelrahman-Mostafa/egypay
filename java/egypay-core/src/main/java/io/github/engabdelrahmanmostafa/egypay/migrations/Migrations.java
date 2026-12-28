@@ -23,8 +23,8 @@ import java.util.function.Consumer;
  *
  * <p>The migration names and the resulting tables, columns and indexes are the same as every other
  * egypay implementation's (spec/schema.yaml and the db.schema vectors), so applications in
- * different languages can share one database. Applications that manage their schema with Flyway
- * or Liquibase can run these sets from a Java migration (call {@link #migrate} with the same
+ * different languages can share one database. Applications that manage their schema with Flyway or
+ * Liquibase can run these sets from a Java migration (call {@link #migrate} with the same
  * DataSource), or export the DDL with {@link Blueprint}.
  */
 public final class Migrations {
@@ -40,7 +40,12 @@ public final class Migrations {
 
   private static final List<String> TIMESTAMPS_7 =
       List.of(
-          "authorized_at", "paid_at", "failed_at", "refunded_at", "voided_at", "expired_at",
+          "authorized_at",
+          "paid_at",
+          "failed_at",
+          "refunded_at",
+          "voided_at",
+          "expired_at",
           "cancelled_at");
 
   private static final List<String> LEGACY_TABLES =
@@ -180,7 +185,8 @@ public final class Migrations {
                     "event_key");
                 t.index("payment_webhooks_status_updated_index", "status", "updated_at");
               }),
-          Migration.of("2026_12_18_000001_rename_tenant_key_to_tenant_id", Migrations::renameTenantKey),
+          Migration.of(
+              "2026_12_18_000001_rename_tenant_key_to_tenant_id", Migrations::renameTenantKey),
           Migration.of(
               "2026_12_18_000002_add_routing_columns_to_payment_tables",
               Migrations::addRoutingColumns),
@@ -247,10 +253,8 @@ public final class Migrations {
                 t.flag("is_default", false);
                 t.timestamps();
                 t.unique("payment_cards_tenant_reference_unique", "tenant_id", "reference");
-                t.index(
-                    "payment_cards_tenant_customer_index", "tenant_id", "provider", "customer");
-                t.index(
-                    "payment_cards_tenant_token_index", "tenant_id", "provider", "token_hash");
+                t.index("payment_cards_tenant_customer_index", "tenant_id", "provider", "customer");
+                t.index("payment_cards_tenant_token_index", "tenant_id", "provider", "token_hash");
               }),
           create(
               "2026_12_18_000006_create_payment_payouts_table",
@@ -381,7 +385,12 @@ public final class Migrations {
       for (String name : LEGACY_TABLES) {
         String col = Database.quote(ctx.engine(), "tenant_id");
         db.execute(
-            "update " + Database.quote(ctx.engine(), name) + " set " + col + " = ? where " + col
+            "update "
+                + Database.quote(ctx.engine(), name)
+                + " set "
+                + col
+                + " = ? where "
+                + col
                 + " = ?",
             ctx.tenant(),
             "");
@@ -585,9 +594,9 @@ public final class Migrations {
 
   /**
    * Run every pending migration of list in ascending name order; how many ran. The migrations of
-   * one call share one batch number; each runs in a transaction that also records it (MySQL
-   * commits DDL implicitly, so a failing migration there can leave earlier statements applied). A
-   * failure stops the run, keeping the migrations before it.
+   * one call share one batch number; each runs in a transaction that also records it (MySQL commits
+   * DDL implicitly, so a failing migration there can leave earlier statements applied). A failure
+   * stops the run, keeping the migrations before it.
    */
   public static int migrate(Database db, List<Migration> list, MigrateOptions options) {
     List<Migration> ordered = sorted(list);

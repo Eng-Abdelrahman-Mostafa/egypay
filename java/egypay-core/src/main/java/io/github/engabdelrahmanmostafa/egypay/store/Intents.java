@@ -88,7 +88,10 @@ public final class Intents {
   /** The intent of owner tenantId with reference (null when there is none). */
   public static PaymentIntent findIntent(Ctx ctx, String tenantId, String reference) {
     return firstIntent(
-        Store.db(ctx).table(Store.INTENTS).where("tenant_id", tenantId).where("reference", reference));
+        Store.db(ctx)
+            .table(Store.INTENTS)
+            .where("tenant_id", tenantId)
+            .where("reference", reference));
   }
 
   /** The intent with id (null when there is none). */

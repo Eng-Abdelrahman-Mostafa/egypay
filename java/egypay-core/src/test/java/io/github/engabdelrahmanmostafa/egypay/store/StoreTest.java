@@ -89,11 +89,17 @@ class StoreTest {
           clock.advance(Duration.ofSeconds(30));
           Action action = Action.redirect("https://fake.egypay.test/checkout/pay_a");
           Store.update(
-              ctx, id, Store.values("provider_reference", "fake_pay_a", "action", Store.jsonText(action)));
+              ctx,
+              id,
+              Store.values("provider_reference", "fake_pay_a", "action", Store.jsonText(action)));
           assertTrue(
               Store.updateIfStatus(
-                  ctx, id, Status.PENDING, Store.values("status", Status.PAID, "paid_at", clock.now())));
-          assertFalse(Store.updateIfStatus(ctx, id, Status.PENDING, Store.values("status", Status.FAILED)));
+                  ctx,
+                  id,
+                  Status.PENDING,
+                  Store.values("status", Status.PAID, "paid_at", clock.now())));
+          assertFalse(
+              Store.updateIfStatus(ctx, id, Status.PENDING, Store.values("status", Status.FAILED)));
           p = Store.findId(ctx, id);
           assertEquals(Status.PAID, p.status());
           assertEquals(action, p.action());
@@ -105,10 +111,18 @@ class StoreTest {
           assertEquals("250.00", ((Json.Str) front.get("amount")).value());
           assertEquals(action.link(), ((Json.Str) front.get("link")).value());
 
-          long e1 = Store.recordEvent(ctx, id, null, Status.PENDING, Source.CHECKOUT, null, null, null);
+          long e1 =
+              Store.recordEvent(ctx, id, null, Status.PENDING, Source.CHECKOUT, null, null, null);
           long e2 =
               Store.recordEvent(
-                  ctx, id, Status.PENDING, Status.PAID, Source.WEBHOOK, "paid", "ok", Json.obj("a", 1));
+                  ctx,
+                  id,
+                  Status.PENDING,
+                  Status.PAID,
+                  Source.WEBHOOK,
+                  "paid",
+                  "ok",
+                  Json.obj("a", 1));
           assertTrue(e2 > e1);
           List<TransactionEvent> history = Store.history(ctx, id);
           assertEquals(2, history.size());
@@ -172,7 +186,8 @@ class StoreTest {
           assertEquals(191, r.eventKey().codePointCount(0, r.eventKey().length()));
           WebhookEvent back = r.webhookEvent();
           assertEquals(
-              JsonCodec.encode(event.copy().eventKey(r.eventKey())), JsonCodec.encode(back.eventKey(r.eventKey())));
+              JsonCodec.encode(event.copy().eventKey(r.eventKey())),
+              JsonCodec.encode(back.eventKey(r.eventKey())));
 
           clock.advance(Duration.ofMinutes(1));
           assertEquals(1, Store.retryableReceipts(ctx, "", clock.now(), 10, 5).size());
@@ -186,10 +201,12 @@ class StoreTest {
 
           Long o = Store.insertOutbox(ctx, "", 1, "payment.paid", "pay_a:paid", Json.obj("x", 1));
           assertNotNull(o);
-          assertNull(Store.insertOutbox(ctx, "", 1, "payment.paid", "pay_a:paid", Json.obj("x", 2)));
+          assertNull(
+              Store.insertOutbox(ctx, "", 1, "payment.paid", "pay_a:paid", Json.obj("x", 2)));
           OutboxEntry claimed = Store.claimOutbox(ctx, o, 60);
           assertNotNull(claimed);
-          long x = claimed.payloadValue().get("x") instanceof Json.Num n ? n.asLong().orElse(0L) : 0L;
+          long x =
+              claimed.payloadValue().get("x") instanceof Json.Num n ? n.asLong().orElse(0L) : 0L;
           assertEquals(1L, x);
           assertNull(Store.claimOutbox(ctx, o, 60));
           Store.finishOutbox(ctx, o, "boom", 2);
@@ -224,7 +241,9 @@ class StoreTest {
 
           Long attempt =
               Store.insertTransaction(ctx, payment("pay_i").tenantId("").intentId(i.id()));
-          assertEquals(List.of(attempt), Intents.intentAttempts(ctx, i.id()).stream().map(PaymentTransaction::id).toList());
+          assertEquals(
+              List.of(attempt),
+              Intents.intentAttempts(ctx, i.id()).stream().map(PaymentTransaction::id).toList());
           assertTrue(Intents.claimIntentPaid(ctx, i.id(), attempt));
           assertFalse(Intents.claimIntentPaid(ctx, i.id(), 42));
           PaymentIntent paid = Intents.findIntentId(ctx, i.id());
@@ -239,8 +258,21 @@ class StoreTest {
           Instant expires = T0.plusSeconds(900);
           Quote q =
               new Quote(
-                  0, "", "fxq_1", i.id(), 1, 5000, "EGP", "USD", "0.02", "1", "2026-03-01",
-                  "fixed", "half_even", 0, expires);
+                  0,
+                  "",
+                  "fxq_1",
+                  i.id(),
+                  1,
+                  5000,
+                  "EGP",
+                  "USD",
+                  "0.02",
+                  "1",
+                  "2026-03-01",
+                  "fixed",
+                  "half_even",
+                  0,
+                  expires);
           Quote stored = Intents.insertQuote(ctx, q);
           assertEquals(expires, stored.expiresAt());
           assertEquals(stored.id(), Intents.insertQuote(ctx, q).id());

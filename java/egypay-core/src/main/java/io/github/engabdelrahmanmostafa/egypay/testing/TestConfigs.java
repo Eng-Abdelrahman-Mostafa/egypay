@@ -73,15 +73,14 @@ public final class TestConfigs {
   }
 
   /**
-   * Sign payload (the provider's own webhook body) the way the config's driver signs webhooks.
-   * Only the fake driver is signed here so far; the other drivers' signing helpers join it as the
+   * Sign payload (the provider's own webhook body) the way the config's driver signs webhooks. Only
+   * the fake driver is signed here so far; the other drivers' signing helpers join it as the
    * drivers are ported.
    */
   public static IncomingRequest signedWebhook(DriverConfig config, Object payload) {
     if (config.driver().equals("fake")) {
       return FakeGateway.webhook(config.secret("secret"), payload);
     }
-    throw EgypayException.config(
-        "no webhook signing helper for driver `" + config.driver() + "`");
+    throw EgypayException.config("no webhook signing helper for driver `" + config.driver() + "`");
   }
 }
