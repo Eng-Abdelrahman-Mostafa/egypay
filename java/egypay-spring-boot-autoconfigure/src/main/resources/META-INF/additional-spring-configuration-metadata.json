@@ -1,0 +1,196 @@
+{
+  "properties": [
+    {
+      "name": "egypay.default",
+      "type": "java.lang.String",
+      "description": "The gateway used when a call names none (EGYPAY_DEFAULT).",
+      "defaultValue": "paymob"
+    },
+    {
+      "name": "egypay.drivers",
+      "type": "java.lang.String",
+      "description": "Extra gateway names, comma-separated, each configured from egypay.<name>.* (EGYPAY_DRIVERS)."
+    },
+    {
+      "name": "egypay.mode",
+      "type": "java.lang.String",
+      "description": "The default mode of every gateway: sandbox or live (EGYPAY_MODE).",
+      "defaultValue": "sandbox"
+    },
+    {
+      "name": "egypay.prefix",
+      "type": "java.lang.String",
+      "description": "Where egypay's routes are mounted (EGYPAY_PREFIX).",
+      "defaultValue": "egypay"
+    },
+    {
+      "name": "egypay.routes",
+      "type": "java.lang.Boolean",
+      "description": "Mount the webhook, callback and return routes (EGYPAY_ROUTES).",
+      "defaultValue": true
+    },
+    {
+      "name": "egypay.status-route",
+      "type": "java.lang.Boolean",
+      "description": "Mount GET /{prefix}/transactions/{reference} (EGYPAY_STATUS_ROUTE).",
+      "defaultValue": false
+    },
+    {
+      "name": "egypay.app-url",
+      "type": "java.lang.String",
+      "description": "The base of the webhook and return URLs sent to providers (APP_URL).",
+      "defaultValue": "http://localhost"
+    },
+    {
+      "name": "egypay.app-key",
+      "type": "java.lang.String",
+      "description": "The Laravel-compatible application key (base64:\u2026) that encrypts saved card tokens and payout destinations (APP_KEY)."
+    },
+    {
+      "name": "egypay.webhook-queue",
+      "type": "java.lang.Boolean",
+      "description": "Queue webhook processing through the JobDispatcher bean (EGYPAY_WEBHOOK_QUEUE).",
+      "defaultValue": false
+    },
+    {
+      "name": "egypay.webhook-queue-name",
+      "type": "java.lang.String",
+      "description": "The queue name handed to the JobDispatcher (EGYPAY_WEBHOOK_QUEUE_NAME)."
+    },
+    {
+      "name": "egypay.webhook-tolerance",
+      "type": "java.lang.Long",
+      "description": "The replay window of signed webhook timestamps, in seconds (EGYPAY_WEBHOOK_TOLERANCE)."
+    },
+    {
+      "name": "egypay.return-success-url",
+      "type": "java.lang.String",
+      "description": "Where a paid customer is sent after the provider's page (EGYPAY_RETURN_SUCCESS_URL)."
+    },
+    {
+      "name": "egypay.return-failure-url",
+      "type": "java.lang.String",
+      "description": "Where a customer whose payment failed is sent (EGYPAY_RETURN_FAILURE_URL)."
+    },
+    {
+      "name": "egypay.return-pending-url",
+      "type": "java.lang.String",
+      "description": "Where a customer whose payment is pending is sent (EGYPAY_RETURN_PENDING_URL)."
+    },
+    {
+      "name": "egypay.http-timeout",
+      "type": "java.lang.Long",
+      "description": "The provider call timeout in seconds (EGYPAY_HTTP_TIMEOUT).",
+      "defaultValue": 30
+    },
+    {
+      "name": "egypay.storage",
+      "type": "java.lang.String",
+      "description": "Where the tables live with tenancy: central or scoped (EGYPAY_STORAGE).",
+      "defaultValue": "central"
+    },
+    {
+      "name": "egypay.route",
+      "type": "java.lang.String",
+      "description": "The failover route of a routed checkout, comma-separated gateway names (EGYPAY_ROUTE)."
+    },
+    {
+      "name": "egypay.circuit-threshold",
+      "type": "java.lang.Long",
+      "description": "Consecutive outages that open a gateway's circuit (EGYPAY_CIRCUIT_THRESHOLD)."
+    },
+    {
+      "name": "egypay.circuit-cooldown",
+      "type": "java.lang.Long",
+      "description": "Seconds an open circuit stays open (EGYPAY_CIRCUIT_COOLDOWN)."
+    },
+    {
+      "name": "egypay.routing-rules",
+      "type": "java.lang.String",
+      "description": "Routing rules as JSON (EGYPAY_ROUTING_RULES)."
+    },
+    {
+      "name": "egypay.routing-rules-path",
+      "type": "java.lang.String",
+      "description": "A file holding the routing rules as JSON (EGYPAY_ROUTING_RULES_PATH)."
+    },
+    {
+      "name": "egypay.routing-rules-table",
+      "type": "java.lang.Boolean",
+      "description": "Read routing rules from the payment_routing_rules table (EGYPAY_ROUTING_RULES_TABLE).",
+      "defaultValue": false
+    },
+    {
+      "name": "egypay.routing-admin-routes",
+      "type": "java.lang.Boolean",
+      "description": "Mount the routing admin routes, behind the AdminGate (EGYPAY_ROUTING_ADMIN_ROUTES).",
+      "defaultValue": false
+    },
+    {
+      "name": "egypay.fx-rates",
+      "type": "java.lang.String",
+      "description": "Static exchange rates, e.g. USD:EGP=48.5 (EGYPAY_FX_RATES)."
+    },
+    {
+      "name": "egypay.fx-rounding",
+      "type": "java.lang.String",
+      "description": "How converted amounts round (EGYPAY_FX_ROUNDING)."
+    },
+    {
+      "name": "egypay.fx-markup-bps",
+      "type": "java.lang.Long",
+      "description": "The FX markup in basis points (EGYPAY_FX_MARKUP_BPS)."
+    },
+    {
+      "name": "egypay.fx-quote-ttl",
+      "type": "java.lang.Long",
+      "description": "How long a locked FX quote stays valid, in seconds (EGYPAY_FX_QUOTE_TTL)."
+    },
+    {
+      "name": "egypay.callback-gateways",
+      "type": "java.lang.String",
+      "description": "The gateways the single callback URL tries, comma-separated (EGYPAY_CALLBACK_GATEWAYS)."
+    },
+    {
+      "name": "egypay.reconcile-after",
+      "type": "java.lang.Long",
+      "description": "Minutes a payment stays open before reconciliation inquires it (EGYPAY_RECONCILE_AFTER).",
+      "defaultValue": 15
+    },
+    {
+      "name": "egypay.reconcile-max-age-days",
+      "type": "java.lang.Long",
+      "description": "How old a payment reconciliation still inquires, in days (EGYPAY_RECONCILE_MAX_AGE_DAYS).",
+      "defaultValue": 14
+    },
+    {
+      "name": "egypay.fake.secret",
+      "type": "java.lang.String",
+      "description": "The fake driver's webhook secret (EGYPAY_FAKE_SECRET); every driver's keys follow the same pattern, e.g. egypay.paymob.api-key is EGYPAY_PAYMOB_API_KEY."
+    }
+  ],
+  "hints": [
+    {
+      "name": "egypay.mode",
+      "values": [
+        {
+          "value": "sandbox"
+        },
+        {
+          "value": "live"
+        }
+      ]
+    },
+    {
+      "name": "egypay.storage",
+      "values": [
+        {
+          "value": "central"
+        },
+        {
+          "value": "scoped"
+        }
+      ]
+    }
+  ]
+}

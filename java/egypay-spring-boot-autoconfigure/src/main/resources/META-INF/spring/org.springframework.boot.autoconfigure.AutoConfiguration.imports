@@ -1,0 +1,4 @@
+io.github.engabdelrahmanmostafa.egypay.spring.autoconfigure.EgypaySecurityAutoConfiguration
+io.github.engabdelrahmanmostafa.egypay.spring.autoconfigure.EgypayAutoConfiguration
+io.github.engabdelrahmanmostafa.egypay.spring.autoconfigure.EgypayWebMvcAutoConfiguration
+io.github.engabdelrahmanmostafa.egypay.spring.autoconfigure.EgypayHealthAutoConfiguration
