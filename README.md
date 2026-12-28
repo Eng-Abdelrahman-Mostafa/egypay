@@ -27,6 +27,7 @@ Rust service and a Laravel app can share one database.
 | [PHP](php/) | Laravel 12 / 13, PHP 8.3+ | `composer require eng-abdelrahman-mostafa/egypay` | ✓ |
 | [Go](go/) | [Laravel Go](https://go.laravel.com) 0.4, Go 1.27 | `go get github.com/eng-abdelrahman-mostafa/egypay/go` | ✓ [pkg.go.dev](https://pkg.go.dev/github.com/eng-abdelrahman-mostafa/egypay/go) |
 | [Node.js](node/) | framework-free, plus [AdonisJS 7](node/packages/egypay-adonis) and [NestJS](node/packages/egypay-nestjs) adapters; Node.js 22+ | `npm install @eng-abdelrahman-mostafa/egypay` | ✓ [npm](https://www.npmjs.com/package/@eng-abdelrahman-mostafa/egypay) |
+| [Java](java/) | framework-free, plus a [Spring Boot 4](java/egypay-spring-boot-starter) starter; Java 21+ | Maven `io.github.eng-abdelrahman-mostafa:egypay-core` (or `egypay-spring-boot-starter`) | ✓ |
 
 How far each one is: [spec/parity/PARITY.md](spec/parity/PARITY.md).
 
