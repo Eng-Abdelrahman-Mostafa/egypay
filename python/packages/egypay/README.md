@@ -113,6 +113,8 @@ Install egypay on your database (SQLite through the standard library, MySQL thro
 through psycopg 3), run its migrations, mount its routes and start a payment:
 
 ```python
+import os
+
 from egypay import Package, PaymentSucceeded, dispatcher_func, egp, new_checkout_request
 from egypay.db.database import Database
 
@@ -130,7 +132,7 @@ application = egypay.handler(app)
 
 request = new_checkout_request(egp(150_00), metadata={"order_id": "1042"})
 started = egypay.egypay.payments().checkout("paymob", request)
-return started.frontend()  # a redirect URL, a form or a client secret
+payload = started.frontend()  # JSON for the frontend: a redirect URL, a form or a client secret
 ```
 
 With Django or FastAPI, use [`egypay-django`](https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/python/packages/egypay-django)
@@ -247,7 +249,7 @@ Secrets are redacted wherever they could be printed, and every raw payload is re
 or logged.
 
 Database notes: egypay talks to DB-API 2.0 connections through its own small layer
-(`egypay.db.database.Database`): `Database.from_url("sqlite:///path.db" | "mysql://..." | "postgres://...")`
+(`egypay.db.database.Database`): `Database.from_url("sqlite:app.db" | "mysql://..." | "postgres://...")` (for SQLite, a file path, `sqlite:<path>` or `:memory:`)
 opens one connection per thread, and `Database.external(engine, connect, on_commit=..., in_transaction=...)`
 uses a connection your framework owns (the Django adapter does). Amounts are `BIGINT`s read as Python
 `int`s, timestamps are stored as UTC text, and JSON columns are read back as text so number precision is
@@ -285,7 +287,7 @@ value marked locked can't be overridden by a tenant.
 ## Testing
 
 `egypay.testing` gives you a fresh migrated database per engine, the fake gateway and signed webhooks (the
-same harness egypay's own scenarios run on); `egypay.fake("paymob")` swaps a configured gateway for the
+same harness egypay's own scenarios run on); `package.egypay.fake("paymob")` swaps a configured gateway for the
 fake. Provider HTTP goes through a `Transport` you can replace per call (`with_transport(ctx, transport)`),
 so tests never reach the network.
 

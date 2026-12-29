@@ -65,23 +65,38 @@ jobs:
           name: python-dist
           path: python/dist/*
 
-  # Trusted Publishing: the job runs in the `pypi` environment with an OIDC token.
+  # Trusted Publishing: one job per package, each in its own GitHub environment (pypi-egypay,
+  # pypi-egypay-django, pypi-egypay-fastapi), so each OIDC token matches exactly one (pending)
+  # publisher on PyPI. The core goes first.
   publish:
     needs: build
     if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
+    strategy:
+      max-parallel: 1
+      matrix:
+        package: [egypay, egypay-django, egypay-fastapi]
     environment:
-      name: pypi
-      url: https://pypi.org/project/egypay/
+      name: pypi-${{ matrix.package }}
+      url: https://pypi.org/project/${{ matrix.package }}/
     permissions:
       id-token: write
     env:
       PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+    defaults:
+      run:
+        working-directory: .
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: python-dist
-          path: dist
+          path: all
+      - name: This package's files only
+        run: |
+          name="${{ matrix.package }}"
+          mkdir dist
+          mv "all/${name//-/_}-"* dist/
+          ls dist
       - name: Publish to PyPI with Trusted Publishing
         if: env.PYPI_API_TOKEN == ''
         uses: pypa/gh-action-pypi-publish@release/v1

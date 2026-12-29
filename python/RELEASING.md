@@ -31,13 +31,16 @@ publisher* first:
    | Owner | `Eng-Abdelrahman-Mostafa` |
    | Repository name | `egypay` |
    | Workflow name | `python-release.yml` |
-   | Environment name | `pypi` |
+   | Environment name | `pypi-egypay`, then `pypi-egypay-django`, then `pypi-egypay-fastapi` (the same as the project name, prefixed with `pypi-`) |
 
-   A pending publisher does not reserve the name: if someone else registers it first, the pending
+   Each package publishes from its own job in its own GitHub environment, so the OIDC token of
+   each job matches exactly one publisher; that is why the environment names differ. A pending
+   publisher does not reserve the name: if someone else registers it first, the pending
    publisher is invalidated. Publish soon after adding them. The first successful publish turns each
    pending publisher into a normal trusted publisher of that project.
-3. In the GitHub repository, **Settings → Environments → New environment** named `pypi`. Adding a
-   required reviewer there makes every publish wait for a manual approval (optional).
+3. In the GitHub repository, **Settings → Environments → New environment**, three times:
+   `pypi-egypay`, `pypi-egypay-django` and `pypi-egypay-fastapi`. Adding a required reviewer there
+   makes every publish wait for a manual approval (optional).
 4. **Settings → Secrets and variables → Actions → Variables → New repository variable**:
    `PYPI_TRUSTED_PUBLISHING` = `true`. This is the switch the workflow checks.
 
@@ -58,10 +61,9 @@ projects don't exist yet; replace it by project-scoped tokens afterwards) and ad
 2. Merge to `main` with the Python workflow green.
 3. Tag and push: `git tag -a python/vX.Y.Z -m "Python X.Y.Z" && git push origin python/vX.Y.Z`.
 4. The `Python release` workflow checks that the tag matches every package version, builds,
-   checks and publishes the three packages (core first is not needed: PyPI accepts them in any
-   order, and installs resolve once all three are up). Re-running it after a partial failure is
-   safe only for files not yet uploaded: PyPI never accepts the same file twice, so bump the
-   version if a release must be redone.
+   checks and publishes the three packages one after another, the core first. PyPI never accepts
+   the same file twice, so re-running only the failed publish job of a partial release is fine,
+   but a release whose files must change needs a new version.
 
 ## Publishing by hand (without CI)
 

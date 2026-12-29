@@ -11,7 +11,7 @@ from typing import Any, Literal, TypeAlias
 
 from egypay.gateway._strings import js_trim
 from egypay.gateway.errors import err_invalid_request
-from egypay.gateway.json import JsonNumber, JsonObject
+from egypay.gateway.json import JsonNumber, JsonObject, to_value
 from egypay.gateway.method import Method, method_json, parse_method
 from egypay.gateway.money import Money, money_decimal, money_from_json, money_string
 from egypay.gateway.status import Status
@@ -411,7 +411,7 @@ def checkout_frontend(c: Checkout) -> dict[str, Any]:
     return {
         "reference": c.reference,
         "provider": c.provider,
-        "status": c.status,
+        "status": str(c.status),
         "amount": money_decimal(c.amount),
         # A number, so the result goes straight through JSON encoders (text beyond 2^53).
         "amount_minor": json_safe_integer(c.amount.minor),
@@ -419,5 +419,5 @@ def checkout_frontend(c: Checkout) -> dict[str, Any]:
         "link": link,
         "redirect_url": link,
         "payment_link": link,
-        "action": c.action,
+        "action": to_value(c.action),
     }
