@@ -1,0 +1,31 @@
+{
+  "IsSuccess": true,
+  "Message": "Refund Created Successfully!",
+  "ValidationErrors": null,
+  "Data": {
+    "Refund": {
+      "Id": "309963",
+      "Reference": "2026002050",
+      "Status": "Pending",
+      "InvoiceId": "7323799",
+      "ExternalIdentifier": "test-external",
+      "CreationDate": "2026-10-29T21:12:12.1570000",
+      "RefundDate": "",
+      "RRN": "",
+      "Comment": "",
+      "VendorComment": "Comment"
+    },
+    "Amount": {
+      "BaseCurrency": "EGP",
+      "ValueInBaseCurrency": 25,
+      "Distribution": {"Vendor": 25, "Suppliers": []}
+    },
+    "ReferencedInvoice": {
+      "Id": "7323798",
+      "Reference": "2026008310",
+      "ExternalIdentifier": "pay_fixture",
+      "PaymentMethod": "VISA/MASTER",
+      "BaseCurrency": "EGP"
+    }
+  }
+}

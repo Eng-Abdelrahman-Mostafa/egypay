@@ -42,6 +42,11 @@ TARGETS = [
     ("LICENSE", "dotnet/src/Egypay.AspNetCore/LICENSE", "dotnet/src/Egypay.AspNetCore/Egypay.AspNetCore.csproj"),
     ("spec/fixtures", "dotnet/src/Egypay/fixtures", "dotnet/src/Egypay/Egypay.csproj"),
     ("spec/data", "dotnet/src/Egypay/data", "dotnet/src/Egypay/Egypay.csproj"),
+    ("LICENSE", "python/packages/egypay/LICENSE", "python/packages/egypay/pyproject.toml"),
+    ("LICENSE", "python/packages/egypay-django/LICENSE", "python/packages/egypay-django/pyproject.toml"),
+    ("LICENSE", "python/packages/egypay-fastapi/LICENSE", "python/packages/egypay-fastapi/pyproject.toml"),
+    ("spec/fixtures", "python/packages/egypay/src/egypay/fixtures", "python/packages/egypay/pyproject.toml"),
+    ("spec/data", "python/packages/egypay/src/egypay/data", "python/packages/egypay/pyproject.toml"),
 ]
 
 MANIFEST = "SYNCED.sha256"

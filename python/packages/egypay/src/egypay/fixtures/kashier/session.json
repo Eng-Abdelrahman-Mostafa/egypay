@@ -1,0 +1,12 @@
+{
+  "_id": "65f1c2a3b4d5e6f7a8b9c0d1",
+  "sessionUrl": "https://payments.kashier.io/session/65f1c2a3b4d5e6f7a8b9c0d1?mode=test",
+  "status": "CREATED",
+  "amount": "100.00",
+  "currency": "EGP",
+  "merchantId": "MID-123-456",
+  "order": "pay_fixture",
+  "expireAt": "2024-06-13T12:32:09.628Z",
+  "paymentType": "credit",
+  "type": "one-time"
+}

@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "egypay-fastapi"
+version = "0.1.0"
+description = "FastAPI integration for egypay: an APIRouter for webhooks, returns and admin routes, a dependency and a lifespan helper."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Abdelrahman Mostafa" }]
+keywords = ["payments", "payment-gateway", "egypt", "fastapi", "paymob", "fawry", "stripe", "webhooks"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Framework :: FastAPI",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Topic :: Office/Business :: Financial",
+  "Topic :: Software Development :: Libraries",
+  "Typing :: Typed",
+]
+# FastAPI 0.115 (Starlette 0.38) is the oldest release the tests run against.
+dependencies = ["egypay==0.1.0", "fastapi>=0.115"]
+
+[project.urls]
+Homepage = "https://github.com/Eng-Abdelrahman-Mostafa/egypay"
+Documentation = "https://github.com/Eng-Abdelrahman-Mostafa/egypay/tree/main/python/packages/egypay-fastapi"
+Repository = "https://github.com/Eng-Abdelrahman-Mostafa/egypay"
+Issues = "https://github.com/Eng-Abdelrahman-Mostafa/egypay/issues"
+Changelog = "https://github.com/Eng-Abdelrahman-Mostafa/egypay/blob/main/python/packages/egypay-fastapi/CHANGELOG.md"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/egypay_fastapi"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/egypay_fastapi", "tests", "README.md", "CHANGELOG.md", "LICENSE"]

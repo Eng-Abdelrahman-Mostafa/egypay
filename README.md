@@ -19,6 +19,7 @@ Rust service and a Laravel app can share one database.
 [![Node](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/node.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/node.yml)
 [![Java](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/java.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/java.yml)
 [![.NET](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/dotnet.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/dotnet.yml)
+[![Python](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/python.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/python.yml)
 [![Spec](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/spec.yml/badge.svg)](https://github.com/Eng-Abdelrahman-Mostafa/egypay/actions/workflows/spec.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -32,6 +33,7 @@ Rust service and a Laravel app can share one database.
 | [Node.js](node/) | framework-free, plus [AdonisJS 7](node/packages/egypay-adonis) and [NestJS](node/packages/egypay-nestjs) adapters; Node.js 22+ | `npm install @eng-abdelrahman-mostafa/egypay` | ✓ [npm](https://www.npmjs.com/package/@eng-abdelrahman-mostafa/egypay) |
 | [Java](java/) | framework-free, plus a [Spring Boot 4](java/egypay-spring-boot-starter) starter; Java 21+ | Maven `io.github.eng-abdelrahman-mostafa:egypay-core` (or `egypay-spring-boot-starter`) | ✓ (not yet on Maven Central) |
 | [.NET](dotnet/) | framework-free, plus an [ASP.NET Core](dotnet/src/Egypay.AspNetCore) integration; .NET 10+ (SQLite, MySQL, PostgreSQL; SQL Server not supported yet) | `dotnet add package Egypay.AspNetCore` | ✓ (not yet on NuGet) |
+| [Python](python/) | framework-free, plus [Django](python/packages/egypay-django) (5.2 LTS, 6.1) and [FastAPI](python/packages/egypay-fastapi) integrations; Python 3.11+ | `pip install egypay` (or `egypay-django`, `egypay-fastapi`) | ✓ (not yet on PyPI) |
 
 How far each one is: [spec/parity/PARITY.md](spec/parity/PARITY.md).
 
@@ -109,6 +111,7 @@ Orange Cash, e& money and WE Pay; see [Drivers](rust/README.md#drivers) for whic
 | [`node/`](node/) | The npm packages `@eng-abdelrahman-mostafa/egypay`, `-adonis` and `-nestjs`. |
 | [`java/`](java/) | The Maven artifacts `io.github.eng-abdelrahman-mostafa:egypay-core` and `egypay-spring-boot-starter`. |
 | [`dotnet/`](dotnet/) | The NuGet packages `Egypay` and `Egypay.AspNetCore`. |
+| [`python/`](python/) | The PyPI packages `egypay`, `egypay-django` and `egypay-fastapi`. |
 | [`docs/`](docs/) | Requirements, design, provider notes and the routing reference. |
 | [`assets/`](assets/) | Logos and artwork. |
 

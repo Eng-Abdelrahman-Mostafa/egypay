@@ -1,0 +1,22 @@
+{
+  "requestId": "c72827d084ea4b88949d91dd2db4996e",
+  "fawryRefNumber": "963455678",
+  "merchantRefNumber": "pay_fixture",
+  "customerMobile": "01234567891",
+  "customerMail": "customer@example.com",
+  "paymentAmount": 100.0,
+  "orderAmount": 100.0,
+  "fawryFees": 0.0,
+  "orderStatus": "PAID",
+  "paymentMethod": "PAYATFAWRY",
+  "paymentTime": 1718278424592,
+  "paymentRefrenceNumber": "1234567",
+  "orderExpiryDate": 1718364824592,
+  "orderItems": [
+    {
+      "itemCode": "1",
+      "price": 100.0,
+      "quantity": 1
+    }
+  ]
+}

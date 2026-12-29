@@ -1,0 +1,9 @@
+# The Python implementation: Python 3.11+ (python/), the PyPI packages egypay, egypay-django and
+# egypay-fastapi. Its runner (pytest) writes python/conformance-report.json (or, in CI, one fragment
+# per Python version and database engine under python/conformance-report/).
+#
+# The Python port passes every core, extended and platform id, so it has no exemptions.
+implementation: python
+version: 0.1.0
+implements: 1.0.1
+exemptions: []
