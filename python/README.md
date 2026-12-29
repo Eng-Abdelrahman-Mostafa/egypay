@@ -116,9 +116,11 @@ through psycopg 3), run its migrations, mount its routes and start a payment:
 from egypay import Package, PaymentSucceeded, dispatcher_func, egp, new_checkout_request
 from egypay.db.database import Database
 
+
 def on_event(event, ctx):
     if isinstance(event, PaymentSucceeded):
         orders.mark_paid(event.payment.metadata["order_id"])
+
 
 egypay = Package(database=Database.from_url(os.environ["DATABASE_URL"]), events=dispatcher_func(on_event))
 egypay.migrate()
@@ -262,7 +264,9 @@ from egypay import Package, with_tenant
 from egypay.gateway import background
 
 egypay = Package(database=db, tenancy=my_tenants)
-egypay.egypay.payments().checkout("paymob", request, with_tenant(background, "acme"))  # acme's account, acme's rows
+egypay.egypay.payments().checkout(
+    "paymob", request, with_tenant(background, "acme")
+)  # acme's account, acme's rows
 ```
 
 With `EGYPAY_STORAGE=scoped`, a resolver that also implements `TenantDatabases` keeps each tenant's rows in

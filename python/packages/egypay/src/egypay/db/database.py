@@ -739,8 +739,16 @@ class Database:
         return self._thread_session()
 
     def in_transaction(self) -> bool:
-        """Whether code runs inside a transaction on this database."""
-        return self._frame() is not None
+        """Whether code runs inside a transaction on this database: egypay's, or (application-owned
+        connection) one the application has open on this thread's connection."""
+        return self._frame() is not None or self._app_transaction()
+
+    def _app_transaction(self) -> bool:
+        """Whether the application has a transaction open on this thread's connection (only an
+        application-owned database has one egypay did not start)."""
+        if self._external is None:
+            return False
+        return self._app_has_transaction(self._thread_session())
 
     @contextmanager
     def dedicated(self) -> Iterator[Session]:
@@ -911,9 +919,14 @@ class Database:
         return result
 
     def after_commit(self, cb: Hook) -> None:
-        """Run cb after the current transaction on this database commits (now when there is none)."""
+        """Run cb after the current transaction on this database commits (now when there is none).
+        Outside egypay's transactions, an application transaction open on an application-owned
+        connection counts: cb is handed to on_commit as within_transaction does."""
         frame = self._frame()
         if frame is None:
+            if self._app_transaction():
+                self.within_transaction(lambda: self.after_commit(cb))
+                return
             cb()
             return
         frame.after_commit.append(cb)

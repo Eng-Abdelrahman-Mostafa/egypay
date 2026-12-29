@@ -183,4 +183,3 @@ def routing_admin(request: HttpRequest, rest: str = "") -> HttpResponse:
     if actor is None:
         return _json(403, '{"error":"forbidden"}')
     return serve(request, "routing/" + _segments(*segments), admin_actor=actor)
-

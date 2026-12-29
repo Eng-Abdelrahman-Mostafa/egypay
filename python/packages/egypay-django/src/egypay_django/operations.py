@@ -83,7 +83,7 @@ class RunEgypayMigrations(Operation):
     says no.
     """
 
-    reduces_to_sql = False
+    reduces_to_sql = True  # sqlmigrate prints the DDL a fresh database gets
     reversible = True
 
     def __init__(self, names: Sequence[str], hints: dict[str, Any] | None = None) -> None:

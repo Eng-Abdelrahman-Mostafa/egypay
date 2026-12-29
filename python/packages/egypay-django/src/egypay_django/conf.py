@@ -139,7 +139,9 @@ def _resolve(key: str, value: Any) -> Any:
         try:
             return import_string(value)
         except ImportError as error:
-            raise ImproperlyConfigured(f"settings.EGYPAY[{key!r}]: cannot import {value!r}: {error}") from error
+            raise ImproperlyConfigured(
+                f"settings.EGYPAY[{key!r}]: cannot import {value!r}: {error}"
+            ) from error
     return value
 
 

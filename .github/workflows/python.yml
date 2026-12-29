@@ -18,6 +18,11 @@ defaults:
   run:
     working-directory: python
 
+# `uv sync --all-packages --all-extras` installs everything once; `uv run` must not re-sync the
+# environment down to the defaults (that would drop the database drivers and the adapters).
+env:
+  UV_NO_SYNC: "1"
+
 jobs:
   # Formatting, lint, types (strict on the core), and the publishable sdists and wheels.
   lint:

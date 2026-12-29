@@ -11,21 +11,20 @@ from typing import Any
 
 from egypay.drivers.fake import SIGNATURE_HEADER, TEST_SECRET
 from egypay.events import EgypayEvent, PaymentSucceeded
+from egypay.gateway.checkout import new_checkout_request
 from egypay.gateway.ctx import Ctx
 from egypay.gateway.json import encode_json
 from egypay.gateway.money import Money
-from egypay.gateway.checkout import new_checkout_request
 from egypay.manager import NOOP_LOGGER, Egypay
 from egypay.payments import Payments
 from egypay.signature import hmac_sha256_hex
 from egypay.testing import env as test_env
 from egypay.testing import new_recorder, testdb
 from egypay.testing.egypaytest import Recorder
+from egypay_fastapi import create_egypay, egypay_lifespan, egypay_router, get_egypay, get_payments
 from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
-
-from egypay_fastapi import create_egypay, egypay_lifespan, egypay_router, get_egypay, get_payments
 
 __all__ = [
     "SIGNATURE_HEADER",
@@ -111,7 +110,9 @@ class CheckoutBody(BaseModel):
 def require_admin(x_admin: str | None = Header(default=None)) -> str | None:
     """The test application's admin dependency: no credentials 401, wrong ones 403 (None)."""
     if x_admin is None:
-        raise HTTPException(status_code=401, detail="credentials required", headers={"WWW-Authenticate": "Admin"})
+        raise HTTPException(
+            status_code=401, detail="credentials required", headers={"WWW-Authenticate": "Admin"}
+        )
     return "ops@shop.test" if x_admin == "yes" else None
 
 
@@ -148,7 +149,9 @@ def engine_params() -> list[Any]:
 
 
 @contextmanager
-def boot(engine: testdb.Engine, extra: dict[str, str] | None = None, interval: float = 0.2) -> Iterator[Booted]:
+def boot(
+    engine: testdb.Engine, extra: dict[str, str] | None = None, interval: float = 0.2
+) -> Iterator[Booted]:
     database = testdb.fresh_database(engine)
     try:
         events = ThreadRecorder(new_recorder())

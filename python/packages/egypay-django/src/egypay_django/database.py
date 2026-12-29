@@ -16,7 +16,7 @@ from django.db import connections, transaction
 from django.db.backends.base.base import BaseDatabaseWrapper
 from egypay.db.database import Database, Engine
 
-__all__ = ["VENDORS", "connection_database", "django_database", "engine_of"]
+__all__ = ["VENDORS", "connection_database", "django_database", "engine_of", "utc_session"]
 
 VENDORS: dict[str, Engine] = {"sqlite": "sqlite", "mysql": "mysql", "postgresql": "postgres"}
 """egypay's engine for each Django database vendor it supports."""
@@ -33,14 +33,31 @@ def engine_of(connection: BaseDatabaseWrapper) -> Engine:
     return engine
 
 
-def django_database(alias: str = "default") -> Database:
+_UTC_MARK = "_egypay_utc_session"
+
+
+def utc_session(connection: BaseDatabaseWrapper) -> None:
+    """Set the MySQL session time zone of connection's current DB-API connection to UTC, once per
+    DB-API connection (egypay stores UTC timestamps, as every egypay port's MySQL session does)."""
+    raw = connection.connection
+    if connection.vendor != "mysql" or raw is None or getattr(connection, _UTC_MARK, None) is raw:
+        return
+    with connection.cursor() as cursor:
+        cursor.execute("SET time_zone = '+00:00'")
+    setattr(connection, _UTC_MARK, raw)
+
+
+def django_database(alias: str = "default", *, mysql_utc: bool = True) -> Database:
     """egypay's database on Django's connection for alias (the connection of the calling thread,
-    opened on first use)."""
+    opened on first use). With mysql_utc, a MySQL session is switched to UTC before egypay's first
+    query on it."""
     engine = engine_of(connections[alias])
 
     def raw() -> Any:
         connection = connections[alias]
         connection.ensure_connection()
+        if mysql_utc and engine == "mysql":
+            utc_session(connection)
         return connection.connection
 
     def on_commit(callback: Any) -> None:
@@ -58,6 +75,7 @@ def connection_database(connection: BaseDatabaseWrapper) -> Database:
 
     def raw() -> Any:
         connection.ensure_connection()
+        utc_session(connection)
         return connection.connection
 
     def on_commit(callback: Any) -> None:

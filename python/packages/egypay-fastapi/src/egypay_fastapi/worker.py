@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -71,7 +72,6 @@ class OutboxWorker:
         self.last_run_at: float | None = None
         """When the last pass finished (time.time())."""
         self._running = False
-        self._stop: anyio.Event | None = None
 
     @property
     def is_running(self) -> bool:
@@ -125,15 +125,15 @@ class OutboxWorker:
         if self._running:
             raise RuntimeError("the outbox worker is already running")
         stop = anyio.Event()
-        self._stop = stop
         self._running = True
+        # A task of its own rather than a task group: an error raised in the block (the
+        # application's startup or shutdown) propagates as it is, not wrapped in a group.
+        task = asyncio.ensure_future(self._loop(stop))
         try:
-            async with anyio.create_task_group() as group:
-                group.start_soon(self._loop, stop)
-                try:
-                    yield self
-                finally:
-                    stop.set()
+            yield self
         finally:
-            self._running = False
-            self._stop = None
+            stop.set()
+            try:
+                await task
+            finally:
+                self._running = False

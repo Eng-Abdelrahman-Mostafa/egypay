@@ -54,18 +54,17 @@ def _actor_of(verdict: object) -> str | None:
     return None
 
 
-async def _read_body(request: Request) -> bytes | None:
-    """The raw body, at most MAX_BODY bytes (None when it is larger)."""
-    length = request.headers.get("content-length")
-    if length is not None and length.strip().isdigit() and int(length) > MAX_BODY:
-        return None
+async def _read_body(request: Request) -> bytes:
+    """The raw body, at most MAX_BODY bytes: like every egypay port, egypay reads no more (a
+    larger body is cut there, and its signature fails)."""
     chunks: list[bytes] = []
     size = 0
     async for chunk in request.stream():
-        size += len(chunk)
-        if size > MAX_BODY:
-            return None
+        if size + len(chunk) >= MAX_BODY:
+            chunks.append(chunk[: MAX_BODY - size])
+            break
         chunks.append(chunk)
+        size += len(chunk)
     return b"".join(chunks)
 
 
@@ -80,7 +79,9 @@ def _raw_path(request: Request, local: str) -> str:
     decoded = str(scope.get("path", "/"))
     raw = scope.get("raw_path")
     if isinstance(raw, bytes | bytearray) and raw != b"":
-        path = bytes(raw).decode("latin-1")
+        # The query is not part of raw_path (ASGI), but some servers and older test clients put
+        # it there; it is taken from query_string.
+        path = bytes(raw).decode("latin-1").split("?", 1)[0]
     else:
         path = quote(decoded.encode("utf-8"), safe=_SAFE)
     root = str(scope.get("root_path", "")).rstrip("/")
@@ -113,6 +114,10 @@ def to_http_request(request: Request, body: bytes, local: str = "") -> HttpReque
 def to_response(response: HttpResponse) -> Response:
     """A FastAPI response from egypay's (status, headers and body as they are)."""
     return Response(content=response.body_bytes(), status_code=response.status, headers=response.headers)
+
+
+_DOCUMENTED = {"webhooks": {"POST"}, "callback": {"POST"}, "return": {"GET", "POST"}}
+"""The methods OpenAPI shows for the routes that take any method (the others are served too)."""
 
 
 def _fastapi_paths(path: str) -> list[str]:
@@ -166,10 +171,13 @@ def egypay_router(
         return await made
 
     async def forward(request: Request, local: str, ctx: Ctx) -> Response:
-        body = await _read_body(request)
-        if body is None:
-            return to_response(json_error(413, "payload too large"))
-        http_request = to_http_request(request, body, local)
+        http_request = to_http_request(request, b"", local)
+        if "%2f" in http_request.url.split("?", 1)[0].lower():
+            # FastAPI matched the decoded path, where an encoded slash splits a segment in two;
+            # egypay reads the raw one. Rather than act on a different driver, tenant or rule id
+            # than the route (and the admin dependency) saw, such a path is not routable.
+            return to_response(json_error(404, "not found"))
+        http_request.body = await _read_body(request)
         try:
             response = await run_in_threadpool(egypay.serve, http_request, ctx)
         except Exception as error:
@@ -203,31 +211,28 @@ def egypay_router(
         return router
 
     for route in route_paths(egypay):
-        is_admin = route.path.startswith(prefix + "/routing/")
-        methods = (
-            ANY_METHODS
-            if route.method == "*"
-            else ["GET", "HEAD"]
-            if route.method == "GET"
-            else [route.method]
-        )
+        local_kind = route.path[len(prefix) + 1 :].split("/", 1)[0]
+        is_admin = local_kind == "routing"
+        if route.method != "*":
+            methods = ["GET", "HEAD"] if route.method == "GET" else [route.method]
+        else:
+            methods = ANY_METHODS
+        documented = _DOCUMENTED.get(local_kind, {route.method})
         for path in _fastapi_paths(route.path):
             name = "egypay." + path[len(prefix) + 1 :].replace("/", ".").replace("{", "").replace("}", "")
-            if is_admin:
+            endpoint = (
+                _admin_endpoint(path, admit, request_context, forward)
+                if is_admin
+                else _endpoint(path, request_context, forward)
+            )
+            # One route per method: each gets its own OpenAPI operation id.
+            for method in methods:
                 router.add_api_route(
                     path,
-                    _admin_endpoint(path, admit, request_context, forward),
-                    methods=methods,
+                    endpoint,
+                    methods=[method],
                     name=name,
-                    include_in_schema=include_in_schema,
-                )
-            else:
-                router.add_api_route(
-                    path,
-                    _endpoint(path, request_context, forward),
-                    methods=methods,
-                    name=name,
-                    include_in_schema=include_in_schema,
+                    include_in_schema=include_in_schema and method in documented,
                 )
     return router
 

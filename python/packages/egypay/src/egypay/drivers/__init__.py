@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import threading
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
@@ -46,23 +47,21 @@ _MODULES = [
 
 _registry: dict[str, Callable[[], Gateway]] = {}
 _loaded = False
+_lock = threading.RLock()
 
 
 def _load() -> None:
     global _loaded
     if _loaded:
         return
-    _loaded = True
-    for module in _MODULES:
-        try:
+    with _lock:
+        if _loaded:
+            return
+        for module in _MODULES:
             loaded = importlib.import_module(f"egypay.drivers.{module}")
-        except ModuleNotFoundError as error:  # TEMP-PORTING: driver not written yet
-            if error.name == f"egypay.drivers.{module}":
-                _loaded = False
-                continue
-            raise
-        for name, build in loaded.CONSTRUCTORS.items():
-            _registry.setdefault(name, build)
+            for name, build in loaded.CONSTRUCTORS.items():
+                _registry.setdefault(name, build)
+        _loaded = True
 
 
 def register_driver(name: str, build: Callable[[], Gateway]) -> None:

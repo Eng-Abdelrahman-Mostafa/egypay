@@ -10,6 +10,7 @@ from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from typing import Any
 
+import egypay_fastapi
 import pytest
 from egypay import scope as egypay_scope
 from egypay.config import map_env
@@ -17,13 +18,8 @@ from egypay.gateway.checkout import new_checkout_request
 from egypay.gateway.money import Money
 from egypay.manager import NOOP_LOGGER, Egypay
 from egypay.scope import StaticTenants
-from egypay.testing import env as test_env
+from egypay.testing import env as egypay_env
 from egypay.testing import testdb
-from egypay_fastapi_testapp import SIGNATURE_HEADER, hand_written, sign
-from fastapi import FastAPI, Request
-from fastapi.testclient import TestClient
-
-import egypay_fastapi
 from egypay_fastapi import (
     OutboxWorker,
     create_egypay,
@@ -33,6 +29,9 @@ from egypay_fastapi import (
     owns_database,
     settings_env,
 )
+from egypay_fastapi_testapp import SIGNATURE_HEADER, hand_written, sign
+from fastapi import FastAPI, Request
+from fastapi.testclient import TestClient
 
 TENANT = "acme co"
 TENANT_SECRET = "acme-fake-secret"
@@ -49,7 +48,7 @@ def fresh() -> Iterator[testdb.FreshDatabase]:
 
 def manager(fresh: testdb.FreshDatabase, **settings: Any) -> Egypay:
     return create_egypay(
-        {**test_env(), **settings}, database=fresh.database, env=None, logger=NOOP_LOGGER, migrate=True
+        {**egypay_env(), **settings}, database=fresh.database, env=None, logger=NOOP_LOGGER, migrate=True
     )
 
 
@@ -59,7 +58,12 @@ def test_version() -> None:
 
 def test_settings_under_the_environment_which_wins() -> None:
     env = settings_env(
-        {"EGYPAY_DEFAULT": "paymob", "EGYPAY_STATUS_ROUTE": True, "EGYPAY_ROUTE": ["fake", "paymob"], "X": None},
+        {
+            "EGYPAY_DEFAULT": "paymob",
+            "EGYPAY_STATUS_ROUTE": True,
+            "EGYPAY_ROUTE": ["fake", "paymob"],
+            "X": None,
+        },
         map_env({"EGYPAY_DEFAULT": "fake"}),
     )
     assert env("EGYPAY_DEFAULT") == "fake"
@@ -117,7 +121,7 @@ def test_get_egypay_needs_the_manager_bound() -> None:
 
 def test_the_lifespan_starts_and_stops_the_worker_and_closes_an_owned_database(tmp_path: Any) -> None:
     e = create_egypay(
-        {**test_env(), "EGYPAY_DATABASE_URL": "sqlite:" + str(tmp_path / "db.sqlite")},
+        {**egypay_env(), "EGYPAY_DATABASE_URL": "sqlite:" + str(tmp_path / "db.sqlite")},
         env=None,
         logger=NOOP_LOGGER,
     )
@@ -197,7 +201,12 @@ def test_health_without_a_worker_and_with_a_broken_database(fresh: testdb.FreshD
 
 def test_the_worker_runs_every_scope_and_reports(fresh: testdb.FreshDatabase) -> None:
     e = create_egypay(
-        test_env(), database=fresh.database, env=None, logger=NOOP_LOGGER, migrate=True, tenancy=StaticTenants({TENANT: {}})
+        egypay_env(),
+        database=fresh.database,
+        env=None,
+        logger=NOOP_LOGGER,
+        migrate=True,
+        tenancy=StaticTenants({TENANT: {}}),
     )
     run = OutboxWorker(e, older_than=0).run_once()
     assert (run.tried, run.delivered, run.errors) == (0, 0, 0)
@@ -208,11 +217,13 @@ def test_the_worker_runs_every_scope_and_reports(fresh: testdb.FreshDatabase) ->
 def test_a_tenant_in_an_encoded_url_settles_with_its_own_secret(fresh: testdb.FreshDatabase) -> None:
     tenants = StaticTenants({TENANT: {"drivers": {"fake": {"secret": TENANT_SECRET}}}})
     e = create_egypay(
-        test_env(), database=fresh.database, env=None, logger=NOOP_LOGGER, migrate=True, tenancy=tenants
+        egypay_env(), database=fresh.database, env=None, logger=NOOP_LOGGER, migrate=True, tenancy=tenants
     )
     tctx = egypay_scope.with_tenant(e.bind(), TENANT)
     started = (
-        e.payments().scope(egypay_scope.tenant_scope(TENANT)).checkout("", new_checkout_request(Money(2500, "EGP")), tctx)
+        e.payments()
+        .scope(egypay_scope.tenant_scope(TENANT))
+        .checkout("", new_checkout_request(Money(2500, "EGP")), tctx)
     )
     reference = started.payment.reference
     app = FastAPI(lifespan=egypay_lifespan(e, worker=False))
@@ -225,7 +236,9 @@ def test_a_tenant_in_an_encoded_url_settles_with_its_own_secret(fresh: testdb.Fr
         )
         assert refused.status_code == 401
         settled = client.post(
-            "/egypay/webhooks/fake/acme%20co", content=body, headers={SIGNATURE_HEADER: sign(body, TENANT_SECRET)}
+            "/egypay/webhooks/fake/acme%20co",
+            content=body,
+            headers={SIGNATURE_HEADER: sign(body, TENANT_SECRET)},
         )
         assert settled.status_code == 200
         status = client.get(f"/egypay/transactions/{reference}/acme%20co")
@@ -271,15 +284,11 @@ def test_admin_routes_default_deny_true_admits_and_off_means_404(fresh: testdb.F
         assert client.get("/egypay/routing/rules").status_code == 200
         assert client.put("/egypay/routing/rules/r1", content=b"[]").status_code == 422
 
-    off = manager(testdb_fresh_holder(fresh))
+    off = manager(fresh)
     app = FastAPI()
     app.include_router(egypay_router(off, admin_dependency=everyone))
     with TestClient(app) as client:
         assert client.get("/egypay/routing/rules").status_code == 404
-
-
-def testdb_fresh_holder(fresh: testdb.FreshDatabase) -> testdb.FreshDatabase:
-    return fresh
 
 
 def test_routes_off_leaves_only_the_health_route(fresh: testdb.FreshDatabase) -> None:
@@ -307,3 +316,19 @@ def test_openapi_documents_the_routes_without_warnings(fresh: testdb.FreshDataba
     assert "/egypay/webhooks/{driver}/{tenant}" in paths
     assert "/egypay/routing/rules/{id}" in paths
     assert "/egypay/health" in paths
+
+
+def test_an_error_in_the_applications_lifespan_propagates_as_it_is_and_stops_the_worker(
+    fresh: testdb.FreshDatabase,
+) -> None:
+    e = manager(fresh)
+
+    @asynccontextmanager
+    async def own(app: FastAPI) -> AsyncIterator[None]:
+        raise KeyError("startup failed")
+        yield
+
+    app = FastAPI(lifespan=egypay_lifespan(e, interval=0.05, lifespan=own))
+    with pytest.raises(KeyError, match="startup failed"), TestClient(app):
+        pass
+    assert not app.state.egypay_worker.is_running

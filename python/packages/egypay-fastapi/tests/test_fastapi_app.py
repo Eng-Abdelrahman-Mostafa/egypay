@@ -25,7 +25,8 @@ def post_webhook(b: Booted, body: bytes, signature: str, path: str = "/egypay/we
     response = b.client.post(
         path, content=body, headers={"content-type": "application/json", SIGNATURE_HEADER: signature}
     )
-    return response.status_code
+    status: int = response.status_code
+    return status
 
 
 def wait_for(condition: object, timeout: float = 10.0) -> bool:
@@ -63,7 +64,9 @@ def test_rejects_a_forged_webhook_with_401_and_changes_nothing(b: Booted) -> Non
     tampered = body.replace(b"3000", b"30")
     assert post_webhook(b, tampered, sign(body)) == 401
     # No signature at all.
-    response = b.client.post("/egypay/webhooks/fake", content=body, headers={"content-type": "application/json"})
+    response = b.client.post(
+        "/egypay/webhooks/fake", content=body, headers={"content-type": "application/json"}
+    )
     assert response.status_code == 401
     # The single callback URL verifies before anything is looked up too.
     assert post_webhook(b, body, sign(body, "not-the-secret"), "/egypay/callback") == 401
@@ -115,10 +118,22 @@ def test_status_route_and_unknown_tenants(b: Booted) -> None:
     assert b.client.delete(f"/egypay/transactions/{reference}").status_code == 405
 
 
-def test_a_body_over_the_limit_is_refused(b: Booted) -> None:
-    response = b.client.post("/egypay/webhooks/fake", content=b"x" * ((1 << 20) + 1))
-    assert response.status_code == 413
-    assert response.json() == {"error": "payload too large"}
+def test_at_most_a_mebibyte_of_body_is_read(b: Booted) -> None:
+    reference = b.checkout(600)
+    body = hand_written(reference, 600)
+    padded = body[:-1] + b',"pad":"' + b"x" * (1 << 20) + b'"}'
+    # Cut at 1 MiB like every egypay port: the signature over the whole body no longer verifies.
+    assert post_webhook(b, padded, sign(padded)) == 401
+    assert b.status(reference) == "pending"
+
+
+def test_an_encoded_slash_is_not_routable(b: Booted) -> None:
+    reference = b.checkout(650)
+    body = hand_written(reference, 650)
+    assert post_webhook(b, body, sign(body), "/egypay/webhooks/fake%2Fx") == 404
+    admitted = b.client.put("/egypay/routing/rules/x%2Fb", content=b"{}", headers={"x-admin": "yes"})
+    assert admitted.status_code == 404
+    assert b.status(reference) == "pending"
 
 
 def test_routing_admin_routes_are_protected_by_the_application_dependency(b: Booted) -> None:
@@ -130,7 +145,10 @@ def test_routing_admin_routes_are_protected_by_the_application_dependency(b: Boo
     denied = b.client.get("/egypay/routing/rules", headers={"x-admin": "no"})
     assert denied.status_code == 403
     assert denied.json() == {"error": "forbidden"}
-    assert b.client.post("/egypay/routing/simulate/t1", content=b"{}", headers={"x-admin": "no"}).status_code == 403
+    assert (
+        b.client.post("/egypay/routing/simulate/t1", content=b"{}", headers={"x-admin": "no"}).status_code
+        == 403
+    )
     # Admitted: egypay's routing admin routes answer.
     admitted = b.client.get("/egypay/routing/rules", headers={"x-admin": "yes"})
     assert admitted.status_code == 200

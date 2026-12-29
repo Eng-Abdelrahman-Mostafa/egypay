@@ -67,7 +67,7 @@ def egypay_lifespan(
                 else (database is not None and owns_database(database))
             )
             if close and database is not None:
-                stack.callback(database.close)
+                stack.push_async_callback(run_in_threadpool, database.close)
             if migrate:
                 await run_in_threadpool(migrate_egypay, egypay)
             app.state.egypay = egypay

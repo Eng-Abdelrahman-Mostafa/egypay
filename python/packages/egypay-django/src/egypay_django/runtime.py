@@ -12,6 +12,7 @@ from django.db import transaction
 from django.urls import NoReverseMatch, get_script_prefix, reverse
 from egypay import routing_admin as _routing_admin  # registers the routing routes and commands
 from egypay.config import from_env
+from egypay.db.database import Database
 from egypay.gateway.ctx import Ctx, background
 from egypay.manager import Egypay
 from egypay.package import Package
@@ -59,14 +60,14 @@ def mount_prefix() -> str | None:
     return url[: -len("callback")].strip("/")
 
 
-def _settings_provider(value: Any) -> Any:
+def _settings_provider(value: Any, database: Database) -> Any:
     if value is None or value is False:
         return None
     if value is True:
-        return new_database_settings()
+        return new_database_settings().connection(database)
     if isinstance(value, str):
         try:
-            return new_database_settings().table(value)
+            return new_database_settings().table(value).connection(database)
         except ValueError as error:
             raise ImproperlyConfigured(f"settings.EGYPAY['SETTINGS_PROVIDER']: {error}") from error
     if hasattr(value, "load"):
@@ -97,9 +98,10 @@ def build() -> Package:
     events = None
     if options.signals or options.events is not None:
         events = DjangoEventDispatcher(options.signals, options.events)
+    database = django_database(options.database, mysql_utc=options.mysql_utc)
     built = Package(
         config=config,
-        database=django_database(options.database),
+        database=database,
         tenancy=options.tenancy,
         events=events,
         queue=options.queue,
@@ -110,7 +112,7 @@ def build() -> Package:
         e.set_encrypter(crypt_from_env(env))
     if options.credentials is not None:
         e.resolve_credentials_with(options.credentials)
-    provider = _settings_provider(options.settings_provider)
+    provider = _settings_provider(options.settings_provider, database)
     if provider is not None:
         e.set_settings_providers(provider)
     # The routing admin routes admit only the actor the Django view authorized.
