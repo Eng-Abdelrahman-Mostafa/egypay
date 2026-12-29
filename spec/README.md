@@ -1,13 +1,13 @@
 # egypay specification
 
-The language-neutral contract every egypay implementation (Rust, PHP, Go, Node.js, Java, .NET) follows. An
+The language-neutral contract every egypay implementation (Rust, PHP, Go, Node.js, Java, .NET, Python) follows. An
 implementation is correct when it passes every conformance id here, or names the ids it doesn't
 pass yet in `parity/<language>.yaml` with a reason.
 
 Version: see [`SPEC_VERSION`](SPEC_VERSION). The spec is tagged `spec/vX.Y.Z`; each implementation
 declares the spec version it implements (Rust: `[package.metadata.spec]` in `rust/Cargo.toml`;
 PHP: `extra.egypay.spec` in `php/composer.json`; Go: `SpecVersion` in `go/egypay.go`; Node.js: `SPEC_VERSION`; Java: `Egypay.SPEC_VERSION`;
-.NET: `EgypayInfo.SpecVersion`).
+.NET: `EgypayInfo.SpecVersion`; Python: `egypay.SPEC_VERSION`).
 
 | Path | What it is |
 |---|---|

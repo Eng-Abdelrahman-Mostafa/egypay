@@ -31,6 +31,7 @@ import sqlite3
 import threading
 import time
 import uuid
+import weakref
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -431,6 +432,12 @@ class Session:
         except Exception:
             pass
 
+    def __del__(self) -> None:
+        # The thread that opened an egypay-owned connection ended (a server's worker thread
+        # retired): nothing references the session any more, so its connection is closed here.
+        if self.owned:
+            self.close()
+
 
 def _bind(engine: Engine, value: Any) -> Any:
     if isinstance(value, datetime):
@@ -637,7 +644,9 @@ class Database:
         self._app_in_transaction = in_transaction
         self._busy_timeout_ms = busy_timeout_ms
         self._local = threading.local()
-        self._owned: set[Session] = set()
+        # Weak: a session lives as long as its thread's reference (or a transaction using it), so
+        # threads that end do not leave their connections open; close() closes the live ones.
+        self._owned: weakref.WeakSet[Session] = weakref.WeakSet()
         self._lock = threading.Lock()
         self._anchor: Any = None
         self._closed = False

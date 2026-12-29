@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to the PyPI package `egypay`. Releases are tagged `python/vX.Y.Z` together with
+`egypay-django` and `egypay-fastapi`; the packages follow Semantic Versioning.
+
+## 0.1.0
+
+The first release. Every id of the egypay specification 1.0.1 passes: 456 core, 554 extended, with no
+exemptions, on SQLite, MySQL and PostgreSQL, on Python 3.11 to 3.15.
+
+- Every driver of the specification: Paymob (Intention and legacy), Fawry, Kashier, Geidea, PaySky, OPay,
+  Fawaterak, PayTabs, XPay, MyFatoorah, Stripe, PayPal, and the `fake` test driver.
+- Payments: idempotent checkout, inquiry, refunds reserved under a row lock, voids, captures, cancels,
+  manual marks and reconciliation; provider calls are refused inside a database transaction.
+- Webhooks verified on the raw body before any lookup, the single callback URL, replay windows, strict
+  amount and currency checks, one settlement per event under a row lock; forged webhooks are rejected and
+  never queued.
+- An outbox written in the settlement transaction and delivered after the caller's commit.
+- Routed checkout with failover, payment intents with the two-step picker, routing rules from the
+  environment, a file, the rules table and owners' settings, routing admin routes behind a gate.
+- Multi-currency with locked rates (exact `Decimal` arithmetic), fees and surcharges, saved cards,
+  idempotent payouts, a circuit breaker per gateway.
+- Tenancy (central or per-tenant storage, collecting on behalf of a tenant), credentials from the
+  spatie/laravel-settings table (Laravel `Crypt` and PHP serialization).
+- A small synchronous database layer over DB-API 2.0 (`sqlite3`, PyMySQL, psycopg 3) that can also join a
+  transaction an application framework owns; migrations that create exactly the shared schema on SQLite,
+  MySQL and PostgreSQL, recorded in a Laravel-shaped `migrations` table.
+- A framework-neutral HTTP layer (`egypay.routes`) and WSGI handler, the console commands and the `egypay`
+  console script, `egypay.testing` test helpers, `py.typed`.
