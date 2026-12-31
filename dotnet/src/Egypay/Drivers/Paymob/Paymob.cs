@@ -75,15 +75,14 @@ public static class Paymob
 
     private static string HmacOf(DriverConfig config, string message) => Digests.HmacSha512Hex(config.Secret("hmac_secret"), message);
 
+    /// <summary>
+    /// A boolean flag, read with the signer's rule (<see cref="TransactionHmacString"/>): only JSON
+    /// <c>true</c> is true. A string "true" signs as <c>false</c>, so it must read as <c>false</c>
+    /// too, or a signature over a declined transaction would verify a body that claims success.
+    /// </summary>
     private static bool Flag(JsonNode? value, string path)
     {
-        Json.TryPointer(value, path, out var v);
-        return Json.Kind(v) switch
-        {
-            JsonValueKind.True => true,
-            JsonValueKind.String => PaymobText.AsciiLower(Json.AsString(v)!) == "true",
-            _ => false,
-        };
+        return Json.TryPointer(value, path, out var v) && Json.IsTrue(v);
     }
 
     private static long? Integer(JsonNode? value, string path)

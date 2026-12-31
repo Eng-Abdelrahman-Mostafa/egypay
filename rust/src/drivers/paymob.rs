@@ -113,12 +113,11 @@ fn hmac_of(config: &DriverConfig, message: &str) -> Result<String> {
     ))
 }
 
+/// A boolean flag, read with the signer's rule ([`transaction_hmac_string`]): only JSON `true` is
+/// true. A string `"true"` signs as `false`, so it must read as `false` too, or a signature over a
+/// declined transaction would verify a body that claims success.
 fn flag(value: &Value, pointer: &str) -> bool {
-    match value.pointer(pointer) {
-        Some(Value::Bool(flag)) => *flag,
-        Some(Value::String(text)) => text.eq_ignore_ascii_case("true"),
-        _ => false,
-    }
+    matches!(value.pointer(pointer), Some(Value::Bool(true)))
 }
 
 fn int(value: &Value, pointer: &str) -> Option<i64> {

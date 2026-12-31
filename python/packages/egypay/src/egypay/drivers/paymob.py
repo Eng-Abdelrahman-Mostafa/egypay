@@ -159,12 +159,12 @@ def _hmac_of(config: DriverConfig, message: str) -> str:
 
 
 def _flag(value: Any, path: str) -> bool:
-    v = pointer(value, path).value
-    if isinstance(v, bool):
-        return v
-    if isinstance(v, str):
-        return v.lower() == "true"
-    return False
+    """A boolean flag, read with the signer's rule (`transaction_hmac_string`): only JSON `true`.
+
+    A string "true" signs as `false`, so it must read as `false` too, or a signature over a
+    declined transaction would verify a body that claims success.
+    """
+    return pointer(value, path).value is True
 
 
 def _integer(value: Any, path: str) -> int | None:

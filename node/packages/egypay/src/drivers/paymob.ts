@@ -114,11 +114,13 @@ function hmacOf(config: DriverConfig, message: string): string {
   return hmacSha512Hex(config.secret('hmac_secret'), message);
 }
 
+/**
+ * A boolean flag, read with the signer's rule (transactionHmacString): only JSON `true` is true. A
+ * string "true" signs as `false`, so it must read as `false` too, or a signature over a declined
+ * transaction would verify a body that claims success.
+ */
 function flag(value: unknown, path: string): boolean {
-  const v = pointer(value, path).value;
-  if (typeof v === 'boolean') return v;
-  if (typeof v === 'string') return v.toLowerCase() === 'true';
-  return false;
+  return pointer(value, path).value === true;
 }
 
 function integer(value: unknown, path: string): bigint | undefined {

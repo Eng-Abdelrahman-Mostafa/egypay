@@ -3,6 +3,16 @@
 All notable changes to the Go module `github.com/eng-abdelrahman-mostafa/egypay/go`. Releases are tagged
 `go/vX.Y.Z`; the module follows Semantic Versioning.
 
+## Unreleased
+
+### Security
+
+- Paymob (`paymob`, `paymob_legacy`): security fix. Webhook status flags (`success`, `pending`,
+  `is_auth`, `is_capture`, `is_voided`, `is_refunded`) are read with the same rule the HMAC signs them
+  with: only JSON `true` is true. A string such as `"true"` used to read as true while signing as false,
+  so a body could claim a different outcome than the one the signature covered. Pinned by
+  `egypay.webhooks.paymob_flags.*`.
+
 ## 0.2.1
 
 Every id of the egypay specification 1.0.1 passes: 456 core, 554 extended, with no exemptions, on SQLite,

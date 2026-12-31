@@ -483,15 +483,14 @@ final class Accept
         return Signature::hmacSha512Hex($config->secret('hmac_secret'), $message);
     }
 
+    /**
+     * A boolean flag, read with the signer's rule (transactionHmacString): only JSON `true` is
+     * true. A string "true" signs as `false`, so it must read as `false` too, or a signature over a
+     * declined transaction would verify a body that claims success.
+     */
     private static function flag(mixed $value, string $pointer): bool
     {
-        $found = Json::at($value, $pointer);
-
-        return match (true) {
-            is_bool($found) => $found,
-            is_string($found) => strcasecmp($found, 'true') === 0,
-            default => false,
-        };
+        return Json::at($value, $pointer) === true;
     }
 
     private static function int(mixed $value, string $pointer): ?int

@@ -1011,6 +1011,24 @@
   "egypay.webhook.xpay.stale",
   "egypay.webhook.xpay.tampered",
   "egypay.webhook.xpay.unsigned",
-  "egypay.webhook.xpay.wrong_secret"
+  "egypay.webhook.xpay.wrong_secret",
+  "egypay.webhooks.paymob_flags.paymob.authorized_capture_string",
+  "egypay.webhooks.paymob_flags.paymob.declined_pending_string",
+  "egypay.webhooks.paymob_flags.paymob.declined_success_mixed_case",
+  "egypay.webhooks.paymob_flags.paymob.declined_success_string",
+  "egypay.webhooks.paymob_flags.paymob.paid_refunded_string",
+  "egypay.webhooks.paymob_flags.paymob.paid_voided_string",
+  "egypay.webhooks.paymob_flags.paymob_legacy.authorized_capture_string",
+  "egypay.webhooks.paymob_flags.paymob_legacy.declined_pending_string",
+  "egypay.webhooks.paymob_flags.paymob_legacy.declined_success_mixed_case",
+  "egypay.webhooks.paymob_flags.paymob_legacy.declined_success_string",
+  "egypay.webhooks.paymob_flags.paymob_legacy.paid_refunded_string",
+  "egypay.webhooks.paymob_flags.paymob_legacy.paid_voided_string",
+  "egypay.webhooks.paymob_flags.status.capture_string",
+  "egypay.webhooks.paymob_flags.status.pending_string",
+  "egypay.webhooks.paymob_flags.status.refunded_string",
+  "egypay.webhooks.paymob_flags.status.success_number",
+  "egypay.webhooks.paymob_flags.status.success_string",
+  "egypay.webhooks.paymob_flags.status.voided_string"
  ]
 }

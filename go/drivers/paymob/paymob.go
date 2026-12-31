@@ -77,15 +77,13 @@ func hmacOf(config *gateway.DriverConfig, message string) (string, error) {
 	return signature.HMACSHA512Hex([]byte(secret), []byte(message)), nil
 }
 
+// flag reads a boolean flag with the signer's rule (TransactionHMACString): only JSON true is
+// true. A string "true" signs as false, so it must read as false too, or a signature over a
+// declined transaction would verify a body that claims success.
 func flag(value any, ptr string) bool {
 	v, _ := gateway.Pointer(value, ptr)
-	switch t := v.(type) {
-	case bool:
-		return t
-	case string:
-		return strings.EqualFold(t, "true")
-	}
-	return false
+	t, ok := v.(bool)
+	return ok && t
 }
 
 func integer(value any, ptr string) (int64, bool) {

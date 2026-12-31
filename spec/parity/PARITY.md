@@ -12,13 +12,13 @@ as `todo`); N/A not applicable to that implementation (`extended` or `platform` 
 
 | Implementation | Version | Implements spec | Core | Extended | Total |
 |---|---|---|---|---|---|
-| dotnet | 0.1.0 | 1.0.1 | 456/456 | 554/554 | 100.0% |
-| go | 0.2.1 | 1.0.1 | 456/456 | 554/554 | 100.0% |
-| java | 0.1.0 | 1.0.1 | 456/456 | 554/554 | 100.0% |
-| node | 0.1.1 | 1.0.1 | 456/456 | 554/554 | 100.0% |
-| php | 0.2.1 | 1.0.1 | 456/456 | 554/554 | 100.0% |
-| python | 0.1.0 | 1.0.1 | 456/456 | 554/554 | 100.0% |
-| rust | 0.3.2 | 1.0.1 | 456/456 | 554/554 | 100.0% |
+| dotnet | 0.1.0 | 1.0.1 | 474/474 | 554/554 | 100.0% |
+| go | 0.2.1 | 1.0.1 | 474/474 | 554/554 | 100.0% |
+| java | 0.1.0 | 1.0.1 | 474/474 | 554/554 | 100.0% |
+| node | 0.1.1 | 1.0.1 | 474/474 | 554/554 | 100.0% |
+| php | 0.2.1 | 1.0.1 | 474/474 | 554/554 | 100.0% |
+| python | 0.1.0 | 1.0.1 | 474/474 | 554/554 | 100.0% |
+| rust | 0.3.2 | 1.0.1 | 474/474 | 554/554 | 100.0% |
 
 ## Requirements
 
@@ -154,7 +154,7 @@ as `todo`); N/A not applicable to that implementation (`extended` or `platform` 
 | **R28** Queue-safe: optional queued processing job with tries/backoff | extended | 1 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | **R29** The driver owns the acknowledgement body (PaySky's JSON ack, plain 200 elsewhere) | core | 14 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | **R30** Return/redirect URLs never settle: the return route verifies what can be verified, runs an inquiry, then … | core | 18 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| **R48** Verify, then look up | core | 15 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| **R48** Verify, then look up | core | 33 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | **R49** Amount policy | core | 10 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | **R50** Exactly-once settlement | core | 15 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | **R51** Events through an outbox | core | 5 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -249,6 +249,7 @@ as `todo`); N/A not applicable to that implementation (`extended` or `platform` 
 | `egypay.webhook.paytabs` | 4 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `egypay.webhook.stripe` | 6 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `egypay.webhook.xpay` | 5 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `egypay.webhooks.paymob_flags` | 18 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `scenarios.cards` | 4 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `scenarios.concurrency` | 13 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `scenarios.databases` | 2 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |

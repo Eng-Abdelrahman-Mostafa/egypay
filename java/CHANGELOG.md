@@ -4,6 +4,16 @@ All notable changes to the Maven artifacts `io.github.eng-abdelrahman-mostafa:eg
 `egypay-spring-boot-autoconfigure` and `egypay-spring-boot-starter`. Releases are tagged `java/vX.Y.Z`, every
 artifact with the same version; they follow Semantic Versioning.
 
+## Unreleased
+
+### Security
+
+- Paymob (`paymob`, `paymob_legacy`): security fix. Webhook status flags (`success`, `pending`,
+  `is_auth`, `is_capture`, `is_voided`, `is_refunded`) are read with the same rule the HMAC signs them
+  with: only JSON `true` is true. A string such as `"true"` used to read as true while signing as false,
+  so a body could claim a different outcome than the one the signature covered. Pinned by
+  `egypay.webhooks.paymob_flags.*`.
+
 ## 0.1.0
 
 The first release. Every id of the egypay specification 1.0.1 passes: 456 core, 554 extended, with no

@@ -3,6 +3,16 @@
 All notable changes to the npm package `@eng-abdelrahman-mostafa/egypay`. Releases are tagged `node/vX.Y.Z` together with
 `@eng-abdelrahman-mostafa/egypay-adonis` and `@eng-abdelrahman-mostafa/egypay-nestjs`; the packages follow Semantic Versioning.
 
+## Unreleased
+
+### Security
+
+- Paymob (`paymob`, `paymob_legacy`): security fix. Webhook status flags (`success`, `pending`,
+  `is_auth`, `is_capture`, `is_voided`, `is_refunded`) are read with the same rule the HMAC signs them
+  with: only JSON `true` is true. A string such as `"true"` used to read as true while signing as false,
+  so a body could claim a different outcome than the one the signature covered. Pinned by
+  `egypay.webhooks.paymob_flags.*`.
+
 ## 0.1.1
 
 The first version on npm. npm refused the unscoped name `egypay` (too close to an existing package), so the
