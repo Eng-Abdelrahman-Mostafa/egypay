@@ -22,6 +22,9 @@ dotnet add package Egypay.AspNetCore   # ASP.NET Core apps (brings in Egypay)
 dotnet add package Egypay              # the framework-free core only
 ```
 
+The packages are not on NuGet yet; until the first release, reference the projects from a checkout of
+the repository (`dotnet add reference path/to/egypay/dotnet/src/Egypay.AspNetCore/Egypay.AspNetCore.csproj`).
+
 | Package | For |
 | --- | --- |
 | [`Egypay`](https://www.nuget.org/packages/Egypay) | the framework-free core: drivers, payments, webhooks, migrations, routes, commands; ADO.NET over Microsoft.Data.Sqlite, MySqlConnector and Npgsql (no Entity Framework) |
