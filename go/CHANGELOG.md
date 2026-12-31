@@ -3,6 +3,12 @@
 All notable changes to the Go module `github.com/eng-abdelrahman-mostafa/egypay/go`. Releases are tagged
 `go/vX.Y.Z`; the module follows Semantic Versioning.
 
+## Unreleased
+
+### Security
+
+- `golang.org/x/net` is updated to v0.64.0 (GO-2026-7051), and `golang.org/x/crypto` with it to v0.60.0.
+
 ## 0.2.1
 
 Every id of the egypay specification 1.0.1 passes: 456 core, 554 extended, with no exemptions, on SQLite,

@@ -11,6 +11,9 @@ It targets Spring Boot 4.x. It also runs on Spring Boot 3.5, but without the hea
 </dependency>
 ```
 
+The artifacts are not on Maven Central yet; until the first release, install them into your local
+repository from a checkout of the repository (`cd java && ./mvnw install -DskipTests`).
+
 ## Configuration
 
 egypay reads the same names as every other egypay implementation. Set them as environment variables

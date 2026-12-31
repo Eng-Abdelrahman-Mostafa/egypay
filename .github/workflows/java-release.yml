@@ -1,10 +1,14 @@
 name: Java release
 
 # Publishes egypay-parent, egypay-core, egypay-spring-boot-autoconfigure and egypay-spring-boot-starter to
-# Maven Central (the Sonatype Central Portal) when a `java/vX.Y.Z` tag is pushed. Needs these repository
-# secrets: CENTRAL_TOKEN_USERNAME and CENTRAL_TOKEN_PASSWORD (a Central Portal user token),
-# GPG_PRIVATE_KEY (an ASCII-armored secret key) and GPG_PASSPHRASE. Without them the job skips with a
-# notice instead of failing. See java/RELEASING.md.
+# Maven Central (the Sonatype Central Portal) when a `java/vX.Y.Z` tag is pushed (or when the workflow is
+# run by hand on such a tag; any other ref fails). Needs these repository secrets: CENTRAL_TOKEN_USERNAME
+# and CENTRAL_TOKEN_PASSWORD (a Central Portal user token), GPG_PRIVATE_KEY (an ASCII-armored secret key)
+# and GPG_PASSPHRASE. Without them the artifacts are still built and tested, and the publish job skips
+# with a notice instead of failing. See java/RELEASING.md.
+#
+# The tests run in a job that holds no secret. A separate job, in the `maven-central` GitHub environment
+# and without any restored Maven cache, signs and deploys with the secrets in that one step only.
 
 on:
   push:
@@ -14,44 +18,47 @@ on:
 permissions:
   contents: read
 
-defaults:
-  run:
-    working-directory: java
-
 jobs:
-  publish:
+  # Which ref is this, and whether to publish. No checkout: nothing from the repository runs here.
+  gate:
     runs-on: ubuntu-latest
-    env:
-      CENTRAL_TOKEN_USERNAME: ${{ secrets.CENTRAL_TOKEN_USERNAME }}
-      CENTRAL_TOKEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
-      GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
-      MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+    outputs:
+      publish: ${{ steps.secrets.outputs.publish }}
     steps:
+      - name: Only a release tag can publish
+        run: |
+          if [[ "$GITHUB_REF" != refs/tags/java/v* ]]; then
+            echo "::error::Java releases run on a java/vX.Y.Z tag only; this run is on $GITHUB_REF."
+            exit 1
+          fi
       - name: Check for the Central Portal token and the signing key
         id: secrets
-        working-directory: .
+        env:
+          HAS_SECRETS: ${{ secrets.CENTRAL_TOKEN_USERNAME != '' && secrets.CENTRAL_TOKEN_PASSWORD != '' && secrets.GPG_PRIVATE_KEY != '' }}
         run: |
-          if [ -z "$CENTRAL_TOKEN_USERNAME" ] || [ -z "$CENTRAL_TOKEN_PASSWORD" ] || [ -z "$GPG_PRIVATE_KEY" ]; then
-            echo "::notice title=Java release skipped::The CENTRAL_TOKEN_USERNAME, CENTRAL_TOKEN_PASSWORD and GPG_PRIVATE_KEY secrets are not all set, so nothing was published. Add them and re-run this workflow; see java/RELEASING.md."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_SECRETS" = "true" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
           else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Java release skipped::The CENTRAL_TOKEN_USERNAME, CENTRAL_TOKEN_PASSWORD and GPG_PRIVATE_KEY secrets are not all set, so the artifacts were built and tested but nothing was published. Add them and re-run this workflow; see java/RELEASING.md."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
-        if: steps.secrets.outputs.skip == 'false'
-      - uses: actions/setup-java@v4
-        if: steps.secrets.outputs.skip == 'false'
+
+  # The version check, the tests and the release jars (unsigned). No secret here.
+  build:
+    needs: gate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: java
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 21
-          cache: maven
-          server-id: central
-          server-username: CENTRAL_TOKEN_USERNAME
-          server-password: CENTRAL_TOKEN_PASSWORD
-          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
-          gpg-passphrase: MAVEN_GPG_PASSPHRASE
       - name: Check the tag matches the project version
-        if: steps.secrets.outputs.skip == 'false' && startsWith(github.ref, 'refs/tags/java/v')
         run: |
           tag="${GITHUB_REF#refs/tags/java/v}"
           version=$(./mvnw -q -DforceStdout help:evaluate -Dexpression=project.version)
@@ -59,6 +66,38 @@ jobs:
             echo "::error::the project version is $version, the tag is $tag"
             exit 1
           fi
-      - name: Test, sign and publish
-        if: steps.secrets.outputs.skip == 'false'
-        run: ./mvnw -B -ntp -Prelease deploy
+      - name: Test and build the release jars without signing
+        run: ./mvnw -B -ntp -Prelease -Dgpg.skip verify
+
+  # Sign and deploy. Fresh checkout of the tag, no Maven cache; the tests already ran in `build`.
+  publish:
+    needs: [gate, build]
+    if: needs.gate.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: maven-central
+      url: https://central.sonatype.com/namespace/io.github.eng-abdelrahman-mostafa
+    defaults:
+      run:
+        working-directory: java
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # Writes a settings.xml whose `central` server reads the token from the environment variables
+      # named here, and imports the signing key.
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: 21
+          server-id: central
+          server-username: CENTRAL_TOKEN_USERNAME
+          server-password: CENTRAL_TOKEN_PASSWORD
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+      - name: Sign and publish
+        env:
+          CENTRAL_TOKEN_USERNAME: ${{ secrets.CENTRAL_TOKEN_USERNAME }}
+          CENTRAL_TOKEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: ./mvnw -B -ntp -Prelease -DskipTests deploy

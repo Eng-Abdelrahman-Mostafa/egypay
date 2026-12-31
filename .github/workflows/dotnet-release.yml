@@ -1,10 +1,15 @@
 name: .NET release
 
 # Publishes the Egypay and Egypay.AspNetCore packages (with their .snupkg symbol packages) to
-# nuget.org when a `dotnet/vX.Y.Z` tag is pushed. Needs either NuGet trusted publishing (a policy
-# on nuget.org for this repository and workflow file, plus the NUGET_USER secret holding the
-# nuget.org profile name) or the NUGET_API_KEY repository secret. Without either the job skips
-# with a notice instead of failing. See dotnet/RELEASING.md.
+# nuget.org when a `dotnet/vX.Y.Z` tag is pushed (or when the workflow is run by hand on such a tag;
+# any other ref fails).
+#
+# The packages are built, tested and packed in a job that holds no secret and no OIDC token. A
+# separate job, in the `nuget` GitHub environment, only downloads the packages and pushes them.
+# Publishing uses NuGet trusted publishing (a policy on nuget.org for this repository and workflow
+# file, plus the NUGET_USER secret holding the nuget.org profile name) or the NUGET_API_KEY secret.
+# With neither, the packages are still built and tested, and the publish job skips with a notice
+# instead of failing. See dotnet/RELEASING.md.
 
 on:
   push:
@@ -13,44 +18,57 @@ on:
 
 permissions:
   contents: read
-  id-token: write
-
-defaults:
-  run:
-    working-directory: dotnet
 
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"
 
 jobs:
-  publish:
+  # Which ref is this, and how (or whether) to publish. No checkout: nothing from the repository
+  # runs here.
+  gate:
     runs-on: ubuntu-latest
-    env:
-      NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
-      NUGET_USER: ${{ secrets.NUGET_USER }}
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
     steps:
-      - name: Check for nuget.org credentials
-        id: creds
-        working-directory: .
+      - name: Only a release tag can publish
         run: |
-          if [ -n "$NUGET_USER" ]; then
+          if [[ "$GITHUB_REF" != refs/tags/dotnet/v* ]]; then
+            echo "::error::.NET releases run on a dotnet/vX.Y.Z tag only; this run is on $GITHUB_REF."
+            exit 1
+          fi
+      - name: Is publishing turned on?
+        id: mode
+        env:
+          HAS_USER: ${{ secrets.NUGET_USER != '' }}
+          HAS_KEY: ${{ secrets.NUGET_API_KEY != '' }}
+        run: |
+          if [ "$HAS_USER" = "true" ]; then
             echo "mode=trusted" >> "$GITHUB_OUTPUT"
-          elif [ -n "$NUGET_API_KEY" ]; then
+          elif [ "$HAS_KEY" = "true" ]; then
             echo "mode=key" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice title=.NET release skipped::Neither the NUGET_USER secret (trusted publishing) nor the NUGET_API_KEY secret is set, so nothing was published. Configure one and re-run this workflow; see dotnet/RELEASING.md."
+            echo "::notice title=.NET release skipped::Neither the NUGET_USER secret (trusted publishing) nor the NUGET_API_KEY secret is set, so the packages were built and tested but nothing was published. Configure one and re-run this workflow; see dotnet/RELEASING.md."
             echo "mode=skip" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
-        if: steps.creds.outputs.mode != 'skip'
-      - uses: actions/setup-dotnet@v4
-        if: steps.creds.outputs.mode != 'skip'
+
+  # Build, test and pack. No secret and no id-token here: this job restores packages and runs
+  # the build and the tests.
+  build:
+    needs: gate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dotnet
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: |
             10.0.x
       - name: Check the tag matches the package version
-        if: steps.creds.outputs.mode != 'skip' && startsWith(github.ref, 'refs/tags/dotnet/v')
         run: |
           tag="${GITHUB_REF#refs/tags/dotnet/v}"
           version=$(dotnet msbuild src/Egypay/Egypay.csproj -getProperty:Version)
@@ -58,26 +76,51 @@ jobs:
             echo "::error::the packages are $version, the tag is $tag"
             exit 1
           fi
-      - if: steps.creds.outputs.mode != 'skip'
-        run: dotnet build Egypay.slnx -c Release
-      - if: steps.creds.outputs.mode != 'skip'
-        run: dotnet test --project tests/Egypay.Tests -c Release --no-build
-      - if: steps.creds.outputs.mode != 'skip'
-        run: dotnet pack Egypay.slnx -c Release --no-build -o artifacts
+      - run: dotnet build Egypay.slnx -c Release
+      - run: dotnet test --project tests/Egypay.Tests -c Release --no-build
+      - run: dotnet pack Egypay.slnx -c Release --no-build -o artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dotnet-packages
+          path: |
+            dotnet/artifacts/*.nupkg
+            dotnet/artifacts/*.snupkg
+          if-no-files-found: error
+
+  # Push only: no checkout, no build. Core first, then the ASP.NET Core package; symbols go with
+  # each.
+  publish:
+    needs: [gate, build]
+    if: needs.gate.outputs.mode != 'skip'
+    runs-on: ubuntu-latest
+    environment:
+      name: nuget
+      url: https://www.nuget.org/packages/Egypay
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dotnet-packages
+          path: artifacts
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: |
+            10.0.x
       # The short-lived key lasts an hour, so it is requested just before the push.
       - name: NuGet login (OIDC to a temporary API key)
-        if: steps.creds.outputs.mode == 'trusted'
+        if: needs.gate.outputs.mode == 'trusted'
         id: login
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: ${{ secrets.NUGET_USER }}
-      - name: Push (core first, then the ASP.NET Core package; symbols go with each)
-        if: steps.creds.outputs.mode != 'skip'
+      - name: Push
         env:
-          KEY: ${{ steps.login.outputs.NUGET_API_KEY || secrets.NUGET_API_KEY }}
+          KEY: ${{ needs.gate.outputs.mode == 'trusted' && steps.login.outputs.NUGET_API_KEY || secrets.NUGET_API_KEY }}
         run: |
           for id in Egypay Egypay.AspNetCore; do
-            for pkg in artifacts/$id.[0-9]*.nupkg; do
+            for pkg in artifacts/"$id".[0-9]*.nupkg; do
               dotnet nuget push "$pkg" --api-key "$KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
             done
           done

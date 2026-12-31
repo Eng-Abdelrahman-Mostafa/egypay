@@ -12,7 +12,9 @@ The adapters pin `egypay` to the same version (`egypay==X.Y.Z`), so the three al
 The release workflow is [`.github/workflows/python-release.yml`](../.github/workflows/python-release.yml):
 on a `python/vX.Y.Z` tag it builds an sdist and a wheel of each package, runs `twine check`, and
 publishes only when publishing is turned on (below). Until then it skips the publish job with a
-notice, so a tag never fails because of missing credentials.
+notice, so a tag never fails because of missing credentials. The build job has no secret and no
+OIDC token; only the publish jobs do. The workflow runs only on a `python/vX.Y.Z` tag; started by
+hand on any other ref, it fails.
 
 ## One-time setup (Trusted Publishing, recommended)
 

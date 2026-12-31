@@ -19,6 +19,9 @@ pip install egypay-django                  # SQLite
 pip install egypay-django "egypay[postgres]"   # or: mysqlclient / egypay[mysql] for MySQL
 ```
 
+The packages are not on PyPI yet; until then install from a checkout of the repository
+(`pip install ./python/packages/egypay ./python/packages/egypay-django`).
+
 ```python
 # settings.py
 INSTALLED_APPS = [

@@ -26,6 +26,9 @@ pip install egypay-fastapi                 # SQLite
 pip install egypay-fastapi "egypay[postgres]"   # or "egypay[mysql]"
 ```
 
+The packages are not on PyPI yet; until then install from a checkout of the repository
+(`pip install ./python/packages/egypay ./python/packages/egypay-fastapi`).
+
 ## Wiring
 
 ```python

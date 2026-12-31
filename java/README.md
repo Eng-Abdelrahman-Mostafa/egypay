@@ -24,6 +24,9 @@ SQLite, MySQL and PostgreSQL, so a Spring service, a Go or Rust worker and a Lar
 <!-- and the JDBC driver of your database: org.xerial:sqlite-jdbc, com.mysql:mysql-connector-j or org.postgresql:postgresql -->
 ```
 
+The artifacts are not on Maven Central yet; until the first release, install them into your local
+repository from a checkout of the repository (`cd java && ./mvnw install -DskipTests`).
+
 | Artifact (`io.github.eng-abdelrahman-mostafa`) | For |
 | --- | --- |
 | `egypay-core` | the framework-free core: drivers, payments, webhooks, migrations, routes, commands. Plain JDBC, `java.net.http`, Jackson's streaming parser; no Spring |
