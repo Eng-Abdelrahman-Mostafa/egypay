@@ -155,15 +155,13 @@ public final class PaymobGateway extends BaseGateway {
     return Signatures.hmacSha512Hex(config.secret("hmac_secret"), message);
   }
 
+  /**
+   * A boolean flag, read with the signer's rule ({@link #transactionHmacString}): only JSON {@code
+   * true} is true. A string "true" signs as {@code false}, so it must read as {@code false} too, or
+   * a signature over a declined transaction would verify a body that claims success.
+   */
   static boolean flag(Json value, String path) {
-    Json v = JsonText.pointer(value, path);
-    if (v instanceof Json.Bool b) {
-      return b.value();
-    }
-    if (v instanceof Json.Str s) {
-      return s.value().toLowerCase(Locale.ROOT).equals("true");
-    }
-    return false;
+    return JsonText.pointer(value, path) instanceof Json.Bool b && b.value();
   }
 
   static Long integer(Json value, String path) {

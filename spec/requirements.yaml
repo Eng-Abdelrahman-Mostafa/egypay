@@ -315,6 +315,8 @@ requirements:
     title: "Verify, then look up"
     area: webhooks
     profile: core
+    vectors:
+      - "egypay.webhooks.*"
   - id: R49
     title: "Amount policy"
     area: webhooks

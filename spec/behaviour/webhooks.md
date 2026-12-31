@@ -30,7 +30,9 @@ The raw body bytes reach the driver untouched: no CSRF or body-transforming midd
    `event_key`). A duplicate is acknowledged without processing (R25).
 5. Claim the receipt (`received|failed → processing`, a conditional update; one request wins).
 6. Locate the payment only from signed fields, only among this owner's payments of this provider
-   (R48). When the signature doesn't cover the outcome, store the signed ids and inquire the
+   (R48). Every field that decides the outcome is read with the same rule the signer renders it
+   with: Paymob signs a boolean flag as `true` only for JSON `true`, so its status reader treats a
+   string `"true"` (or a number, or null) as `false` (`egypay.webhooks.paymob_flags.*`). When the signature doesn't cover the outcome, store the signed ids and inquire the
    provider (outside any transaction) instead of trusting the payload (R22).
 7. Apply under a row lock **and** a conditional update on the status read (R26, R50): check the
    amount and currency against the attempt with the gateway's amount policy (R23, R49: `exact`, or

@@ -226,7 +226,9 @@ SQLite, MySQL and PostgreSQL; `docs/DESIGN.md` maps each item to code.
 ### Webhook security
 
 - **R48 Verify, then look up.** The raw body is verified before anything is read; the payment is located
-  only from signed fields, or re-queried when the signature does not cover status and amount.
+  only from signed fields, or re-queried when the signature does not cover status and amount. A signed
+  field is read exactly as the signature renders it: a value the signer renders as `false` or empty (a
+  string `"true"` in a boolean flag, say) is never read as `true` or as an id.
 - **R49 Amount policy.** Settlement needs the exact amount and currency, or (per gateway, for providers that
   add a surcharge on their page) at least the expected amount; the paid amount is recorded either way.
 - **R50 Exactly-once settlement.** One receipt per provider event (unique index) makes duplicates no-ops;

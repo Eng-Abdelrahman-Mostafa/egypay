@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Security
+
+- Paymob (`paymob`, `paymob_legacy`): security fix. Webhook status flags (`success`, `pending`,
+  `is_auth`, `is_capture`, `is_voided`, `is_refunded`) are read with the same rule the HMAC signs them
+  with: only JSON `true` is true. A string such as `"true"` used to read as true while signing as false,
+  so a body could claim a different outcome than the one the signature covered. Pinned by
+  `egypay.webhooks.paymob_flags.*`.
+
 ## [Unreleased]
 
 ## [0.3.2] - 2026-12-18
