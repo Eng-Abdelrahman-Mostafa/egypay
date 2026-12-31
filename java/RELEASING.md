@@ -48,6 +48,13 @@ by the publishing plugin.
 
 Without the token and the key the release workflow skips with a notice instead of failing.
 
+The workflow runs the tests in a job that has no secret. Signing and the upload happen in a separate
+`publish` job in the `maven-central` GitHub environment, from a fresh checkout of the tag with no
+restored Maven cache; the token and the passphrase are given to that one step only. GitHub creates the
+environment on the first run; to require an approval before every upload, add a protection rule to it
+(Settings → Environments → `maven-central`). The workflow runs only on a `java/vX.Y.Z` tag; started by
+hand on any other ref, it fails.
+
 ## Releasing a version through CI
 
 1. Set the version in every `java/**/pom.xml` (`./mvnw versions:set -DnewVersion=X.Y.Z
@@ -56,7 +63,7 @@ Without the token and the key the release workflow skips with a notice instead o
 2. Merge to `main` with the Java workflow green.
 3. Tag and push: `git tag -a java/vX.Y.Z -m "Java X.Y.Z" && git push origin java/vX.Y.Z`.
 4. The `Java release` workflow checks that the tag matches the project version, runs the tests on
-   SQLite, signs every artifact and uploads them to the Central Portal, then waits until Central has
+   SQLite, then (in the `publish` job) signs every artifact and uploads them to the Central Portal, then waits until Central has
    published them (this can take a while; the deployment is visible under *Deployments* in the Portal).
    A version that is already on Central can't be uploaded again: Central versions are immutable.
 

@@ -1,9 +1,14 @@
 name: Node release
 
-# Publishes egypay, egypay-adonis and egypay-nestjs to npm when a `node/vX.Y.Z` tag is pushed.
-# Needs the NPM_TOKEN repository secret (an npm automation token with publish rights), or npm
-# trusted publishing configured for this workflow. Without a token the job skips with a notice
-# instead of failing. See node/RELEASING.md.
+# Publishes egypay, egypay-adonis and egypay-nestjs to npm when a `node/vX.Y.Z` tag is pushed (or
+# when the workflow is run by hand on such a tag; any other ref fails).
+#
+# The packages are built, tested and packed in a job that holds no secret and no OIDC token. A
+# separate job, in the `npm` GitHub environment, only downloads the tarballs and publishes them.
+# Publishing uses npm trusted publishing (OIDC, no stored token) once the repository variable
+# NPM_TRUSTED_PUBLISHING is `true`, or the NPM_TOKEN secret otherwise. With neither, the packages
+# are still built and tested, and the publish job skips with a notice instead of failing. See
+# node/RELEASING.md.
 
 on:
   push:
@@ -12,39 +17,52 @@ on:
 
 permissions:
   contents: read
-  id-token: write
-
-defaults:
-  run:
-    working-directory: node
 
 jobs:
-  publish:
+  # Which ref is this, and how (or whether) to publish. No checkout: nothing from the repository
+  # runs here.
+  gate:
     runs-on: ubuntu-latest
-    env:
-      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
     steps:
-      - name: Check for an npm token
-        id: token
-        working-directory: .
+      - name: Only a release tag can publish
         run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::notice title=Node release skipped::The NPM_TOKEN secret is not set, so nothing was published. Add it (or configure npm trusted publishing) and re-run this workflow; see node/RELEASING.md."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" != refs/tags/node/v* ]]; then
+            echo "::error::Node releases run on a node/vX.Y.Z tag only; this run is on $GITHUB_REF."
+            exit 1
           fi
-      - uses: actions/checkout@v4
-        if: steps.token.outputs.skip == 'false'
-      - uses: actions/setup-node@v4
-        if: steps.token.outputs.skip == 'false'
+      - name: Is publishing turned on?
+        id: mode
+        env:
+          TRUSTED: ${{ vars.NPM_TRUSTED_PUBLISHING }}
+          HAS_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
+        run: |
+          if [ "$TRUSTED" = "true" ]; then
+            echo "mode=trusted" >> "$GITHUB_OUTPUT"
+          elif [ "$HAS_TOKEN" = "true" ]; then
+            echo "mode=token" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Node release skipped::Neither the NPM_TRUSTED_PUBLISHING repository variable (true) nor the NPM_TOKEN secret is set, so the packages were built and tested but nothing was published. See node/RELEASING.md."
+            echo "mode=skip" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Build, test and pack. No secret and no id-token here: this job runs third-party code (the
+  # dev dependencies, the build and the tests).
+  build:
+    needs: gate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: node
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
-          cache: npm
-          cache-dependency-path: node/package-lock.json
       - name: Check the tag matches every package version
-        if: steps.token.outputs.skip == 'false' && startsWith(github.ref, 'refs/tags/node/v')
         run: |
           tag="${GITHUB_REF#refs/tags/node/v}"
           for pkg in egypay egypay-adonis egypay-nestjs; do
@@ -54,21 +72,67 @@ jobs:
               exit 1
             fi
           done
-      - if: steps.token.outputs.skip == 'false'
-        run: npm ci
-      - if: steps.token.outputs.skip == 'false'
-        run: npm run build
-      - if: steps.token.outputs.skip == 'false'
-        run: npm test --workspace packages/egypay
-      - name: Publish (core first, then the adapters)
-        if: steps.token.outputs.skip == 'false'
+      # Install scripts are off; only the native SQLite driver the tests need is built.
+      - run: npm ci --ignore-scripts
+      - run: npm rebuild better-sqlite3 esbuild
+      - run: npm run build
+      - run: npm test --workspace packages/egypay
+      - name: Pack every package
         run: |
           for pkg in egypay egypay-adonis egypay-nestjs; do
-            name=$(node -p "require('./packages/$pkg/package.json').name")
-            version=$(node -p "require('./packages/$pkg/package.json').version")
+            mkdir -p "dist/$pkg"
+            npm pack --workspace "packages/$pkg" --pack-destination "dist/$pkg"
+          done
+          ls -R dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: node-packages
+          path: node/dist
+          if-no-files-found: error
+
+  # Publish only: no checkout, no install, no build. Core first, then the adapters.
+  publish:
+    needs: [gate, build]
+    if: needs.gate.outputs.mode != 'skip'
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@eng-abdelrahman-mostafa/egypay
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: node-packages
+          path: dist
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Trusted publishing needs npm 11.5.1 or later
+        if: needs.gate.outputs.mode == 'trusted'
+        run: |
+          npm --version
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$(npm --version)" \
+            || { echo "::error::npm $(npm --version) cannot use trusted publishing (11.5.1 or later is needed)"; exit 1; }
+      # With trusted publishing npm exchanges the job's OIDC token for a short-lived publish token
+      # (and adds provenance); otherwise it uses NPM_TOKEN. The secret exists in this step only.
+      - name: Publish (core first, then the adapters)
+        env:
+          NODE_AUTH_TOKEN: ${{ needs.gate.outputs.mode == 'token' && secrets.NPM_TOKEN || '' }}
+        run: |
+          for pkg in egypay egypay-adonis egypay-nestjs; do
+            tarball=$(ls "dist/$pkg"/*.tgz)
+            name=$(tar -xOzf "$tarball" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0)).name")
+            version=$(tar -xOzf "$tarball" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0)).version")
             if npm view "$name@$version" version >/dev/null 2>&1; then
               echo "$name@$version is already published"
               continue
             fi
-            npm publish --workspace "packages/$pkg" --provenance --access public
+            npm publish "$tarball" --provenance --access public
           done
+    defaults:
+      run:
+        shell: bash
+        working-directory: .

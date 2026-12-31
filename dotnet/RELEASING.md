@@ -23,14 +23,14 @@ Choose one of these two. (Checked against the nuget.org documentation in Decembe
   - **Repository Owner:** `Eng-Abdelrahman-Mostafa`
   - **Repository:** `egypay`
   - **Workflow File:** `dotnet-release.yml` (the file name only, without `.github/workflows/`)
-  - **Environment:** leave empty.
+  - **Environment:** `nuget` (the GitHub environment of the publish job), or leave it empty.
 
   Allow the policy to push new packages and new versions of `Egypay*`. Then add your nuget.org
   **profile name** (not your email address) to the GitHub repository as the `NUGET_USER` secret.
   It goes under Settings → Secrets and variables → Actions.
 
   At release time the workflow exchanges GitHub's OIDC token for a temporary API key through
-  `NuGet/login@v1`; the key is valid for one hour. It already requests the `id-token: write`
+  `NuGet/login`; the key is valid for one hour. Only the publish job requests the `id-token: write`
   permission this needs. A policy can start as "temporarily active" for 7 days; the first
   successful publish makes it permanent.
 - **An API key.** On nuget.org, open *API Keys*, then *Create*. Choose the scope *Push new packages
@@ -40,6 +40,12 @@ Choose one of these two. (Checked against the nuget.org documentation in Decembe
 When `NUGET_USER` is set the workflow uses trusted publishing; otherwise it uses `NUGET_API_KEY`.
 Without either secret, the release workflow skips with a notice instead of failing.
 
+The workflow builds, tests and packs in a job that has no secret and no OIDC token, then pushes the
+packages from a separate `publish` job in the `nuget` GitHub environment, which only downloads the
+packages and pushes them. GitHub creates the environment on the first run; to require an approval
+before every push, add a protection rule to it (Settings → Environments → `nuget`). The workflow runs
+only on a `dotnet/vX.Y.Z` tag; started by hand on any other ref, it fails.
+
 ## Releasing a version through CI
 
 1. Bump `<Version>` in `dotnet/Directory.Build.props` (and `EgypayInfo.Version` in
@@ -48,8 +54,8 @@ Without either secret, the release workflow skips with a notice instead of faili
    `version` in `spec/parity/dotnet.yaml`.
 2. Merge to `main` with the .NET workflow green.
 3. Tag and push: `git tag -a dotnet/vX.Y.Z -m ".NET X.Y.Z" && git push origin dotnet/vX.Y.Z`.
-4. The `.NET release` workflow checks that the tag matches the version, builds, tests, packs and
-   pushes both packages with their symbols. `--skip-duplicate` makes a re-run safe.
+4. The `.NET release` workflow checks that the tag matches the version, builds, tests and packs,
+   then pushes both packages with their symbols from the `publish` job. `--skip-duplicate` makes a re-run safe.
 
 ## Publishing by hand (the first release, or without CI)
 

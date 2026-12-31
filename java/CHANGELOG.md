@@ -4,6 +4,15 @@ All notable changes to the Maven artifacts `io.github.eng-abdelrahman-mostafa:eg
 `egypay-spring-boot-autoconfigure` and `egypay-spring-boot-starter`. Releases are tagged `java/vX.Y.Z`, every
 artifact with the same version; they follow Semantic Versioning.
 
+## Unreleased
+
+### Security
+
+- The Maven wrapper verifies the SHA-256 of the Maven distribution it downloads
+  (`distributionSha256Sum` in `.mvn/wrapper/maven-wrapper.properties`).
+- The release workflow tests in a job without secrets and signs and deploys in a separate job, in the
+  `maven-central` GitHub environment, without a restored Maven cache.
+
 ## 0.1.0
 
 The first release. Every id of the egypay specification 1.0.1 passes: 456 core, 554 extended, with no

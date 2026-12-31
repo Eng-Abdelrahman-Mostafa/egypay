@@ -17,13 +17,22 @@ Pick one of these:
 - **An npm token.** On npmjs.com, create an *Automation* (or granular, publish-enabled) access
   token for the account that will own the packages, then add it to the GitHub repository as the
   `NPM_TOKEN` secret (Settings → Secrets and variables → Actions → New repository secret).
-- **Trusted publishing.** After the first manual publish (below), open each package's settings on
-  npmjs.com → *Trusted publishing* → add GitHub Actions with this repository and the workflow file
-  `node-release.yml`. The workflow already requests the `id-token: write` permission it needs.
-  (It still checks for `NPM_TOKEN` before publishing; with trusted publishing only, set
-  `NPM_TOKEN` to any non-empty value or remove that check.)
+- **Trusted publishing (recommended, no long-lived token).** Open each package's settings on
+  npmjs.com → *Trusted publishing* → add GitHub Actions with this repository, the workflow file
+  `node-release.yml` and the environment `npm` (or no environment). Then add the repository
+  variable `NPM_TRUSTED_PUBLISHING` = `true` (Settings → Secrets and variables → Actions →
+  Variables). Only the publish job requests the `id-token: write` permission this needs; it needs
+  npm 11.5.1 or later, which the workflow checks.
 
-Without either, the release workflow skips with a notice instead of failing.
+When `NPM_TRUSTED_PUBLISHING` is `true` the workflow uses trusted publishing; otherwise it uses
+`NPM_TOKEN`. Without either, the release workflow skips with a notice instead of failing.
+
+The workflow builds, tests and packs in a job that has no secret and no OIDC token (dependencies are
+installed with `npm ci --ignore-scripts`; only the native SQLite driver the tests need is built),
+then publishes the packed tarballs from a separate `publish` job in the `npm` GitHub environment,
+which only downloads and publishes them. GitHub creates the environment on the first run; to require
+an approval before every publish, add a protection rule to it (Settings → Environments → `npm`). The
+workflow runs only on a `node/vX.Y.Z` tag; started by hand on any other ref, it fails.
 
 ## Releasing a version through CI
 
@@ -32,7 +41,8 @@ Without either, the release workflow skips with a notice instead of failing.
    `npm install` in `node/` so `package-lock.json` follows.
 2. Merge to `main` with the Node workflow green.
 3. Tag and push: `git tag -a node/vX.Y.Z -m "Node X.Y.Z" && git push origin node/vX.Y.Z`.
-4. The `Node release` workflow builds, tests and publishes the three packages with provenance.
+4. The `Node release` workflow builds, tests and packs the three packages, then publishes the
+   tarballs with provenance from the `publish` job.
    A version already on npm is skipped, so re-running the workflow is safe.
 
 ## Publishing by hand (the first release, or without CI)

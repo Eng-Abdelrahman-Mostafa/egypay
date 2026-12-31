@@ -1,6 +1,7 @@
 name: Python release
 
-# Publishes egypay, egypay-django and egypay-fastapi to PyPI when a `python/vX.Y.Z` tag is pushed.
+# Publishes egypay, egypay-django and egypay-fastapi to PyPI when a `python/vX.Y.Z` tag is pushed (or
+# when the workflow is run by hand on such a tag; any other ref fails).
 # Publishing uses PyPI Trusted Publishing (OIDC, no stored token) once the repository variable
 # PYPI_TRUSTED_PUBLISHING is `true`, or the PYPI_API_TOKEN secret as the alternative. With neither,
 # the packages are still built and checked, and the publish job skips with a notice instead of
@@ -19,31 +20,50 @@ defaults:
     working-directory: python
 
 jobs:
-  # sdist and wheel of every package, checked with twine.
-  build:
+  # Which ref is this, and how (or whether) to publish. No checkout: nothing from the repository
+  # runs here.
+  gate:
     runs-on: ubuntu-latest
     outputs:
-      publish: ${{ steps.gate.outputs.publish }}
-    steps:
-      - name: Is publishing turned on?
-        id: gate
+      mode: ${{ steps.mode.outputs.mode }}
+    defaults:
+      run:
         working-directory: .
+    steps:
+      - name: Only a release tag can publish
+        run: |
+          if [[ "$GITHUB_REF" != refs/tags/python/v* ]]; then
+            echo "::error::Python releases run on a python/vX.Y.Z tag only; this run is on $GITHUB_REF."
+            exit 1
+          fi
+      - name: Is publishing turned on?
+        id: mode
         env:
           TRUSTED: ${{ vars.PYPI_TRUSTED_PUBLISHING }}
-          TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+          HAS_TOKEN: ${{ secrets.PYPI_API_TOKEN != '' }}
         run: |
-          if [ "$TRUSTED" = "true" ] || [ -n "$TOKEN" ]; then
-            echo "publish=true" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" = "true" ]; then
+            echo "mode=token" >> "$GITHUB_OUTPUT"
+          elif [ "$TRUSTED" = "true" ]; then
+            echo "mode=trusted" >> "$GITHUB_OUTPUT"
           else
             echo "::notice title=Python release skipped::Neither the PYPI_TRUSTED_PUBLISHING repository variable (true) nor the PYPI_API_TOKEN secret is set, so the packages were built and checked but nothing was published. See python/RELEASING.md."
-            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "mode=skip" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+
+  # sdist and wheel of every package, checked with twine. No secret and no id-token here.
+  build:
+    needs: gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           python-version: "3.13"
+          enable-cache: false
       - name: Check the tag matches every package version
-        if: startsWith(github.ref, 'refs/tags/python/v')
         run: |
           tag="${GITHUB_REF#refs/tags/python/v}"
           for pkg in egypay egypay-django egypay-fastapi; do
@@ -60,17 +80,18 @@ jobs:
           done
       - name: twine check
         run: uvx twine check --strict dist/*
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: python-dist
           path: python/dist/*
+          if-no-files-found: error
 
   # Trusted Publishing: one job per package, each in its own GitHub environment (pypi-egypay,
   # pypi-egypay-django, pypi-egypay-fastapi), so each OIDC token matches exactly one (pending)
   # publisher on PyPI. The core goes first.
   publish:
-    needs: build
-    if: needs.build.outputs.publish == 'true'
+    needs: [gate, build]
+    if: needs.gate.outputs.mode != 'skip'
     runs-on: ubuntu-latest
     strategy:
       max-parallel: 1
@@ -80,31 +101,31 @@ jobs:
       name: pypi-${{ matrix.package }}
       url: https://pypi.org/project/${{ matrix.package }}/
     permissions:
+      contents: read
       id-token: write
-    env:
-      PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
     defaults:
       run:
         working-directory: .
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: python-dist
           path: all
       - name: This package's files only
+        env:
+          name: ${{ matrix.package }}
         run: |
-          name="${{ matrix.package }}"
           mkdir dist
           mv "all/${name//-/_}-"* dist/
           ls dist
       - name: Publish to PyPI with Trusted Publishing
-        if: env.PYPI_API_TOKEN == ''
-        uses: pypa/gh-action-pypi-publish@release/v1
+        if: needs.gate.outputs.mode == 'trusted'
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: dist
       - name: Publish to PyPI with the API token
-        if: env.PYPI_API_TOKEN != ''
-        uses: pypa/gh-action-pypi-publish@release/v1
+        if: needs.gate.outputs.mode == 'token'
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: dist
           password: ${{ secrets.PYPI_API_TOKEN }}
