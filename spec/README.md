@@ -35,7 +35,7 @@ PHP: `extra.egypay.spec` in `php/composer.json`; Go: `SpecVersion` in `go/egypay
 ## Running the gate
 
 ```sh
-pip install pyyaml jsonschema
+pip install -r .github/requirements/parity.txt   # PyYAML and jsonschema, pinned
 python3 spec/tools/parity/parity.py validate
 python3 spec/tools/parity/parity.py check --report rust=rust/target/conformance
 python3 spec/tools/parity/parity.py render --report rust=rust/target/conformance   # PARITY.md

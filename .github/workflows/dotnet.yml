@@ -14,6 +14,9 @@ on:
       - "spec/**"
       - ".github/workflows/dotnet.yml"
 
+permissions:
+  contents: read
+
 defaults:
   run:
     working-directory: dotnet
@@ -28,8 +31,10 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: |
             10.0.x
@@ -49,7 +54,7 @@ jobs:
             unzip -l "$pkg" | grep -q " LICENSE" || { echo "::error::$pkg has no LICENSE"; exit 1; }
           done
           ls artifacts/*.snupkg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dotnet-packages
           path: dotnet/artifacts/*
@@ -93,8 +98,10 @@ jobs:
       EGYPAY_NET11: ${{ matrix.tfm == 'net11.0' && 'true' || 'false' }}
       EGYPAY_REPORT_DIR: ${{ github.workspace }}/dotnet/conformance-report
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: |
             10.0.x
@@ -112,7 +119,7 @@ jobs:
         run: dotnet test --project tests/Egypay.Tests -c Release --no-build --framework ${{ matrix.tfm }}
       - name: ASP.NET Core integration (checkout and signed webhook end to end)
         run: dotnet test --project tests/Egypay.AspNetCore.Tests -c Release --no-build --framework ${{ matrix.tfm }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: dotnet-conformance-${{ matrix.tfm }}-${{ matrix.engine }}
@@ -127,12 +134,14 @@ jobs:
       run:
         working-directory: .
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - run: pip install pyyaml jsonschema
-      - uses: actions/download-artifact@v4
+      - run: pip install -r "$GITHUB_WORKSPACE/.github/requirements/parity.txt"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: dotnet-conformance-*
           path: dotnet/conformance-report
